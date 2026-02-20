@@ -26,6 +26,8 @@ interface SolicitacaoViagem {
   sia_cns_acompanhante: string | null;
   sia_cid10: string | null;
   sia_procedimento: string | null;
+  telefone_paciente: string | null;
+  cpf_acompanhante: string | null;
 }
 
 export default function ProgramacaoViagem() {
@@ -42,7 +44,7 @@ export default function ProgramacaoViagem() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento')
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
@@ -264,22 +266,28 @@ export default function ProgramacaoViagem() {
                     </div>
 
                     {/* Tabela */}
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
                       <thead>
                         <tr style={{ backgroundColor: '#e8eef6' }}>
-                          {['Paciente', 'Acompanhante', 'Local de Embarque', 'Destino / Hospital', 'Horário'].map(h => (
-                            <th key={h} style={{ border: '1px solid #bbb', padding: '6px 8px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
+                          {['Paciente', 'Telefone', 'Acompanhante / CPF', 'Local de Embarque', 'Destino / Hospital', 'Horário'].map(h => (
+                            <th key={h} style={{ border: '1px solid #bbb', padding: '5px 7px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
                         {grupo.items.map((s, i) => (
                           <tr key={s.id} style={{ backgroundColor: i % 2 === 0 ? '#fff' : '#f9fafb' }}>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', fontWeight: '600', color: '#111' }}>{s.nome_paciente ?? '—'}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', color: '#444' }}>{s.acompanhante ?? '—'}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', color: '#111' }}>{s.local_embarque ?? '—'}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', color: '#111' }}>{s.destino}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', fontWeight: '600', color: '#111' }}>{s.nome_paciente ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>{s.telefone_paciente ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>
+                              {s.acompanhante ?? '—'}
+                              {s.cpf_acompanhante && (
+                                <span style={{ display: 'block', fontSize: '10px', color: '#666' }}>CPF: {s.cpf_acompanhante}</span>
+                              )}
+                            </td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.local_embarque ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.destino}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
                           </tr>
                         ))}
                       </tbody>
