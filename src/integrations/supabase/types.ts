@@ -972,6 +972,7 @@ export type Database = {
           procedimento_id: string | null
           protocolo: string | null
           regulador_id: string | null
+          retorno: boolean
           solicitante_id: string | null
           status: Database["public"]["Enums"]["status_solicitacao"]
           unidade_destino_id: string | null
@@ -999,6 +1000,7 @@ export type Database = {
           procedimento_id?: string | null
           protocolo?: string | null
           regulador_id?: string | null
+          retorno?: boolean
           solicitante_id?: string | null
           status?: Database["public"]["Enums"]["status_solicitacao"]
           unidade_destino_id?: string | null
@@ -1026,6 +1028,7 @@ export type Database = {
           procedimento_id?: string | null
           protocolo?: string | null
           regulador_id?: string | null
+          retorno?: boolean
           solicitante_id?: string | null
           status?: Database["public"]["Enums"]["status_solicitacao"]
           unidade_destino_id?: string | null
