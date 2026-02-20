@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Pill, Plus, Search, RefreshCw, AlertTriangle, Edit } from 'lucide-react';
+import { fmtDate } from '@/lib/dateUtils';
 
 interface Medicamento { id: string; nome: string; principio_ativo: string | null; apresentacao: string | null; codigo_ggrem: string | null; estoque: number | null; estoque_minimo: number | null; unidade: string | null; }
 interface Dispensacao { id: string; quantidade: number; data_dispensacao: string | null; observacoes: string | null; paciente?: { nome: string }; medicamento?: { nome: string }; }
@@ -149,7 +150,7 @@ export default function Farmacia() {
                         <TableCell className="font-medium">{d.paciente?.nome ?? '—'}</TableCell>
                         <TableCell className="text-sm">{d.medicamento?.nome ?? '—'}</TableCell>
                         <TableCell className="text-sm">{d.quantidade}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{d.data_dispensacao ? new Date(d.data_dispensacao).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{fmtDate(d.data_dispensacao)}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{d.observacoes ?? '—'}</TableCell>
                       </TableRow>
                     ))}

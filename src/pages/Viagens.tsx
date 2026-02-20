@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { MapPin, Plus, RefreshCw, Calendar, CheckCircle2, XCircle, Play } from 'lucide-react';
+import { fmtDate } from '@/lib/dateUtils';
 import { ProtocoloImpressao } from '@/components/ProtocoloImpressao';
 
 interface Viagem {
@@ -107,8 +108,8 @@ export default function Viagens() {
                       <TableCell className="font-medium">{item.destino}</TableCell>
                       <TableCell className="text-sm">{item.veiculo ? `${item.veiculo.placa}${item.veiculo.modelo ? ` — ${item.veiculo.modelo}` : ''}` : '—'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{item.motorista_nome ?? '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{item.data_saida ? new Date(item.data_saida).toLocaleDateString('pt-BR') : '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{item.data_retorno ? new Date(item.data_retorno).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{item.data_saida ? fmtDate(item.data_saida) : '—'}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{item.data_retorno ? fmtDate(item.data_retorno) : '—'}</TableCell>
                        <TableCell>
                         <Select value={item.status ?? 'programada'} onValueChange={v => updateStatus(item.id, v)}>
                           <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>

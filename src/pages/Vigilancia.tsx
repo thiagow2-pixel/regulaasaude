@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { AlertTriangle, Plus, Search, RefreshCw } from 'lucide-react';
+import { fmtDate } from '@/lib/dateUtils';
 
 interface Notificacao { id: string; doenca: string; cid10: string | null; status: string | null; data_notificacao: string | null; data_sintomas: string | null; observacoes: string | null; paciente?: { nome: string }; }
 interface Paciente { id: string; nome: string; }
@@ -98,7 +99,7 @@ export default function Vigilancia() {
                     <TableCell className="font-medium">{item.doenca}</TableCell>
                     <TableCell className="font-mono text-sm">{item.cid10 ?? '—'}</TableCell>
                     <TableCell className="text-sm">{item.paciente?.nome ?? '—'}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{item.data_sintomas ? new Date(item.data_sintomas).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{fmtDate(item.data_sintomas)}</TableCell>
                     <TableCell><span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_CFG[item.status ?? 'aberta'] ?? ''}`}>{item.status ?? 'aberta'}</span></TableCell>
                     <TableCell>
                       <Select value={item.status ?? 'aberta'} onValueChange={v => updateStatus(item.id, v)}>

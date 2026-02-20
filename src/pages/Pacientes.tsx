@@ -21,6 +21,7 @@ import {
   Plus, Search, Filter, Users, Edit, Trash2, Eye,
   ChevronLeft, ChevronRight, Phone, Calendar, UserCheck
 } from 'lucide-react';
+import { fmtDate } from '@/lib/dateUtils';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -52,11 +53,12 @@ const PAGE_SIZE = 15;
 
 function calcularIdade(dataNascimento: string | null): string {
   if (!dataNascimento) return '-';
+  // Usa apenas a parte da data para evitar problema de timezone
+  const [y, m, d] = dataNascimento.split('T')[0].split('-').map(Number);
   const hoje = new Date();
-  const nasc = new Date(dataNascimento);
-  let idade = hoje.getFullYear() - nasc.getFullYear();
-  const m = hoje.getMonth() - nasc.getMonth();
-  if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+  let idade = hoje.getFullYear() - y;
+  const mesOk = hoje.getMonth() + 1 - m;
+  if (mesOk < 0 || (mesOk === 0 && hoje.getDate() < d)) idade--;
   return `${idade} anos`;
 }
 
@@ -429,7 +431,7 @@ export default function Pacientes() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wide flex items-center gap-1"><Calendar className="w-3 h-3" /> Nascimento</p>
-                  <p>{showDetail.data_nascimento ? new Date(showDetail.data_nascimento).toLocaleDateString('pt-BR') : '-'} · {calcularIdade(showDetail.data_nascimento)}</p>
+                  <p>{fmtDate(showDetail.data_nascimento)} · {calcularIdade(showDetail.data_nascimento)}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wide">Sexo</p>

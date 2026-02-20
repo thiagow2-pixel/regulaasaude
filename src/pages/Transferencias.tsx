@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeftRight, Plus, Search, RefreshCw, Clock, CheckCircle2, Truck, XCircle } from 'lucide-react';
+import { fmtDate, dateInputToISO } from '@/lib/dateUtils';
 
 interface Transferencia {
   id: string; paciente_id: string; municipio_id: string;
@@ -67,7 +68,7 @@ export default function Transferencias() {
       paciente_id: form.paciente_id, municipio_id: profile!.municipio_id!,
       posto_origem_id: form.posto_origem_id || null, posto_destino_id: form.posto_destino_id || null,
       motivo: form.motivo || null, observacoes: form.observacoes || null,
-      data_transferencia: form.data_transferencia || null, solicitante_id: profile!.id,
+      data_transferencia: form.data_transferencia ? dateInputToISO(form.data_transferencia) : null, solicitante_id: profile!.id,
     });
     if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
     else { toast({ title: 'Transferência registrada!' }); setDialog(false); fetchAll(); }
@@ -126,7 +127,7 @@ export default function Transferencias() {
                       <TableCell className="font-medium">{item.paciente?.nome ?? '—'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{item.posto_origem?.nome ?? '—'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{item.posto_destino?.nome ?? '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{item.data_transferencia ? new Date(item.data_transferencia).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{fmtDate(item.data_transferencia)}</TableCell>
                       <TableCell><span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${cfg?.color ?? ''}`}><Icon className="w-3 h-3" />{cfg?.label}</span></TableCell>
                       <TableCell>
                         <Select value={item.status ?? 'pendente'} onValueChange={v => updateStatus(item.id, v)}>
