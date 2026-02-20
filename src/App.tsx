@@ -8,12 +8,15 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
+import Pacientes from "@/pages/Pacientes";
+import Solicitacoes from "@/pages/Solicitacoes";
+import FilaRegulacao from "@/pages/FilaRegulacao";
 import NotFound from "./pages/NotFound";
 import { PlaceholderPage } from "@/components/PlaceholderPage";
 import {
-  Users, Stethoscope, ClipboardList, ListOrdered, ArrowLeftRight,
-  Car, MapPin, Syringe, Pill, Package, AlertTriangle, Building2,
-  RefreshCw, FileBarChart, History, Settings, Shield
+  Stethoscope, ArrowLeftRight, Car, MapPin, Syringe,
+  Pill, Package, AlertTriangle, Building2, RefreshCw,
+  FileBarChart, History, Settings, Shield
 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -37,7 +40,7 @@ const App = () => (
             } />
             <Route path="/pacientes" element={
               <ProtectedRoute>
-                <AppLayout><PlaceholderPage title="Pacientes" description="Cadastro e gestão de pacientes" icon={<Users className="w-12 h-12" />} /></AppLayout>
+                <AppLayout><Pacientes /></AppLayout>
               </ProtectedRoute>
             } />
             <Route path="/procedimentos" element={
@@ -47,12 +50,12 @@ const App = () => (
             } />
             <Route path="/solicitacoes" element={
               <ProtectedRoute>
-                <AppLayout><PlaceholderPage title="Solicitações de Regulação" icon={<ClipboardList className="w-12 h-12" />} /></AppLayout>
+                <AppLayout><Solicitacoes /></AppLayout>
               </ProtectedRoute>
             } />
             <Route path="/fila-regulacao" element={
               <ProtectedRoute>
-                <AppLayout><PlaceholderPage title="Fila de Regulação" icon={<ListOrdered className="w-12 h-12" />} /></AppLayout>
+                <AppLayout><FilaRegulacao /></AppLayout>
               </ProtectedRoute>
             } />
             <Route path="/transferencias" element={
