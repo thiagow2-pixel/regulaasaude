@@ -26,21 +26,18 @@ interface UsuarioMunicipio {
 
 const MODULOS_DISPONIVEIS = [
   { id: 'pacientes',            label: '👤 Pacientes' },
+  { id: 'procedimentos',        label: '🔬 Procedimentos' },
   { id: 'solicitacoes',         label: '📋 Solicitações' },
-  { id: 'fila-regulacao',       label: '📊 Fila de Regulação' },
+  { id: 'fila_regulacao',       label: '📊 Fila de Regulação' },
   { id: 'transferencias',       label: '🔄 Transferências' },
-  { id: 'solicitacao-viagem',   label: '🚌 Solicitação de Viagem' },
-  { id: 'programacao-viagem',   label: '🗓️ Programação de Viagem' },
+  { id: 'solicitacao_viagem',   label: '🚌 Solicitação de Viagem' },
+  { id: 'programacao_viagem',   label: '🗓️ Programação de Viagem' },
+  { id: 'vacinacao',            label: '💉 Vacinação' },
   { id: 'farmacia',             label: '💊 Farmácia' },
   { id: 'almoxarifado',         label: '📦 Almoxarifado' },
-  { id: 'vacinacao',            label: '💉 Vacinação' },
   { id: 'vigilancia',           label: '🦠 Vigilância Epidemiológica' },
-  { id: 'procedimentos',        label: '🔬 Procedimentos' },
-  { id: 'postos',               label: '🏥 Postos de Saúde' },
   { id: 'esus',                 label: '🔗 e-SUS' },
   { id: 'relatorios',           label: '📈 Relatórios' },
-  { id: 'auditoria',            label: '📜 Auditoria' },
-  { id: 'transporte',           label: '🚗 Transporte' },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
