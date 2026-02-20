@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,7 +22,7 @@ import { ProtocoloImpressao } from '@/components/ProtocoloImpressao';
 import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
-  XCircle, AlertCircle, Activity, Hash
+  XCircle, AlertCircle, Activity, Hash, Stethoscope, X
 } from 'lucide-react';
 
 interface Solicitacao {
@@ -36,11 +36,13 @@ interface Solicitacao {
   data_solicitacao: string;
   data_agendamento: string | null;
   paciente_id: string;
+  procedimento_id: string | null;
   municipio_id: string;
   created_at: string;
 }
 
 interface Paciente { id: string; nome: string; cns: string | null; }
+interface Procedimento { id: string; codigo: string; descricao: string; complexidade: string | null; }
 
 const PAGE_SIZE = 15;
 
@@ -62,6 +64,7 @@ const statusConfig = {
 
 const emptyForm = {
   paciente_id: '',
+  procedimento_id: '',
   prioridade: 'eletivo' as 'urgente' | 'prioritario' | 'eletivo',
   cid10: '',
   hipotese_diagnostica: '',
@@ -80,6 +83,11 @@ export default function Solicitacoes() {
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
   const [form, setForm] = useState(emptyForm);
 
+  // Busca de procedimento com debounce
+  const [procSearch, setProcSearch] = useState('');
+  const [selectedProcedimento, setSelectedProcedimento] = useState<Procedimento | null>(null);
+  const [showProcSearch, setShowProcSearch] = useState(false);
+
   // Busca pacientes para o select
   const { data: pacientes } = useQuery({
     queryKey: ['pacientes-select'],
@@ -94,6 +102,23 @@ export default function Solicitacoes() {
     },
   });
 
+  // Busca procedimentos SIGTAP com filtro
+  const { data: procedimentos } = useQuery({
+    queryKey: ['procedimentos-search', procSearch],
+    queryFn: async () => {
+      if (!procSearch.trim()) return [];
+      const { data } = await supabase
+        .from('procedimentos')
+        .select('id, codigo, descricao, complexidade')
+        .or(`codigo.ilike.%${procSearch}%,descricao.ilike.%${procSearch}%`)
+        .eq('ativo', true)
+        .order('codigo')
+        .limit(20);
+      return (data ?? []) as Procedimento[];
+    },
+    enabled: procSearch.length >= 2,
+  });
+
   const { data, isLoading } = useQuery({
     queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade],
     queryFn: async () => {
@@ -102,6 +127,7 @@ export default function Solicitacoes() {
         .select('*', { count: 'exact' });
       if (filterStatus !== 'todos') q = q.eq('status', filterStatus as Solicitacao['status']);
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Solicitacao['prioridade']);
+      if (search.trim()) q = q.ilike('protocolo', `%${search}%`);
       q = q.order('created_at', { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       const { data, error, count } = await q;
       if (error) throw error;
@@ -109,10 +135,20 @@ export default function Solicitacoes() {
     },
   });
 
+  // Busca procedimentos cadastrados para exibir na tabela (por id)
+  const { data: allProcedimentos } = useQuery({
+    queryKey: ['procedimentos-all'],
+    queryFn: async () => {
+      const { data } = await supabase.from('procedimentos').select('id, codigo, descricao').eq('ativo', true);
+      return (data ?? []) as Procedimento[];
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: async (values: typeof form & { id?: string }) => {
       const payload = {
         paciente_id: values.paciente_id,
+        procedimento_id: values.procedimento_id || null,
         prioridade: values.prioridade,
         cid10: values.cid10 || null,
         hipotese_diagnostica: values.hipotese_diagnostica || null,
@@ -153,19 +189,34 @@ export default function Solicitacoes() {
       setEditing(sol);
       setForm({
         paciente_id: sol.paciente_id,
+        procedimento_id: sol.procedimento_id ?? '',
         prioridade: sol.prioridade,
         cid10: sol.cid10 ?? '',
         hipotese_diagnostica: sol.hipotese_diagnostica ?? '',
         observacoes: sol.observacoes ?? '',
       });
+      if (sol.procedimento_id && allProcedimentos) {
+        const p = allProcedimentos.find(p => p.id === sol.procedimento_id);
+        setSelectedProcedimento(p ?? null);
+      }
     } else {
       setEditing(null);
       setForm(emptyForm);
+      setSelectedProcedimento(null);
     }
+    setProcSearch('');
+    setShowProcSearch(false);
     setShowForm(true);
   };
 
-  const handleClose = () => { setShowForm(false); setEditing(null); setForm(emptyForm); };
+  const handleClose = () => {
+    setShowForm(false);
+    setEditing(null);
+    setForm(emptyForm);
+    setSelectedProcedimento(null);
+    setProcSearch('');
+    setShowProcSearch(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,9 +224,26 @@ export default function Solicitacoes() {
     createMutation.mutate(editing ? { ...form, id: editing.id } : form);
   };
 
+  const selectProcedimento = (proc: Procedimento) => {
+    setSelectedProcedimento(proc);
+    setForm(f => ({ ...f, procedimento_id: proc.id }));
+    setShowProcSearch(false);
+    setProcSearch('');
+  };
+
+  const clearProcedimento = () => {
+    setSelectedProcedimento(null);
+    setForm(f => ({ ...f, procedimento_id: '' }));
+  };
+
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
 
   const getPacienteName = (id: string) => pacientes?.find(p => p.id === id)?.nome ?? '...';
+  const getProcedimentoLabel = (id: string | null) => {
+    if (!id) return null;
+    const p = allProcedimentos?.find(p => p.id === id);
+    return p ? `${p.codigo} — ${p.descricao}` : null;
+  };
 
   return (
     <div className="p-6 space-y-5">
@@ -227,9 +295,9 @@ export default function Solicitacoes() {
               <TableRow className="bg-muted/40">
                 <TableHead className="font-semibold">Protocolo</TableHead>
                 <TableHead className="font-semibold">Paciente</TableHead>
+                <TableHead className="font-semibold">Procedimento</TableHead>
                 <TableHead className="font-semibold">Prioridade</TableHead>
                 <TableHead className="font-semibold">Status</TableHead>
-                <TableHead className="font-semibold">CID-10</TableHead>
                 <TableHead className="font-semibold">Data</TableHead>
                 <TableHead className="text-right font-semibold">Ações</TableHead>
               </TableRow>
@@ -255,6 +323,7 @@ export default function Solicitacoes() {
                   const pConf = prioridadeConfig[sol.prioridade];
                   const sConf = statusConfig[sol.status];
                   const StatusIcon = sConf.icon;
+                  const procLabel = getProcedimentoLabel(sol.procedimento_id);
                   return (
                     <TableRow key={sol.id} className="hover:bg-muted/30 transition-colors">
                       <TableCell>
@@ -264,6 +333,13 @@ export default function Solicitacoes() {
                         </div>
                       </TableCell>
                       <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                      <TableCell className="text-xs max-w-[180px]">
+                        {procLabel ? (
+                          <span className="text-foreground truncate block" title={procLabel}>{procLabel}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${pConf.className}`}>
                           {pConf.label}
@@ -275,7 +351,6 @@ export default function Solicitacoes() {
                           {sConf.label}
                         </span>
                       </TableCell>
-                      <TableCell className="font-mono text-sm">{sol.cid10 ?? '-'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(sol.data_solicitacao).toLocaleDateString('pt-BR')}
                       </TableCell>
@@ -298,6 +373,7 @@ export default function Solicitacoes() {
                             <ProtocoloImpressao
                               protocolo={sol.protocolo}
                               pacienteNome={getPacienteName(sol.paciente_id)}
+                              procedimento={procLabel ?? undefined}
                               prioridade={sol.prioridade}
                               dataSolicitacao={sol.data_solicitacao}
                               tipo="solicitacao"
@@ -332,11 +408,12 @@ export default function Solicitacoes() {
 
       {/* Form Dialog */}
       <Dialog open={showForm} onOpenChange={open => !open && handleClose()}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Editar Solicitação' : 'Nova Solicitação de Regulação'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Paciente */}
             <div>
               <Label htmlFor="paciente">Paciente *</Label>
               <Select value={form.paciente_id} onValueChange={v => setForm(f => ({ ...f, paciente_id: v }))}>
@@ -351,6 +428,65 @@ export default function Solicitacoes() {
               </Select>
             </div>
 
+            {/* Procedimento SIGTAP */}
+            <div>
+              <Label>Procedimento SIGTAP</Label>
+              {selectedProcedimento ? (
+                <div className="flex items-center gap-2 mt-1 p-3 rounded-lg border border-border bg-muted/30">
+                  <Stethoscope className="w-4 h-4 text-primary flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-mono font-semibold text-primary">{selectedProcedimento.codigo}</p>
+                    <p className="text-sm truncate">{selectedProcedimento.descricao}</p>
+                    {selectedProcedimento.complexidade && (
+                      <p className="text-xs text-muted-foreground">{selectedProcedimento.complexidade}</p>
+                    )}
+                  </div>
+                  <Button type="button" size="sm" variant="ghost" onClick={clearProcedimento} className="h-7 w-7 p-0">
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="relative mt-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Buscar por código ou descrição (ex: 0101, consulta)..."
+                      className="pl-9"
+                      value={procSearch}
+                      onChange={e => { setProcSearch(e.target.value); setShowProcSearch(true); }}
+                      onFocus={() => setShowProcSearch(true)}
+                    />
+                  </div>
+                  {showProcSearch && procSearch.length >= 2 && (
+                    <div className="absolute z-50 w-full mt-1 border border-border rounded-lg bg-card shadow-lg max-h-56 overflow-y-auto">
+                      {!procedimentos || procedimentos.length === 0 ? (
+                        <div className="p-3 text-sm text-muted-foreground text-center">
+                          {procSearch.length < 2 ? 'Digite ao menos 2 caracteres' : 'Nenhum procedimento encontrado. Importe pelo menu Procedimentos.'}
+                        </div>
+                      ) : (
+                        procedimentos.map(proc => (
+                          <button
+                            key={proc.id}
+                            type="button"
+                            className="w-full text-left p-3 hover:bg-muted/50 transition-colors border-b border-border last:border-0"
+                            onClick={() => selectProcedimento(proc)}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">{proc.codigo}</span>
+                              <span className="text-sm flex-1">{proc.descricao}</span>
+                            </div>
+                            {proc.complexidade && <p className="text-xs text-muted-foreground mt-0.5">{proc.complexidade}</p>}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground mt-1">Busque por código SIGTAP ou nome do procedimento. Importe mais em Procedimentos &gt; Importar do SIGTAP.</p>
+            </div>
+
+            {/* Prioridade e CID */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="prioridade">Prioridade *</Label>
