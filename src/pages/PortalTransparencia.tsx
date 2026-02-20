@@ -55,6 +55,7 @@ export default function PortalTransparencia() {
   const [municipio, setMunicipio] = useState<Municipio | null>(null);
   const [loadingMunicipio, setLoadingMunicipio] = useState(true);
   const [municipioNaoEncontrado, setMunicipioNaoEncontrado] = useState(false);
+  const [abaAtiva, setAbaAtiva] = useState<'fila' | 'consulta'>('fila');
 
   const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0, urgentes: 0 });
   const [fila, setFila] = useState<FilaPublica[]>([]);
@@ -262,6 +263,33 @@ export default function PortalTransparencia() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+
+        {/* Seletor de Seção */}
+        <div className="flex gap-3">
+          <button
+            onClick={() => setAbaAtiva('fila')}
+            className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl border-2 font-semibold text-sm transition-all ${
+              abaAtiva === 'fila'
+                ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground'
+            }`}
+          >
+            <Users className={`w-5 h-5 ${abaAtiva === 'fila' ? 'text-primary-foreground' : 'text-primary'}`} />
+            Fila de Regulação
+          </button>
+          <button
+            onClick={() => setAbaAtiva('consulta')}
+            className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl border-2 font-semibold text-sm transition-all ${
+              abaAtiva === 'consulta'
+                ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground'
+            }`}
+          >
+            <Eye className={`w-5 h-5 ${abaAtiva === 'consulta' ? 'text-primary-foreground' : 'text-primary'}`} />
+            Consulta Individual
+          </button>
+        </div>
+
         {/* Aviso LGPD */}
         <Card className="border-border bg-muted/30">
           <CardContent className="p-4 flex gap-3">
@@ -272,179 +300,184 @@ export default function PortalTransparencia() {
           </CardContent>
         </Card>
 
-        {/* Estatísticas */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
-            { label: 'Agendados', value: stats.agendados, icon: CheckCircle2, colorClass: 'text-green-600' },
-            { label: 'Realizados', value: stats.realizados, icon: FileText, colorClass: 'text-teal-600' },
-            { label: 'Urgentes na Fila', value: stats.urgentes, icon: AlertCircle, colorClass: 'text-destructive' },
-          ].map(c => (
-            <Card key={c.label} className="shadow-card border-border">
-              <CardContent className="p-4 flex items-center gap-3">
-                <c.icon className={`w-8 h-8 ${c.colorClass} opacity-80`} />
-                <div>
-                  <p className="text-xs text-muted-foreground">{c.label}</p>
-                  <p className={`text-2xl font-bold ${c.colorClass}`}>{loadingStats ? '...' : c.value}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Fila Pública */}
-        <Card className="shadow-card border-border">
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="w-4 h-4 text-primary" />Fila de Regulação (Dados Anonimizados)
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                <Select value={filterPrioridade} onValueChange={handleFilterPrioridade}>
-                  <SelectTrigger className="w-40 h-8 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos">Todas prioridades</SelectItem>
-                    <SelectItem value="urgente">Urgente</SelectItem>
-                    <SelectItem value="prioritario">Prioritário</SelectItem>
-                    <SelectItem value="eletivo">Eletivo</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" size="sm" onClick={() => municipio && carregarDados(municipio.id, filterPrioridade)} className="h-8">
-                  <Search className="w-3.5 h-3.5" />
-                </Button>
-              </div>
+        {/* Seção: Fila de Regulação */}
+        {abaAtiva === 'fila' && (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
+                { label: 'Agendados', value: stats.agendados, icon: CheckCircle2, colorClass: 'text-green-600' },
+                { label: 'Realizados', value: stats.realizados, icon: FileText, colorClass: 'text-teal-600' },
+                { label: 'Urgentes na Fila', value: stats.urgentes, icon: AlertCircle, colorClass: 'text-destructive' },
+              ].map(c => (
+                <Card key={c.label} className="shadow-card border-border">
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <c.icon className={`w-8 h-8 ${c.colorClass} opacity-80`} />
+                    <div>
+                      <p className="text-xs text-muted-foreground">{c.label}</p>
+                      <p className={`text-2xl font-bold ${c.colorClass}`}>{loadingStats ? '...' : c.value}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
-            <p className="text-xs text-muted-foreground">Apenas protocolos e status são exibidos, sem identificação pessoal.</p>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/40">
-                  <TableHead>Protocolo</TableHead>
-                  <TableHead>Prioridade</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Data Solicitação</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loadingStats ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-8">
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
-                  </TableCell></TableRow>
-                ) : fila.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                    Nenhuma solicitação na fila.
-                  </TableCell></TableRow>
-                ) : fila.map(f => {
-                  const s = STATUS_LABELS[f.status] ?? { label: f.status, color: 'bg-muted text-muted-foreground' };
-                  const p = PRIORIDADE_LABELS[f.prioridade] ?? { label: f.prioridade, color: 'bg-muted text-muted-foreground' };
-                  return (
-                    <TableRow key={f.id} className="hover:bg-muted/30">
-                      <TableCell className="font-mono text-sm font-medium text-primary">
-                        {f.protocolo ?? 'REG-' + f.id.slice(0, 8).toUpperCase()}
-                      </TableCell>
-                      <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
-                      <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{fmtDate(f.data_solicitacao)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
 
-        {/* Consulta Individual */}
-        <Card className="shadow-card border-border">
-          <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Eye className="w-4 h-4 text-primary" />Consulta Individual de Procedimentos
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">Informe seu CPF e data de nascimento para consultar suas solicitações em {municipio?.nome}.</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {!consentiu ? (
-              <div className="bg-muted/50 rounded-lg p-4 space-y-3 border border-border">
-                <div className="flex gap-2 items-start">
-                  <Lock className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-foreground">
-                    <strong>Aviso de Privacidade (LGPD):</strong> Ao consultar seus dados, você concorda que seu CPF será verificado apenas para identificação e o acesso será registrado para auditoria de segurança. Seus dados não serão compartilhados com terceiros.
-                  </p>
-                </div>
-                <Button size="sm" onClick={() => setConsentiu(true)} className="gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />Entendi e Concordo
-                </Button>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>CPF *</Label>
-                    <Input placeholder="000.000.000-00" value={cpf} onChange={e => setCpf(formatarCPF(e.target.value))} disabled={bloqueado} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Data de Nascimento *</Label>
-                    <Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} disabled={bloqueado} />
-                  </div>
-                  <div className="flex items-end">
-                    <Button onClick={consultarPaciente} disabled={consultando || bloqueado} className="w-full gap-2">
-                      {consultando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                      Consultar
+            <Card className="shadow-card border-border">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between flex-wrap gap-3">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Users className="w-4 h-4 text-primary" />Fila de Regulação (Dados Anonimizados)
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Select value={filterPrioridade} onValueChange={handleFilterPrioridade}>
+                      <SelectTrigger className="w-40 h-8 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todos">Todas prioridades</SelectItem>
+                        <SelectItem value="urgente">Urgente</SelectItem>
+                        <SelectItem value="prioritario">Prioritário</SelectItem>
+                        <SelectItem value="eletivo">Eletivo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button variant="outline" size="sm" onClick={() => municipio && carregarDados(municipio.id, filterPrioridade)} className="h-8">
+                      <Search className="w-3.5 h-3.5" />
                     </Button>
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground">Apenas protocolos e status são exibidos, sem identificação pessoal.</p>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/40">
+                      <TableHead>Protocolo</TableHead>
+                      <TableHead>Prioridade</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Data Solicitação</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loadingStats ? (
+                      <TableRow><TableCell colSpan={4} className="text-center py-8">
+                        <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
+                      </TableCell></TableRow>
+                    ) : fila.length === 0 ? (
+                      <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                        Nenhuma solicitação na fila.
+                      </TableCell></TableRow>
+                    ) : fila.map(f => {
+                      const s = STATUS_LABELS[f.status] ?? { label: f.status, color: 'bg-muted text-muted-foreground' };
+                      const p = PRIORIDADE_LABELS[f.prioridade] ?? { label: f.prioridade, color: 'bg-muted text-muted-foreground' };
+                      return (
+                        <TableRow key={f.id} className="hover:bg-muted/30">
+                          <TableCell className="font-mono text-sm font-medium text-primary">
+                            {f.protocolo ?? 'REG-' + f.id.slice(0, 8).toUpperCase()}
+                          </TableCell>
+                          <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
+                          <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{fmtDate(f.data_solicitacao)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </>
+        )}
 
-                {erroConsulta && (
-                  <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex gap-2 items-center">
-                    <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
-                    <p className="text-sm text-destructive">{erroConsulta}</p>
+        {/* Seção: Consulta Individual */}
+        {abaAtiva === 'consulta' && (
+          <Card className="shadow-card border-border">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Eye className="w-4 h-4 text-primary" />Consulta Individual de Procedimentos
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">Informe seu CPF e data de nascimento para consultar suas solicitações em {municipio?.nome}.</p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!consentiu ? (
+                <div className="bg-muted/50 rounded-lg p-4 space-y-3 border border-border">
+                  <div className="flex gap-2 items-start">
+                    <Lock className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-foreground">
+                      <strong>Aviso de Privacidade (LGPD):</strong> Ao consultar seus dados, você concorda que seu CPF será verificado apenas para identificação e o acesso será registrado para auditoria de segurança. Seus dados não serão compartilhados com terceiros.
+                    </p>
                   </div>
-                )}
-
-                {resultados !== null && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-primary" />
-                      <p className="text-sm font-semibold text-foreground">
-                        {resultados.length === 0
-                          ? 'Nenhuma solicitação encontrada.'
-                          : `${resultados.length} solicitação(ões) encontrada(s):`}
-                      </p>
+                  <Button size="sm" onClick={() => setConsentiu(true)} className="gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />Entendi e Concordo
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1.5">
+                      <Label>CPF *</Label>
+                      <Input placeholder="000.000.000-00" value={cpf} onChange={e => setCpf(formatarCPF(e.target.value))} disabled={bloqueado} />
                     </div>
-                    {resultados.length > 0 && (
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="bg-muted/40">
-                            <TableHead>Protocolo</TableHead>
-                            <TableHead>Prioridade</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Data Solicitação</TableHead>
-                            <TableHead>Agendamento</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {resultados.map((r, i) => {
-                            const s = STATUS_LABELS[r.status] ?? { label: r.status, color: 'bg-muted text-muted-foreground' };
-                            const p = PRIORIDADE_LABELS[r.prioridade] ?? { label: r.prioridade, color: 'bg-muted text-muted-foreground' };
-                            return (
-                              <TableRow key={i} className="hover:bg-muted/30">
-                                <TableCell className="font-mono text-sm font-medium text-primary">{r.protocolo ?? '—'}</TableCell>
-                                <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
-                                <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
-                                <TableCell className="text-sm text-muted-foreground">{fmtDate(r.data_solicitacao)}</TableCell>
-                                <TableCell className="text-sm text-muted-foreground">{fmtDate(r.data_agendamento)}</TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
-                    )}
+                    <div className="space-y-1.5">
+                      <Label>Data de Nascimento *</Label>
+                      <Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} disabled={bloqueado} />
+                    </div>
+                    <div className="flex items-end">
+                      <Button onClick={consultarPaciente} disabled={consultando || bloqueado} className="w-full gap-2">
+                        {consultando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                        Consultar
+                      </Button>
+                    </div>
                   </div>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
+
+                  {erroConsulta && (
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex gap-2 items-center">
+                      <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+                      <p className="text-sm text-destructive">{erroConsulta}</p>
+                    </div>
+                  )}
+
+                  {resultados !== null && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-primary" />
+                        <p className="text-sm font-semibold text-foreground">
+                          {resultados.length === 0
+                            ? 'Nenhuma solicitação encontrada.'
+                            : `${resultados.length} solicitação(ões) encontrada(s):`}
+                        </p>
+                      </div>
+                      {resultados.length > 0 && (
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-muted/40">
+                              <TableHead>Protocolo</TableHead>
+                              <TableHead>Prioridade</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead>Data Solicitação</TableHead>
+                              <TableHead>Agendamento</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {resultados.map((r, i) => {
+                              const s = STATUS_LABELS[r.status] ?? { label: r.status, color: 'bg-muted text-muted-foreground' };
+                              const p = PRIORIDADE_LABELS[r.prioridade] ?? { label: r.prioridade, color: 'bg-muted text-muted-foreground' };
+                              return (
+                                <TableRow key={i} className="hover:bg-muted/30">
+                                  <TableCell className="font-mono text-sm font-medium text-primary">{r.protocolo ?? '—'}</TableCell>
+                                  <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
+                                  <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
+                                  <TableCell className="text-sm text-muted-foreground">{fmtDate(r.data_solicitacao)}</TableCell>
+                                  <TableCell className="text-sm text-muted-foreground">{fmtDate(r.data_agendamento)}</TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Footer */}
         <div className="text-center text-xs text-muted-foreground py-4 border-t border-border">
@@ -455,3 +488,4 @@ export default function PortalTransparencia() {
     </div>
   );
 }
+
