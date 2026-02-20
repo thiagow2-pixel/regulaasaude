@@ -13,6 +13,7 @@ import Solicitacoes from "@/pages/Solicitacoes";
 import FilaRegulacao from "@/pages/FilaRegulacao";
 import NotFound from "./pages/NotFound";
 import { PlaceholderPage } from "@/components/PlaceholderPage";
+import MasterPanel from "@/pages/MasterPanel";
 import {
   Stethoscope, ArrowLeftRight, Car, MapPin, Syringe,
   Pill, Package, AlertTriangle, Building2, RefreshCw,
@@ -120,7 +121,7 @@ const App = () => (
             } />
             <Route path="/master" element={
               <ProtectedRoute requireRole={['master_saas']}>
-                <AppLayout><PlaceholderPage title="Painel Master SaaS" description="Gestão de municípios e planos" icon={<Shield className="w-12 h-12" />} /></AppLayout>
+                <AppLayout><MasterPanel /></AppLayout>
               </ProtectedRoute>
             } />
 
