@@ -121,6 +121,27 @@ export default function Procedimentos() {
     setLoadingSigtap(false);
   };
 
+  const importarTodos = async () => {
+    const naoImportados = sigtapFiltered.filter(p => !items.some(i => i.codigo === p.CO_PROCEDIMENTO));
+    if (naoImportados.length === 0) {
+      toast({ title: 'Todos já importados', description: 'Todos os procedimentos listados já estão cadastrados.' });
+      return;
+    }
+    setImporting('__all__');
+    const payload = naoImportados.map(proc => ({
+      codigo: proc.CO_PROCEDIMENTO,
+      descricao: proc.NO_PROCEDIMENTO,
+      grupo: proc.NO_GRUPO || null,
+      subgrupo: null,
+      complexidade: proc.DS_COMPLEXIDADE || null,
+      municipio_id: profile?.municipio_id,
+    }));
+    const { error } = await supabase.from('procedimentos').insert(payload);
+    if (error) toast({ title: 'Erro ao importar', description: error.message, variant: 'destructive' });
+    else { toast({ title: `${naoImportados.length} procedimentos importados!` }); fetch(); }
+    setImporting(null);
+  };
+
   const importarSigtap = async (proc: SigtapResult) => {
     setImporting(proc.CO_PROCEDIMENTO);
     const existente = items.find(i => i.codigo === proc.CO_PROCEDIMENTO);
@@ -253,6 +274,15 @@ export default function Procedimentos() {
                 <Button onClick={buscarSigtap} disabled={loadingSigtap} className="gap-1.5">
                   {loadingSigtap ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   Buscar
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={importarTodos}
+                  disabled={importing === '__all__'}
+                  className="gap-1.5 whitespace-nowrap"
+                >
+                  {importing === '__all__' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  Importar Todos
                 </Button>
               </div>
             </CardHeader>
