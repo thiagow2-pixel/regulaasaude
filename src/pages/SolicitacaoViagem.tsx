@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck } from 'lucide-react';
+import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -27,9 +27,10 @@ interface SolicitacaoViagem {
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; }
+interface CidadeIBGE { id: number; nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }
 
-/** Dropdown de autocomplete reutilizável */
-function AutocompleteDropdown({
+/** Dropdown de autocomplete para pacientes */
+function PacienteDropdown({
   label,
   placeholder,
   value,
@@ -85,8 +86,67 @@ function AutocompleteDropdown({
   );
 }
 
+/** Dropdown de autocomplete para cidades do Brasil */
+function CidadeDropdown({
+  value,
+  onChange,
+  cidades,
+  loadingCidades,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  cidades: string[];
+  loadingCidades: boolean;
+}) {
+  const [show, setShow] = useState(false);
+  const [filtradas, setFiltradas] = useState<string[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (value.trim().length < 2) { setFiltradas([]); setShow(false); return; }
+    const q = value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const f = cidades
+      .filter(c => c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
+      .slice(0, 10);
+    setFiltradas(f);
+    setShow(f.length > 0);
+  }, [value, cidades]);
+
+  return (
+    <div className="space-y-1.5 relative">
+      <Label className="flex items-center gap-1.5">
+        Cidade Destino *
+        {loadingCidades && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+      </Label>
+      <Input
+        ref={inputRef}
+        placeholder="Digite o nome da cidade..."
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        onBlur={() => setTimeout(() => setShow(false), 150)}
+        autoComplete="off"
+      />
+      {show && (
+        <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg top-full mt-0.5 max-h-52 overflow-y-auto">
+          {filtradas.map(c => (
+            <button
+              key={c}
+              type="button"
+              className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center gap-2"
+              onMouseDown={e => { e.preventDefault(); onChange(c); setShow(false); }}
+            >
+              <MapPin className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SolicitacaoViagem() {
-  const { profile } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const [dialog, setDialog] = useState(false);
@@ -96,6 +156,10 @@ export default function SolicitacaoViagem() {
   const [dataSelecionada, setDataSelecionada] = useState<string>(new Date().toISOString().slice(0, 10));
 
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
+
+  // Cidades do Brasil (IBGE)
+  const [cidades, setCidades] = useState<string[]>([]);
+  const [loadingCidades, setLoadingCidades] = useState(false);
 
   // Paciente principal
   const [buscaPaciente, setBuscaPaciente] = useState('');
@@ -123,6 +187,21 @@ export default function SolicitacaoViagem() {
     sia_procedimento: '',
   };
   const [form, setForm] = useState(emptyForm);
+
+  // Busca cidades do IBGE
+  useEffect(() => {
+    setLoadingCidades(true);
+    fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome')
+      .then(r => r.json())
+      .then((data: CidadeIBGE[]) => {
+        const lista = data.map(c => `${c.nome} - ${c.microrregiao.mesorregiao.UF.sigla}`);
+        setCidades(lista);
+      })
+      .catch(() => {
+        // fallback silencioso — usuário ainda pode digitar manualmente
+      })
+      .finally(() => setLoadingCidades(false));
+  }, []);
 
   const fetchPacientes = async () => {
     const { data } = await supabase.from('pacientes').select('id, nome, cpf').eq('ativo', true).order('nome');
@@ -190,14 +269,21 @@ export default function SolicitacaoViagem() {
     if (!form.data_saida) { toast({ title: 'Informe a data da viagem', variant: 'destructive' }); return; }
 
     setSaving(true);
-    // Busca o municipio_id real via user_roles (RLS usa get_user_municipio_id())
-    const { data: munData } = await supabase.rpc('get_user_municipio_id');
-    const municipio_id = munData ?? profile?.municipio_id;
+
+    // Busca municipio_id diretamente de user_roles (fonte da verdade para RLS)
+    const { data: roleRow } = await supabase
+      .from('user_roles')
+      .select('municipio_id')
+      .eq('user_id', user!.id)
+      .single();
+
+    const municipio_id = roleRow?.municipio_id;
     if (!municipio_id) {
-      toast({ title: 'Erro: município não encontrado para o usuário', variant: 'destructive' });
+      toast({ title: 'Erro de permissão', description: 'Município não encontrado. Contate o administrador.', variant: 'destructive' });
       setSaving(false);
       return;
     }
+
     const { error } = await supabase.from('viagens').insert({
       municipio_id,
       nome_paciente: form.nome_paciente,
@@ -213,6 +299,7 @@ export default function SolicitacaoViagem() {
       sia_cid10: form.sia_cid10 || null,
       sia_procedimento: form.sia_procedimento || null,
     } as any);
+
     if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
     else {
       toast({ title: 'Solicitação de viagem registrada!' });
@@ -337,7 +424,7 @@ export default function SolicitacaoViagem() {
           <div className="space-y-4 py-2">
 
             {/* Paciente principal */}
-            <AutocompleteDropdown
+            <PacienteDropdown
               label="Paciente *"
               placeholder="Buscar por nome ou CPF..."
               value={buscaPaciente}
@@ -349,7 +436,7 @@ export default function SolicitacaoViagem() {
             />
 
             {/* Acompanhante com autocomplete */}
-            <AutocompleteDropdown
+            <PacienteDropdown
               label="Acompanhante"
               placeholder="Buscar por nome ou CPF... ou digitar manualmente"
               value={buscaAcomp}
@@ -382,10 +469,13 @@ export default function SolicitacaoViagem() {
                 <Label>Destino / Hospital *</Label>
                 <Input placeholder="Ex: Hospital Regional" value={form.destino} onChange={e => setForm(f => ({ ...f, destino: e.target.value }))} />
               </div>
-              <div className="space-y-1.5">
-                <Label>Cidade Destino *</Label>
-                <Input placeholder="Ex: Curitiba" value={form.cidade_destino} onChange={e => setForm(f => ({ ...f, cidade_destino: e.target.value }))} />
-              </div>
+              {/* Cidade com autocomplete IBGE */}
+              <CidadeDropdown
+                value={form.cidade_destino}
+                onChange={v => setForm(f => ({ ...f, cidade_destino: v }))}
+                cidades={cidades}
+                loadingCidades={loadingCidades}
+              />
             </div>
 
             {/* Campos SIA — expansível */}
