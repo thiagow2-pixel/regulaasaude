@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   Shield, Search, Users, Clock, CheckCircle2, AlertCircle,
@@ -14,12 +13,12 @@ import {
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 
-interface FilaPublica {
-  id: string;
-  protocolo: string | null;
-  prioridade: string;
-  status: string;
-  data_solicitacao: string;
+interface FilaAgrupada {
+  procedimento: string;
+  urgente: number;
+  prioritario: number;
+  eletivo: number;
+  total: number;
 }
 
 interface ConsultaIndividual {
@@ -58,9 +57,8 @@ export default function PortalTransparencia() {
   const [abaAtiva, setAbaAtiva] = useState<'fila' | 'consulta'>('fila');
 
   const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0, urgentes: 0 });
-  const [fila, setFila] = useState<FilaPublica[]>([]);
+  const [fila, setFila] = useState<FilaAgrupada[]>([]);
   const [loadingStats, setLoadingStats] = useState(false);
-  const [filterPrioridade, setFilterPrioridade] = useState('todos');
 
   // Consulta individual
   const [cpf, setCpf] = useState('');
@@ -89,7 +87,7 @@ export default function PortalTransparencia() {
       .then(({ data }) => {
         if (data) {
           setMunicipio(data as Municipio);
-          carregarDados(data.id, 'todos');
+          carregarDados(data.id);
         } else {
           setMunicipioNaoEncontrado(true);
         }
@@ -98,7 +96,7 @@ export default function PortalTransparencia() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ibge]);
 
-  const carregarDados = async (mid: string, prio: string) => {
+  const carregarDados = async (mid: string) => {
     setLoadingStats(true);
     const [naFila, agendados, realizados, urgentes, filaData] = await Promise.all([
       supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
@@ -110,11 +108,10 @@ export default function PortalTransparencia() {
       supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
         .eq('municipio_id', mid).eq('prioridade', 'urgente').in('status', ['pendente', 'em_analise']),
       supabase.from('solicitacoes')
-        .select('id, protocolo, prioridade, status, data_solicitacao')
+        .select('prioridade, procedimentos(descricao)')
         .eq('municipio_id', mid)
         .in('status', ['pendente', 'em_analise', 'agendada'])
-        .order('data_solicitacao', { ascending: true })
-        .limit(100),
+        .limit(500),
     ]);
 
     setStats({
@@ -124,15 +121,17 @@ export default function PortalTransparencia() {
       urgentes: urgentes.count ?? 0,
     });
 
-    let filaFiltrada = (filaData.data ?? []) as FilaPublica[];
-    if (prio !== 'todos') filaFiltrada = filaFiltrada.filter(f => f.prioridade === prio);
-    setFila(filaFiltrada);
+    // Agrupar por procedimento e contar prioridades
+    const grouped: Record<string, FilaAgrupada> = {};
+    for (const sol of (filaData.data ?? []) as any[]) {
+      const proc = sol.procedimentos?.descricao ?? 'Procedimento não informado';
+      if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
+      grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
+      grouped[proc].total += 1;
+    }
+    const agrupada = Object.values(grouped).sort((a, b) => b.urgente - a.urgente || b.total - a.total);
+    setFila(agrupada);
     setLoadingStats(false);
-  };
-
-  const handleFilterPrioridade = (v: string) => {
-    setFilterPrioridade(v);
-    if (municipio) carregarDados(municipio.id, v);
   };
 
   const formatarCPF = (v: string) => {
@@ -164,12 +163,14 @@ export default function PortalTransparencia() {
     const cpfHash = btoa(cpfLimpo).slice(0, 20);
     await supabase.from('portal_consultas_log').insert({ cpf_hash: cpfHash, municipio_id: municipio.id });
 
+    // Busca por CPF sem máscara OU com máscara (para cobrir ambos os formatos cadastrados)
+    const cpfFormatado = formatarCPF(cpf);
     const { data: pacientes } = await supabase
       .from('pacientes')
-      .select('id, data_nascimento')
-      .eq('cpf', cpfLimpo)
+      .select('id, data_nascimento, cpf')
       .eq('municipio_id', municipio.id)
-      .eq('ativo', true);
+      .eq('ativo', true)
+      .or(`cpf.eq.${cpfLimpo},cpf.eq.${cpfFormatado}`);
 
     if (!pacientes || pacientes.length === 0) {
       setTentativas(novasTentativas);
@@ -326,64 +327,62 @@ export default function PortalTransparencia() {
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Users className="w-4 h-4 text-primary" />Fila de Regulação (Dados Anonimizados)
+                    <Users className="w-4 h-4 text-primary" />Fila de Regulação por Procedimento
                   </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <Select value={filterPrioridade} onValueChange={handleFilterPrioridade}>
-                      <SelectTrigger className="w-40 h-8 text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="todos">Todas prioridades</SelectItem>
-                        <SelectItem value="urgente">Urgente</SelectItem>
-                        <SelectItem value="prioritario">Prioritário</SelectItem>
-                        <SelectItem value="eletivo">Eletivo</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Button variant="outline" size="sm" onClick={() => municipio && carregarDados(municipio.id, filterPrioridade)} className="h-8">
-                      <Search className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
+                  <Button variant="outline" size="sm" onClick={() => municipio && carregarDados(municipio.id)} className="h-8">
+                    <Search className="w-3.5 h-3.5 mr-1" />Atualizar
+                  </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">Apenas protocolos e status são exibidos, sem identificação pessoal.</p>
+                <p className="text-xs text-muted-foreground">Quantidade de solicitações por procedimento, separadas por prioridade.</p>
               </CardHeader>
               <CardContent className="p-0">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40">
-                      <TableHead>Protocolo</TableHead>
-                      <TableHead>Prioridade</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Data Solicitação</TableHead>
+                      <TableHead>Procedimento</TableHead>
+                      <TableHead className="text-center text-red-700">Urgente</TableHead>
+                      <TableHead className="text-center text-yellow-700">Prioritário</TableHead>
+                      <TableHead className="text-center text-blue-700">Eletivo</TableHead>
+                      <TableHead className="text-center font-bold">Total</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {loadingStats ? (
-                      <TableRow><TableCell colSpan={4} className="text-center py-8">
+                      <TableRow><TableCell colSpan={5} className="text-center py-8">
                         <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                       </TableCell></TableRow>
                     ) : fila.length === 0 ? (
-                      <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                         Nenhuma solicitação na fila.
                       </TableCell></TableRow>
-                    ) : fila.map(f => {
-                      const s = STATUS_LABELS[f.status] ?? { label: f.status, color: 'bg-muted text-muted-foreground' };
-                      const p = PRIORIDADE_LABELS[f.prioridade] ?? { label: f.prioridade, color: 'bg-muted text-muted-foreground' };
-                      return (
-                        <TableRow key={f.id} className="hover:bg-muted/30">
-                          <TableCell className="font-mono text-sm font-medium text-primary">
-                            {f.protocolo ?? 'REG-' + f.id.slice(0, 8).toUpperCase()}
-                          </TableCell>
-                          <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
-                          <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{fmtDate(f.data_solicitacao)}</TableCell>
-                        </TableRow>
-                      );
-                    })}
+                    ) : fila.map((f, i) => (
+                      <TableRow key={i} className="hover:bg-muted/30">
+                        <TableCell className="text-sm font-medium text-foreground">{f.procedimento}</TableCell>
+                        <TableCell className="text-center">
+                          {f.urgente > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">{f.urgente}</span>
+                            : <span className="text-muted-foreground text-xs">—</span>}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {f.prioritario > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">{f.prioritario}</span>
+                            : <span className="text-muted-foreground text-xs">—</span>}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {f.eletivo > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">{f.eletivo}</span>
+                            : <span className="text-muted-foreground text-xs">—</span>}
+                        </TableCell>
+                        <TableCell className="text-center font-bold text-foreground">{f.total}</TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </CardContent>
             </Card>
           </>
         )}
+
 
         {/* Seção: Consulta Individual */}
         {abaAtiva === 'consulta' && (
