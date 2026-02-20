@@ -32,7 +32,7 @@ interface SolicitacaoViagem {
   cpf_acompanhante: string | null;
 }
 
-interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; }
+interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; }
 
 
 /** Dropdown de autocomplete para pacientes */
@@ -190,6 +190,7 @@ export default function SolicitacaoViagem() {
   const [buscaAcomp, setBuscaAcomp] = useState('');
   const [acompFiltrados, setAcompFiltrados] = useState<Paciente[]>([]);
   const [showDropdownAcomp, setShowDropdownAcomp] = useState(false);
+  const [acompanhanteCadastrado, setAcompanhanteCadastrado] = useState(false);
 
   const [expandirSIA, setExpandirSIA] = useState(false);
 
@@ -211,7 +212,7 @@ export default function SolicitacaoViagem() {
   const [form, setForm] = useState(emptyForm);
 
   const fetchPacientes = async () => {
-    const { data } = await supabase.from('pacientes').select('id, nome, cpf, telefone').eq('ativo', true).order('nome');
+    const { data } = await supabase.from('pacientes').select('id, nome, cpf, telefone, cns').eq('ativo', true).order('nome');
     if (data) setPacientes(data as Paciente[]);
   };
 
@@ -250,13 +251,25 @@ export default function SolicitacaoViagem() {
 
   const selecionarPaciente = (p: Paciente) => {
     setBuscaPaciente(p.nome);
-    setForm(f => ({ ...f, nome_paciente: p.nome, telefone_paciente: p.telefone ?? '' }));
+    setForm(f => ({
+      ...f,
+      nome_paciente: p.nome,
+      telefone_paciente: p.telefone ?? '',
+      sia_cns_paciente: p.cns ?? f.sia_cns_paciente,
+    }));
     setShowDropdown(false);
   };
 
+
   const selecionarAcompanhante = (p: Paciente) => {
     setBuscaAcomp(p.nome);
-    setForm(f => ({ ...f, acompanhante: p.nome }));
+    setAcompanhanteCadastrado(true);
+    setForm(f => ({
+      ...f,
+      acompanhante: p.nome,
+      cpf_acompanhante: p.cpf ?? '',
+      sia_cns_acompanhante: p.cns ?? f.sia_cns_acompanhante,
+    }));
     setShowDropdownAcomp(false);
   };
 
@@ -266,12 +279,15 @@ export default function SolicitacaoViagem() {
     setBuscaAcomp('');
     setExpandirSIA(false);
     setEditId(null);
+    setAcompanhanteCadastrado(false);
   };
 
   const abrirEditar = (s: SolicitacaoViagem) => {
     setEditId(s.id);
     setBuscaPaciente(s.nome_paciente ?? '');
     setBuscaAcomp(s.acompanhante ?? '');
+    // Se já tem CPF salvo, tratar como cadastrado para exibir corretamente
+    setAcompanhanteCadastrado(!!(s as any).cpf_acompanhante);
     setForm({
       nome_paciente: s.nome_paciente ?? '',
       acompanhante: s.acompanhante ?? '',
@@ -490,7 +506,7 @@ export default function SolicitacaoViagem() {
               label="Acompanhante"
               placeholder="Buscar por nome ou CPF... ou digitar manualmente"
               value={buscaAcomp}
-              onChange={v => { setBuscaAcomp(v); setForm(f => ({ ...f, acompanhante: v })); }}
+              onChange={v => { setBuscaAcomp(v); setForm(f => ({ ...f, acompanhante: v })); setAcompanhanteCadastrado(false); }}
               onSelect={selecionarAcompanhante}
               resultados={acompFiltrados}
               showDropdown={showDropdownAcomp}
@@ -498,10 +514,21 @@ export default function SolicitacaoViagem() {
               optional
             />
 
-            <div className="space-y-1.5">
-              <Label>CPF do Acompanhante <span className="text-muted-foreground text-xs font-normal">(opcional)</span></Label>
-              <Input placeholder="000.000.000-00" value={form.cpf_acompanhante} onChange={e => setForm(f => ({ ...f, cpf_acompanhante: e.target.value }))} />
-            </div>
+            {/* CPF do acompanhante — preenchido automaticamente se cadastrado, manual se digitado */}
+            {acompanhanteCadastrado && form.cpf_acompanhante ? (
+              <div className="space-y-1.5">
+                <Label>CPF do Acompanhante</Label>
+                <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-border bg-muted/40 text-sm">
+                  <span className="flex-1 font-mono">{form.cpf_acompanhante}</span>
+                  <span className="text-xs text-primary font-medium">✓ do cadastro</span>
+                </div>
+              </div>
+            ) : !acompanhanteCadastrado && form.acompanhante ? (
+              <div className="space-y-1.5">
+                <Label>CPF do Acompanhante <span className="text-muted-foreground text-xs font-normal">(opcional)</span></Label>
+                <Input placeholder="000.000.000-00" value={form.cpf_acompanhante} onChange={e => setForm(f => ({ ...f, cpf_acompanhante: e.target.value }))} />
+              </div>
+            ) : null}
 
 
             <div className="grid grid-cols-2 gap-3">
