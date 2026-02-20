@@ -33,7 +33,7 @@ interface SolicitacaoViagem {
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; }
-interface CidadeIBGE { id: number; nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }
+
 
 /** Dropdown de autocomplete para pacientes */
 function PacienteDropdown({
@@ -92,45 +92,67 @@ function PacienteDropdown({
   );
 }
 
-/** Dropdown inline para cidades — sem estado interno, tudo no pai */
+/** Dropdown de cidades com busca em tempo real via IBGE */
 function CidadeDropdown({
   value,
   onChange,
-  sugestoes,
-  showSugestoes,
   onSelect,
-  onBlur,
-  loadingCidades,
 }: {
   value: string;
   onChange: (v: string) => void;
-  sugestoes: string[];
-  showSugestoes: boolean;
   onSelect: (c: string) => void;
-  onBlur: () => void;
-  loadingCidades: boolean;
 }) {
+  const [sugestoes, setSugestoes] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [aberto, setAberto] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const buscar = (texto: string) => {
+    onChange(texto);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (texto.trim().length < 2) { setSugestoes([]); setAberto(false); return; }
+    debounceRef.current = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(
+          `https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome`
+        );
+        const data: { nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }[] = await res.json();
+        const q = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const filtrados = data
+          .filter(c => c.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
+          .slice(0, 12)
+          .map(c => `${c.nome} - ${c.microrregiao.mesorregiao.UF.sigla}`);
+        setSugestoes(filtrados);
+        setAberto(filtrados.length > 0);
+      } catch {
+        setSugestoes([]);
+      }
+      setLoading(false);
+    }, 400);
+  };
+
   return (
     <div className="space-y-1.5 relative">
       <Label className="flex items-center gap-1.5">
         Cidade Destino *
-        {loadingCidades && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+        {loading && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
       </Label>
       <Input
         placeholder="Digite o nome da cidade..."
         value={value}
-        onChange={e => onChange(e.target.value)}
-        onBlur={() => setTimeout(onBlur, 150)}
+        onChange={e => buscar(e.target.value)}
+        onBlur={() => setTimeout(() => setAberto(false), 180)}
         autoComplete="off"
       />
-      {showSugestoes && sugestoes.length > 0 && (
+      {aberto && sugestoes.length > 0 && (
         <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg top-full mt-0.5 max-h-52 overflow-y-auto">
           {sugestoes.map(c => (
             <button
               key={c}
               type="button"
               className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center gap-2"
-              onMouseDown={e => { e.preventDefault(); onSelect(c); }}
+              onMouseDown={e => { e.preventDefault(); onSelect(c); setAberto(false); setSugestoes([]); }}
             >
               <MapPin className="w-3 h-3 text-muted-foreground flex-shrink-0" />
               {c}
@@ -141,6 +163,8 @@ function CidadeDropdown({
     </div>
   );
 }
+
+
 
 export default function SolicitacaoViagem() {
   const { user, profile } = useAuth();
@@ -155,11 +179,7 @@ export default function SolicitacaoViagem() {
 
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
 
-  // Cidades do Brasil (IBGE)
-  const [cidades, setCidades] = useState<string[]>([]);
-  const [loadingCidades, setLoadingCidades] = useState(false);
-  const [cidadesFiltradas, setCidadesFiltradas] = useState<string[]>([]);
-  const [showCidades, setShowCidades] = useState(false);
+  // Estados de cidades agora são internos ao CidadeDropdown
 
   // Paciente principal
   const [buscaPaciente, setBuscaPaciente] = useState('');
@@ -189,21 +209,6 @@ export default function SolicitacaoViagem() {
     sia_procedimento: '',
   };
   const [form, setForm] = useState(emptyForm);
-
-  // Busca cidades do IBGE
-  useEffect(() => {
-    setLoadingCidades(true);
-    fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome')
-      .then(r => r.json())
-      .then((data: CidadeIBGE[]) => {
-        const lista = data.map(c => `${c.nome} - ${c.microrregiao.mesorregiao.UF.sigla}`);
-        setCidades(lista);
-      })
-      .catch(() => {
-        // fallback silencioso — usuário ainda pode digitar manualmente
-      })
-      .finally(() => setLoadingCidades(false));
-  }, []);
 
   const fetchPacientes = async () => {
     const { data } = await supabase.from('pacientes').select('id, nome, cpf, telefone').eq('ativo', true).order('nome');
@@ -242,18 +247,6 @@ export default function SolicitacaoViagem() {
     setAcompFiltrados(f.slice(0, 8));
     setShowDropdownAcomp(f.length > 0);
   }, [buscaAcomp, pacientes]);
-
-  // Filtro cidades
-  useEffect(() => {
-    const v = form.cidade_destino;
-    if (v.trim().length < 2) { setCidadesFiltradas([]); setShowCidades(false); return; }
-    const q = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const f = cidades
-      .filter(c => c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
-      .slice(0, 10);
-    setCidadesFiltradas(f);
-    setShowCidades(f.length > 0);
-  }, [form.cidade_destino, cidades]);
 
   const selecionarPaciente = (p: Paciente) => {
     setBuscaPaciente(p.nome);
@@ -532,15 +525,10 @@ export default function SolicitacaoViagem() {
                 <Label>Destino / Hospital *</Label>
                 <Input placeholder="Ex: Hospital Regional" value={form.destino} onChange={e => setForm(f => ({ ...f, destino: e.target.value }))} />
               </div>
-              {/* Cidade com autocomplete IBGE */}
               <CidadeDropdown
                 value={form.cidade_destino}
                 onChange={v => setForm(f => ({ ...f, cidade_destino: v }))}
-                sugestoes={cidadesFiltradas}
-                showSugestoes={showCidades}
-                onSelect={c => { setForm(f => ({ ...f, cidade_destino: c })); setShowCidades(false); }}
-                onBlur={() => setShowCidades(false)}
-                loadingCidades={loadingCidades}
+                onSelect={c => setForm(f => ({ ...f, cidade_destino: c }))}
               />
             </div>
 
