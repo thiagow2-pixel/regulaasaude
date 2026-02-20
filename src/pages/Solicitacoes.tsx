@@ -18,8 +18,9 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
+import { ProtocoloImpressao } from '@/components/ProtocoloImpressao';
 import {
-  Plus, Search, ClipboardList, Eye, Edit,
+  Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
   XCircle, AlertCircle, Activity, Hash
 } from 'lucide-react';
@@ -293,6 +294,15 @@ export default function Solicitacoes() {
                               ))}
                             </SelectContent>
                           </Select>
+                          {sol.protocolo && (
+                            <ProtocoloImpressao
+                              protocolo={sol.protocolo}
+                              pacienteNome={getPacienteName(sol.paciente_id)}
+                              prioridade={sol.prioridade}
+                              dataSolicitacao={sol.data_solicitacao}
+                              tipo="solicitacao"
+                            />
+                          )}
                           <Button size="sm" variant="ghost" onClick={() => handleOpen(sol)} className="h-8 w-8 p-0">
                             <Edit className="w-4 h-4" />
                           </Button>

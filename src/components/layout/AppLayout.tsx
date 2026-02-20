@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, Stethoscope, ClipboardList, ListOrdered,
   ArrowLeftRight, Car, MapPin, Syringe, Pill, Package, AlertTriangle,
   Building2, RefreshCw, FileBarChart, History, Settings, Shield,
-  ChevronLeft, ChevronRight, Menu, LogOut, User, Bell
+  ChevronLeft, ChevronRight, Menu, LogOut, User, Bell, Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -68,6 +68,7 @@ const navGroups: NavGroup[] = [
       { label: 'Postos de Saúde', icon: Building2, path: '/postos', roles: ['master_saas', 'admin_municipal'] },
       { label: 'e-SUS', icon: RefreshCw, path: '/esus' },
       { label: 'Relatórios', icon: FileBarChart, path: '/relatorios' },
+      { label: 'Portal Transparência', icon: Globe, path: '/transparencia' },
       { label: 'Logs de Auditoria', icon: History, path: '/auditoria', roles: ['master_saas', 'admin_municipal'] },
       { label: 'Configurações', icon: Settings, path: '/configuracoes' },
     ]

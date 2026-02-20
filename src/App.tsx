@@ -25,6 +25,7 @@ import Relatorios from "@/pages/Relatorios";
 import Auditoria from "@/pages/Auditoria";
 import Configuracoes from "@/pages/Configuracoes";
 import MasterPanel from "@/pages/MasterPanel";
+import PortalTransparencia from "@/pages/PortalTransparencia";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -58,6 +59,9 @@ const App = () => (
             <Route path="/auditoria" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Auditoria /></AppLayout></ProtectedRoute>} />
             <Route path="/configuracoes" element={<ProtectedRoute><AppLayout><Configuracoes /></AppLayout></ProtectedRoute>} />
             <Route path="/master" element={<ProtectedRoute requireRole={['master_saas']}><AppLayout><MasterPanel /></AppLayout></ProtectedRoute>} />
+
+            {/* Rota pública - Portal da Transparência */}
+            <Route path="/transparencia" element={<PortalTransparencia />} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
