@@ -23,12 +23,13 @@ import { ProtocoloImpressao } from '@/components/ProtocoloImpressao';
 import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
-  XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw
+  XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
+  CalendarDays
 } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
-type Status = 'pendente' | 'em_analise' | 'aprovada' | 'negada' | 'cancelada' | 'agendada' | 'realizada';
+type Status = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
 interface Solicitacao {
   id: string;
@@ -50,12 +51,11 @@ interface Solicitacao {
 interface Paciente { id: string; nome: string; cns: string | null; }
 interface Procedimento { id: string; codigo: string; descricao: string; complexidade: string | null; }
 
-// Procedimento enriquecido com prioridade e retorno individuais
 interface ProcItem {
   proc: Procedimento;
   prioridade: Prioridade;
   retorno: boolean;
-  duplicado?: boolean; // aviso de duplicidade
+  duplicado?: boolean;
 }
 
 // ─── Configs ─────────────────────────────────────────────────────────────────
@@ -68,13 +68,10 @@ const prioridadeConfig: Record<Prioridade, { label: string; className: string; e
 };
 
 const statusConfig: Record<Status, { label: string; icon: React.ElementType; className: string }> = {
-  pendente:   { label: 'Pendente',    icon: Clock,         className: 'bg-orange-100 text-orange-700' },
-  em_analise: { label: 'Em Análise',  icon: Activity,      className: 'bg-blue-100 text-blue-700' },
-  aprovada:   { label: 'Aprovada',    icon: CheckCircle2,  className: 'bg-green-100 text-green-700' },
-  negada:     { label: 'Negada',      icon: XCircle,       className: 'bg-red-100 text-red-700' },
-  cancelada:  { label: 'Cancelada',   icon: XCircle,       className: 'bg-gray-100 text-gray-700' },
-  agendada:   { label: 'Agendada',    icon: CheckCircle2,  className: 'bg-purple-100 text-purple-700' },
-  realizada:  { label: 'Realizada',   icon: CheckCircle2,  className: 'bg-teal-100 text-teal-700' },
+  pendente:  { label: 'Pendente',   icon: Clock,         className: 'bg-orange-100 text-orange-700' },
+  cancelada: { label: 'Cancelada',  icon: XCircle,       className: 'bg-gray-100 text-gray-700' },
+  agendada:  { label: 'Agendada',   icon: CalendarDays,  className: 'bg-purple-100 text-purple-700' },
+  realizada: { label: 'Realizada',  icon: CheckCircle2,  className: 'bg-teal-100 text-teal-700' },
 };
 
 const emptyForm = {
@@ -83,6 +80,12 @@ const emptyForm = {
   hipotese_diagnostica: '',
   observacoes: '',
 };
+
+// ─── Status change dialog state ───────────────────────────────────────────────
+interface StatusChange {
+  sol: Solicitacao;
+  novoStatus: Status;
+}
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function Solicitacoes() {
@@ -98,17 +101,20 @@ export default function Solicitacoes() {
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
   const [form, setForm] = useState(emptyForm);
 
-  // Lista de proc+prioridade+retorno por solicitação (modo criação)
+  // Batch proc items (mode: create)
   const [procItems, setProcItems] = useState<ProcItem[]>([]);
-
-  // Busca procedimento
   const [procSearch, setProcSearch] = useState('');
   const [showProcSearch, setShowProcSearch] = useState(false);
 
-  // Para edição (single proc)
+  // Edit single proc
   const [editingProc, setEditingProc] = useState<Procedimento | null>(null);
   const [editingPrioridade, setEditingPrioridade] = useState<Prioridade>('eletivo');
   const [editingRetorno, setEditingRetorno] = useState(false);
+
+  // Status change modal
+  const [statusChange, setStatusChange] = useState<StatusChange | null>(null);
+  const [cancelMotivo, setCancelMotivo] = useState('');
+  const [agendamentoData, setAgendamentoData] = useState('');
 
   // ── Queries ──
   const { data: pacientes } = useQuery({
@@ -154,7 +160,6 @@ export default function Solicitacoes() {
     },
   });
 
-  // Solicitações ativas do paciente selecionado — para checar duplicidade
   const { data: solsPaciente } = useQuery({
     queryKey: ['sols-paciente', form.paciente_id],
     queryFn: async () => {
@@ -162,7 +167,7 @@ export default function Solicitacoes() {
       const { data } = await supabase.from('solicitacoes')
         .select('procedimento_id, status')
         .eq('paciente_id', form.paciente_id)
-        .not('status', 'in', '("negada","cancelada","realizada")');
+        .not('status', 'in', '("cancelada","realizada")');
       return data ?? [];
     },
     enabled: !!form.paciente_id,
@@ -210,13 +215,68 @@ export default function Solicitacoes() {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: Status }) => {
-      const { error } = await supabase.from('solicitacoes').update({ status }).eq('id', id);
+    mutationFn: async ({ id, status, observacoes, data_agendamento }: {
+      id: string; status: Status; observacoes?: string; data_agendamento?: string | null;
+    }) => {
+      const payload: Record<string, unknown> = { status };
+      if (observacoes !== undefined) payload.observacoes = observacoes;
+      if (data_agendamento !== undefined) payload.data_agendamento = data_agendamento;
+      const { error } = await supabase.from('solicitacoes').update(payload).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['solicitacoes'] }); toast({ title: 'Status atualizado!' }); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
+      toast({ title: 'Status atualizado!' });
+      setStatusChange(null);
+      setCancelMotivo('');
+      setAgendamentoData('');
+    },
     onError: (e: Error) => toast({ title: 'Erro', description: e.message, variant: 'destructive' }),
   });
+
+  // ── Status change handler ──
+  // Returns which status options are available for a given sol
+  const statusOptions = (sol: Solicitacao): Status[] => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const agendamento = sol.data_agendamento ? new Date(sol.data_agendamento) : null;
+    if (agendamento) agendamento.setHours(0, 0, 0, 0);
+    const podeRealizar = agendamento ? today >= agendamento : false;
+
+    const all: Status[] = ['pendente', 'agendada', 'cancelada'];
+    if (podeRealizar) all.push('realizada');
+    return all;
+  };
+
+  const handleStatusSelect = (sol: Solicitacao, novoStatus: Status) => {
+    if (novoStatus === sol.status) return;
+    // Needs confirmation dialog for cancelada/agendada/realizada
+    if (novoStatus === 'cancelada' || novoStatus === 'agendada') {
+      setStatusChange({ sol, novoStatus });
+      setCancelMotivo(sol.observacoes ?? '');
+      setAgendamentoData(sol.data_agendamento ? sol.data_agendamento.split('T')[0] : '');
+      return;
+    }
+    // realizada — direct (date check done server side / UI already prevents)
+    updateStatusMutation.mutate({ id: sol.id, status: novoStatus });
+  };
+
+  const confirmStatusChange = () => {
+    if (!statusChange) return;
+    const { sol, novoStatus } = statusChange;
+
+    if (novoStatus === 'cancelada') {
+      if (!cancelMotivo.trim()) {
+        toast({ title: 'Informe o motivo do cancelamento.', variant: 'destructive' }); return;
+      }
+      updateStatusMutation.mutate({ id: sol.id, status: 'cancelada', observacoes: cancelMotivo });
+    } else if (novoStatus === 'agendada') {
+      if (!agendamentoData) {
+        toast({ title: 'Informe a data do agendamento.', variant: 'destructive' }); return;
+      }
+      updateStatusMutation.mutate({ id: sol.id, status: 'agendada', data_agendamento: agendamentoData });
+    }
+  };
 
   // ── Handlers ──
   const handleOpen = (sol?: Solicitacao) => {
@@ -284,6 +344,14 @@ export default function Solicitacoes() {
 
   const hasDuplicados = procItems.some(p => p.duplicado);
 
+  // Check if "realizada" is available for a given row
+  const podeRealizarSol = (sol: Solicitacao) => {
+    if (!sol.data_agendamento) return false;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const ag = new Date(sol.data_agendamento); ag.setHours(0, 0, 0, 0);
+    return today >= ag;
+  };
+
   // ── Render ──
   return (
     <div className="p-6 space-y-5">
@@ -307,14 +375,14 @@ export default function Solicitacoes() {
             <Input placeholder="Buscar por protocolo..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
           </div>
           <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(0); }}>
-            <SelectTrigger className="w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectTrigger className="w-44"><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos os status</SelectItem>
               {Object.entries(statusConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={filterPrioridade} onValueChange={v => { setFilterPrioridade(v); setPage(0); }}>
-            <SelectTrigger className="w-40"><SelectValue placeholder="Prioridade" /></SelectTrigger>
+            <SelectTrigger className="w-44"><SelectValue placeholder="Prioridade" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todas prioridades</SelectItem>
               {Object.entries(prioridadeConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
@@ -335,7 +403,7 @@ export default function Solicitacoes() {
                 <TableHead>Prioridade</TableHead>
                 <TableHead>Retorno</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Data</TableHead>
+                <TableHead>Agendamento</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -353,9 +421,12 @@ export default function Solicitacoes() {
                 </TableRow>
               ) : data?.data?.map(sol => {
                 const pConf = prioridadeConfig[sol.prioridade];
-                const sConf = statusConfig[sol.status];
+                const sConf = statusConfig[sol.status] ?? statusConfig['pendente'];
                 const StatusIcon = sConf.icon;
                 const procLabel = getProcLabel(sol.procedimento_id);
+                const opts = statusOptions(sol);
+                const canMarkRealizada = podeRealizarSol(sol);
+
                 return (
                   <TableRow key={sol.id} className="hover:bg-muted/30 transition-colors">
                     <TableCell>
@@ -385,16 +456,34 @@ export default function Solicitacoes() {
                       </span>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {new Date(sol.data_solicitacao).toLocaleDateString('pt-BR')}
+                      {sol.data_agendamento
+                        ? new Date(sol.data_agendamento).toLocaleDateString('pt-BR')
+                        : <span className="text-muted-foreground/50 text-xs">—</span>}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Select value={sol.status} onValueChange={v => updateStatusMutation.mutate({ id: sol.id, status: v as Status })}>
+                        {/* Status selector */}
+                        <Select
+                          value={sol.status}
+                          onValueChange={v => handleStatusSelect(sol, v as Status)}
+                        >
                           <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {Object.entries(statusConfig).map(([k, v]) => <SelectItem key={k} value={k} className="text-xs">{v.label}</SelectItem>)}
+                            {opts.map(k => (
+                              <SelectItem key={k} value={k} className="text-xs">
+                                {statusConfig[k].label}
+                                {k === 'realizada' && !canMarkRealizada && ' (indisponível)'}
+                              </SelectItem>
+                            ))}
+                            {/* Show realizada as disabled if date not reached */}
+                            {!canMarkRealizada && sol.status !== 'realizada' && (
+                              <SelectItem value="__realizada_disabled" disabled className="text-xs text-muted-foreground">
+                                Realizada (aguarda data)
+                              </SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
+
                         {sol.protocolo && (
                           <ProtocoloImpressao
                             protocolo={sol.protocolo}
@@ -456,7 +545,6 @@ export default function Solicitacoes() {
                 </Label>
               </div>
 
-              {/* Procedimento selecionado no modo edição */}
               {editing && editingProc && (
                 <div className="flex items-center gap-2 mb-2 p-2.5 rounded-lg border border-border bg-muted/30">
                   <Stethoscope className="w-4 h-4 text-primary flex-shrink-0" />
@@ -517,15 +605,13 @@ export default function Solicitacoes() {
               {!editing && procItems.length > 0 && (
                 <div className="space-y-2 mt-3">
                   {procItems.map((item, idx) => (
-                    <div key={item.proc?.id} className={`rounded-lg border p-3 space-y-2.5 ${item.duplicado ? 'border-border bg-muted/50' : 'border-border bg-muted/20'}`}>
-                      {/* Aviso de duplicidade */}
+                    <div key={item.proc?.id} className={`rounded-lg border p-3 space-y-2.5 ${item.duplicado ? 'border-destructive/30 bg-destructive/5' : 'border-border bg-muted/20'}`}>
                       {item.duplicado && (
                         <div className="flex items-center gap-2 text-xs text-destructive font-medium">
                           <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                           Este procedimento já possui solicitação ativa para este paciente.
                         </div>
                       )}
-                      {/* Linha superior: número + nome + remover */}
                       <div className="flex items-start gap-2">
                         <span className="text-xs text-muted-foreground w-5 text-center font-semibold mt-0.5">{idx + 1}</span>
                         <Stethoscope className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
@@ -538,8 +624,6 @@ export default function Solicitacoes() {
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>
                       </div>
-
-                      {/* Linha inferior: prioridade + retorno */}
                       <div className="flex items-center gap-4 pl-7">
                         <div className="flex items-center gap-2">
                           <Label className="text-xs whitespace-nowrap">Prioridade</Label>
@@ -597,7 +681,6 @@ export default function Solicitacoes() {
               </p>
             </div>
 
-            {/* Aviso geral de duplicidade */}
             {hasDuplicados && (
               <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -605,7 +688,6 @@ export default function Solicitacoes() {
               </div>
             )}
 
-            {/* CID e Hipótese */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="cid10">CID-10</Label>
@@ -622,7 +704,6 @@ export default function Solicitacoes() {
               <Textarea id="obs" rows={3} placeholder="Informações adicionais..." value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} />
             </div>
 
-            {/* Resumo */}
             {!editing && procItems.length > 1 && (
               <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 text-sm text-primary">
                 <strong>{procItems.length} solicitações</strong> serão criadas, uma para cada procedimento, cada uma com seu próprio protocolo.
@@ -636,6 +717,64 @@ export default function Solicitacoes() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Status Change Modal ── */}
+      <Dialog open={!!statusChange} onOpenChange={open => { if (!open) { setStatusChange(null); setCancelMotivo(''); setAgendamentoData(''); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {statusChange?.novoStatus === 'cancelada' && 'Cancelar Solicitação'}
+              {statusChange?.novoStatus === 'agendada' && 'Agendar Solicitação'}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {statusChange?.novoStatus === 'cancelada' && (
+              <div className="space-y-2">
+                <Label htmlFor="motivo-cancel">Motivo do cancelamento *</Label>
+                <Textarea
+                  id="motivo-cancel"
+                  rows={4}
+                  placeholder="Descreva o motivo do cancelamento..."
+                  value={cancelMotivo}
+                  onChange={e => setCancelMotivo(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">O motivo ficará registrado nas observações da solicitação.</p>
+              </div>
+            )}
+
+            {statusChange?.novoStatus === 'agendada' && (
+              <div className="space-y-2">
+                <Label htmlFor="data-agendamento">Data do agendamento *</Label>
+                <Input
+                  id="data-agendamento"
+                  type="date"
+                  value={agendamentoData}
+                  onChange={e => setAgendamentoData(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                />
+                <p className="text-xs text-muted-foreground">
+                  A opção "Realizada" ficará disponível a partir desta data.
+                  {statusChange?.sol?.data_agendamento && ' Você pode corrigir a data se necessário.'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setStatusChange(null); setCancelMotivo(''); setAgendamentoData(''); }}>
+              Voltar
+            </Button>
+            <Button
+              onClick={confirmStatusChange}
+              disabled={updateStatusMutation.isPending}
+              className={statusChange?.novoStatus === 'cancelada' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : 'gradient-primary text-primary-foreground'}
+            >
+              {updateStatusMutation.isPending ? 'Salvando...' : statusChange?.novoStatus === 'cancelada' ? 'Confirmar Cancelamento' : 'Confirmar Agendamento'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
