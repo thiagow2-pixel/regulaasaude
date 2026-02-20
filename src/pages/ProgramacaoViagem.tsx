@@ -272,20 +272,41 @@ export default function ProgramacaoViagem() {
                     }}
                   >
                     {/* Cabeçalho de cada folha */}
-                    <div style={{ textAlign: 'center', borderBottom: '2px solid #333', paddingBottom: '8px', marginBottom: '12px' }}>
-                      <h1 style={{ fontSize: '18px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
+                    <div style={{ textAlign: 'center', borderBottom: '3px solid #1a56a0', paddingBottom: '10px', marginBottom: '14px' }}>
+                      <h1 style={{ fontSize: '20px', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 2px' }}>
                         Programação de Viagens
                       </h1>
                       {municipioNome && (
-                        <p style={{ fontSize: '13px', fontWeight: '600', margin: '2px 0' }}>{municipioNome}</p>
+                        <p style={{ fontSize: '13px', fontWeight: '600', margin: '2px 0', color: '#444' }}>{municipioNome}</p>
                       )}
-                      <p style={{ fontSize: '13px', margin: '2px 0' }}>
-                        Data: {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
-                      </p>
-                      <p style={{ fontSize: '15px', fontWeight: 'bold', margin: '6px 0 0', color: '#1a56a0' }}>
-                        Destino: {grupo.cidade}
-                      </p>
-                      <p style={{ fontSize: '11px', color: '#555', margin: '2px 0' }}>
+                      {/* Data em destaque */}
+                      <div style={{
+                        display: 'inline-block',
+                        background: '#1a56a0',
+                        color: '#fff',
+                        borderRadius: '6px',
+                        padding: '3px 16px',
+                        fontSize: '14px',
+                        fontWeight: 'bold',
+                        margin: '6px 0',
+                        letterSpacing: '0.5px',
+                      }}>
+                        {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
+                      </div>
+                      {/* Cidade em destaque */}
+                      <div style={{
+                        marginTop: '6px',
+                        fontSize: '18px',
+                        fontWeight: '800',
+                        color: '#1a3a6e',
+                        textTransform: 'uppercase',
+                        letterSpacing: '1px',
+                        borderTop: '1px solid #c7d8f0',
+                        paddingTop: '6px',
+                      }}>
+                        📍 {grupo.cidade}
+                      </div>
+                      <p style={{ fontSize: '11px', color: '#666', margin: '3px 0 0' }}>
                         {grupo.items.length} passageiro(s)
                       </p>
                     </div>
@@ -318,9 +339,24 @@ export default function ProgramacaoViagem() {
                       </tbody>
                     </table>
 
-                    {/* Rodapé da folha */}
-                    <div style={{ marginTop: '16px', borderTop: '1px solid #ccc', paddingTop: '6px', fontSize: '10px', color: '#777', textAlign: 'center' }}>
-                      Impresso em {format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })} — RegulaSaúde
+                    {/* Rodapé da folha — Assinatura */}
+                    <div style={{ marginTop: '28px', borderTop: '2px solid #333', paddingTop: '12px', fontSize: '11px', color: '#333' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                        {/* Bloco de assinatura */}
+                        <div style={{ flex: 1 }}>
+                          <p style={{ margin: '0 0 4px', fontWeight: '600', fontSize: '11px', color: '#444' }}>Responsável pela emissão:</p>
+                          <div style={{ borderBottom: '1px solid #333', width: '280px', marginBottom: '4px' }}></div>
+                          <p style={{ margin: 0, fontWeight: 'bold', fontSize: '12px' }}>{(profile as any)?.nome ?? ''}</p>
+                          <p style={{ margin: '1px 0 0', fontSize: '10px', color: '#666' }}>
+                            Impresso em {format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                          </p>
+                        </div>
+                        {/* Logo / sistema */}
+                        <div style={{ textAlign: 'right', fontSize: '10px', color: '#999' }}>
+                          <p style={{ margin: 0, fontWeight: '600' }}>RegulaSaúde</p>
+                          <p style={{ margin: 0 }}>Sistema de Regulação em Saúde</p>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))}
