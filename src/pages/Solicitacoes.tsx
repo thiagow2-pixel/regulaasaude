@@ -237,11 +237,10 @@ export default function Solicitacoes() {
   // ── Status change handler ──
   // Returns which status options are available for a given sol
   const statusOptions = (sol: Solicitacao): Status[] => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const agendamento = sol.data_agendamento ? new Date(sol.data_agendamento) : null;
-    if (agendamento) agendamento.setHours(0, 0, 0, 0);
-    const podeRealizar = agendamento ? today >= agendamento : false;
+    // Comparar apenas datas (sem timezone) usando a parte da data salva
+    const todayStr = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }).split('/').reverse().join('-');
+    const agStr = sol.data_agendamento ? sol.data_agendamento.split('T')[0] : null;
+    const podeRealizar = agStr ? todayStr >= agStr : false;
 
     const all: Status[] = ['pendente', 'agendada', 'cancelada'];
     if (podeRealizar) all.push('realizada');
@@ -274,7 +273,8 @@ export default function Solicitacoes() {
       if (!agendamentoData) {
         toast({ title: 'Informe a data do agendamento.', variant: 'destructive' }); return;
       }
-      updateStatusMutation.mutate({ id: sol.id, status: 'agendada', data_agendamento: agendamentoData });
+      // Salva ao meio-dia no horário de Brasília (UTC-3) para evitar virada de dia UTC
+      updateStatusMutation.mutate({ id: sol.id, status: 'agendada', data_agendamento: agendamentoData + 'T12:00:00-03:00' });
     }
   };
 
@@ -347,9 +347,9 @@ export default function Solicitacoes() {
   // Check if "realizada" is available for a given row
   const podeRealizarSol = (sol: Solicitacao) => {
     if (!sol.data_agendamento) return false;
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const ag = new Date(sol.data_agendamento); ag.setHours(0, 0, 0, 0);
-    return today >= ag;
+    const todayStr = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }).split('/').reverse().join('-');
+    const agStr = sol.data_agendamento.split('T')[0];
+    return todayStr >= agStr;
   };
 
   // ── Render ──
@@ -457,7 +457,7 @@ export default function Solicitacoes() {
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {sol.data_agendamento
-                        ? new Date(sol.data_agendamento).toLocaleDateString('pt-BR')
+                        ? (() => { const [y,m,d] = sol.data_agendamento!.split('T')[0].split('-'); return `${d}/${m}/${y}`; })()
                         : <span className="text-muted-foreground/50 text-xs">—</span>}
                     </TableCell>
                     <TableCell className="text-right">
