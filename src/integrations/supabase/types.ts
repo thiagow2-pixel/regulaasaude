@@ -1396,39 +1396,51 @@ export type Database = {
       }
       viagens: {
         Row: {
+          cidade_destino: string | null
           created_at: string | null
           data_retorno: string | null
           data_saida: string | null
           destino: string
+          horario_consulta: string | null
           id: string
+          local_embarque: string | null
           motorista_nome: string | null
           municipio_id: string
+          nome_paciente: string | null
           observacoes: string | null
           status: Database["public"]["Enums"]["status_viagem"] | null
           updated_at: string | null
           veiculo_id: string | null
         }
         Insert: {
+          cidade_destino?: string | null
           created_at?: string | null
           data_retorno?: string | null
           data_saida?: string | null
           destino: string
+          horario_consulta?: string | null
           id?: string
+          local_embarque?: string | null
           motorista_nome?: string | null
           municipio_id: string
+          nome_paciente?: string | null
           observacoes?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
           updated_at?: string | null
           veiculo_id?: string | null
         }
         Update: {
+          cidade_destino?: string | null
           created_at?: string | null
           data_retorno?: string | null
           data_saida?: string | null
           destino?: string
+          horario_consulta?: string | null
           id?: string
+          local_embarque?: string | null
           motorista_nome?: string | null
           municipio_id?: string
+          nome_paciente?: string | null
           observacoes?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
           updated_at?: string | null

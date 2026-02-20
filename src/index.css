@@ -81,3 +81,33 @@
   }
 }
 
+/* ── Impressão de Programação de Viagens ── */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 15mm 12mm;
+  }
+
+  /* Ocultar tudo exceto a área de impressão */
+  body > * { display: none !important; }
+  #root > * { display: none !important; }
+
+  /* Mostrar apenas o conteúdo da área de impressão */
+  #area-impressao {
+    display: block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  /* Garantir que não há page-break indesejado */
+  table { page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+
+  /* Remover sombras e backgrounds coloridos */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
