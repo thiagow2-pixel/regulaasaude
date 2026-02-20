@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Send, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/integrations/supabase/client';
+
+const VITA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/vita-chat`;
 
 /* ── Mascote animado SVG — Vita ── */
 function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: boolean }) {
@@ -16,7 +17,6 @@ function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: b
       style={animate ? { animationDuration: '2s' } : {}}
       aria-hidden="true"
     >
-      {/* Gradiente de fundo */}
       <defs>
         <radialGradient id="vitaBg" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#1E88E5" />
@@ -27,47 +27,25 @@ function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: b
           <stop offset="100%" stopColor="#FFE0B2" />
         </radialGradient>
       </defs>
-
-      {/* Corpo arredondado */}
       <ellipse cx="40" cy="52" rx="22" ry="18" fill="url(#vitaBg)" />
-
-      {/* Cabeça */}
       <circle cx="40" cy="30" r="22" fill="url(#vitaFace)" />
-
-      {/* Touca médica */}
       <path d="M19 26 Q20 10 40 10 Q60 10 61 26 Z" fill="url(#vitaBg)" />
       <rect x="28" y="10" width="24" height="4" rx="2" fill="white" opacity="0.8" />
-      {/* Cruz na touca */}
       <rect x="37" y="7" width="6" height="14" rx="2" fill="white" opacity="0.9" />
       <rect x="33" y="11" width="14" height="6" rx="2" fill="white" opacity="0.9" />
-
-      {/* Olhos */}
       <ellipse cx="32" cy="30" rx="4" ry="4.5" fill="#1A237E" />
       <ellipse cx="48" cy="30" rx="4" ry="4.5" fill="#1A237E" />
-      {/* Brilho nos olhos */}
       <circle cx="33.5" cy="28.5" r="1.5" fill="white" />
       <circle cx="49.5" cy="28.5" r="1.5" fill="white" />
-
-      {/* Sobrancelhas */}
       <path d="M28 24 Q32 22 36 24" stroke="#5D4037" strokeWidth="1.5" strokeLinecap="round" fill="none" />
       <path d="M44 24 Q48 22 52 24" stroke="#5D4037" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-
-      {/* Sorriso */}
       <path d="M32 37 Q40 44 48 37" stroke="#E64A19" strokeWidth="2" strokeLinecap="round" fill="none" />
-
-      {/* Bochechas */}
       <ellipse cx="27" cy="36" rx="5" ry="3" fill="#FFAB91" opacity="0.5" />
       <ellipse cx="53" cy="36" rx="5" ry="3" fill="#FFAB91" opacity="0.5" />
-
-      {/* Braços */}
       <ellipse cx="20" cy="55" rx="5" ry="9" fill="url(#vitaBg)" transform="rotate(-20 20 55)" />
       <ellipse cx="60" cy="55" rx="5" ry="9" fill="url(#vitaBg)" transform="rotate(20 60 55)" />
-
-      {/* Estetoscópio */}
       <path d="M34 48 Q30 52 30 58 Q30 64 36 64" stroke="#37474F" strokeWidth="1.5" strokeLinecap="round" fill="none" />
       <circle cx="36" cy="64" r="2.5" fill="#37474F" />
-
-      {/* Pulso animado */}
       {animate && (
         <g>
           <circle cx="40" cy="80" r="3" fill="rgba(14,120,210,0.3)">
@@ -80,12 +58,13 @@ function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: b
   );
 }
 
-/* ── Bolha de mensagem ── */
+/* ── Tipos ── */
 interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
 
+/* ── Bolha de mensagem ── */
 function MessageBubble({ msg }: { msg: Message }) {
   const isUser = msg.role === 'user';
   return (
@@ -120,18 +99,6 @@ export function HelpSystem() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  /* Apresentação inicial da Vita */
-  useEffect(() => {
-    if (open && !presented) {
-      setPresented(true);
-      setLoading(true);
-      callVita([]).then(reply => {
-        setMessages([{ role: 'assistant', content: reply }]);
-        setLoading(false);
-      });
-    }
-  }, [open]);
-
   /* Auto scroll */
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -142,16 +109,91 @@ export function HelpSystem() {
     if (open) setTimeout(() => inputRef.current?.focus(), 300);
   }, [open]);
 
-  async function callVita(history: Message[]): Promise<string> {
-    try {
-      const { data, error } = await supabase.functions.invoke('vita-chat', {
-        body: { messages: history },
-      });
-      if (error) throw error;
-      return data?.choices?.[0]?.message?.content ?? 'Desculpe, não consegui processar sua dúvida agora. Tente novamente! 💙';
-    } catch {
-      return 'Ops! Estou com dificuldades técnicas agora. Por favor, tente novamente em instantes. 💙';
+  /* Apresentação inicial */
+  useEffect(() => {
+    if (open && !presented) {
+      setPresented(true);
+      streamVita([], true);
     }
+  }, [open]);
+
+  async function streamVita(history: Message[], isIntro = false) {
+    setLoading(true);
+
+    // Adiciona mensagem vazia do assistente para preencher via streaming
+    setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+
+    try {
+      const resp = await fetch(VITA_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({ messages: history }),
+      });
+
+      if (!resp.ok || !resp.body) {
+        const data = await resp.json().catch(() => ({}));
+        const errMsg = data?.error ?? 'Ops! Tive um problema. Tente novamente. 💙';
+        setMessages(prev => {
+          const copy = [...prev];
+          copy[copy.length - 1] = { role: 'assistant', content: errMsg };
+          return copy;
+        });
+        setLoading(false);
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let done = false;
+
+      while (!done) {
+        const { done: streamDone, value } = await reader.read();
+        if (streamDone) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let newlineIdx: number;
+        while ((newlineIdx = buffer.indexOf('\n')) !== -1) {
+          let line = buffer.slice(0, newlineIdx);
+          buffer = buffer.slice(newlineIdx + 1);
+
+          if (line.endsWith('\r')) line = line.slice(0, -1);
+          if (!line.startsWith('data: ')) continue;
+
+          const json = line.slice(6).trim();
+          if (json === '[DONE]') { done = true; break; }
+
+          try {
+            const parsed = JSON.parse(json);
+            const chunk = parsed.choices?.[0]?.delta?.content as string | undefined;
+            if (chunk) {
+              setMessages(prev => {
+                const copy = [...prev];
+                const last = copy[copy.length - 1];
+                if (last?.role === 'assistant') {
+                  copy[copy.length - 1] = { ...last, content: last.content + chunk };
+                }
+                return copy;
+              });
+            }
+          } catch {
+            buffer = line + '\n' + buffer;
+            break;
+          }
+        }
+      }
+    } catch {
+      setMessages(prev => {
+        const copy = [...prev];
+        copy[copy.length - 1] = { role: 'assistant', content: 'Ops! Estou com dificuldades técnicas. Tente novamente. 💙' };
+        return copy;
+      });
+    }
+
+    setLoading(false);
   }
 
   async function handleSend() {
@@ -162,11 +204,8 @@ export function HelpSystem() {
     const updated = [...messages, userMsg];
     setMessages(updated);
     setInput('');
-    setLoading(true);
 
-    const reply = await callVita(updated);
-    setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
-    setLoading(false);
+    await streamVita(updated);
   }
 
   return (
@@ -208,7 +247,7 @@ export function HelpSystem() {
             <div className="flex-1 min-w-0">
               <p className="font-bold text-white text-sm">Vita</p>
               <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" />
                 <p className="text-white/80 text-xs">Assistente RegulaSaúde</p>
               </div>
             </div>
@@ -223,7 +262,7 @@ export function HelpSystem() {
 
           {/* Mensagens */}
           <div className="flex-1 overflow-y-auto p-4">
-            {messages.length === 0 && !loading && (
+            {messages.length === 0 && loading && (
               <div className="flex flex-col items-center justify-center h-full text-center gap-3 text-muted-foreground">
                 <VitaMascot size={56} animate />
                 <p className="text-sm">Carregando a Vita...</p>
@@ -232,7 +271,7 @@ export function HelpSystem() {
             {messages.map((msg, i) => (
               <MessageBubble key={i} msg={msg} />
             ))}
-            {loading && (
+            {loading && messages[messages.length - 1]?.role !== 'assistant' && (
               <div className="flex items-center gap-2 mb-3">
                 <VitaMascot size={28} />
                 <div className="bg-muted px-3 py-2 rounded-2xl rounded-bl-none flex items-center gap-1.5">
