@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin } from 'lucide-react';
+import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -24,9 +24,15 @@ interface SolicitacaoViagem {
   data_saida: string | null;
   municipio_id: string;
   sia_exportado: boolean | null;
+  sia_cns_paciente: string | null;
+  sia_cns_acompanhante: string | null;
+  sia_cid10: string | null;
+  sia_procedimento: string | null;
+  telefone_paciente: string | null;
+  cpf_acompanhante: string | null;
 }
 
-interface Paciente { id: string; nome: string; cpf: string | null; }
+interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; }
 interface CidadeIBGE { id: number; nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }
 
 /** Dropdown de autocomplete para pacientes */
@@ -141,6 +147,7 @@ export default function SolicitacaoViagem() {
   const { toast } = useToast();
 
   const [dialog, setDialog] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoViagem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -199,8 +206,8 @@ export default function SolicitacaoViagem() {
   }, []);
 
   const fetchPacientes = async () => {
-    const { data } = await supabase.from('pacientes').select('id, nome, cpf').eq('ativo', true).order('nome');
-    if (data) setPacientes(data);
+    const { data } = await supabase.from('pacientes').select('id, nome, cpf, telefone').eq('ativo', true).order('nome');
+    if (data) setPacientes(data as Paciente[]);
   };
 
   const fetchSolicitacoes = async (data?: string) => {
@@ -208,7 +215,7 @@ export default function SolicitacaoViagem() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado')
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
@@ -250,7 +257,7 @@ export default function SolicitacaoViagem() {
 
   const selecionarPaciente = (p: Paciente) => {
     setBuscaPaciente(p.nome);
-    setForm(f => ({ ...f, nome_paciente: p.nome }));
+    setForm(f => ({ ...f, nome_paciente: p.nome, telefone_paciente: p.telefone ?? '' }));
     setShowDropdown(false);
   };
 
@@ -265,6 +272,29 @@ export default function SolicitacaoViagem() {
     setBuscaPaciente('');
     setBuscaAcomp('');
     setExpandirSIA(false);
+    setEditId(null);
+  };
+
+  const abrirEditar = (s: SolicitacaoViagem) => {
+    setEditId(s.id);
+    setBuscaPaciente(s.nome_paciente ?? '');
+    setBuscaAcomp(s.acompanhante ?? '');
+    setForm({
+      nome_paciente: s.nome_paciente ?? '',
+      acompanhante: s.acompanhante ?? '',
+      destino: s.destino,
+      cidade_destino: s.cidade_destino ?? '',
+      local_embarque: s.local_embarque ?? '',
+      horario_consulta: s.horario_consulta ?? '',
+      data_saida: (s.data_saida ?? '').slice(0, 10),
+      telefone_paciente: (s as any).telefone_paciente ?? '',
+      cpf_acompanhante: (s as any).cpf_acompanhante ?? '',
+      sia_cns_paciente: s.sia_cns_paciente ?? '',
+      sia_cns_acompanhante: s.sia_cns_acompanhante ?? '',
+      sia_cid10: s.sia_cid10 ?? '',
+      sia_procedimento: s.sia_procedimento ?? '',
+    });
+    setDialog(true);
   };
 
   const salvar = async () => {
@@ -301,8 +331,7 @@ export default function SolicitacaoViagem() {
       return;
     }
 
-    const { error } = await supabase.from('viagens').insert({
-      municipio_id,
+    const payload = {
       nome_paciente: form.nome_paciente,
       acompanhante: form.acompanhante || null,
       destino: form.destino,
@@ -310,18 +339,24 @@ export default function SolicitacaoViagem() {
       local_embarque: form.local_embarque,
       horario_consulta: form.horario_consulta,
       data_saida: `${form.data_saida}T${form.horario_consulta}:00`,
-      status: 'programada',
       telefone_paciente: form.telefone_paciente || null,
       cpf_acompanhante: form.cpf_acompanhante || null,
       sia_cns_paciente: form.sia_cns_paciente || null,
       sia_cns_acompanhante: form.sia_cns_acompanhante || null,
       sia_cid10: form.sia_cid10 || null,
       sia_procedimento: form.sia_procedimento || null,
-    } as any);
+    };
+
+    let error;
+    if (editId) {
+      ({ error } = await supabase.from('viagens').update(payload as any).eq('id', editId));
+    } else {
+      ({ error } = await supabase.from('viagens').insert({ ...payload, municipio_id, status: 'programada' } as any));
+    }
 
     if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
     else {
-      toast({ title: 'Solicitação de viagem registrada!' });
+      toast({ title: editId ? 'Solicitação atualizada!' : 'Solicitação de viagem registrada!' });
       setDialog(false);
       resetDialog();
       fetchSolicitacoes(dataSelecionada);
@@ -425,7 +460,10 @@ export default function SolicitacaoViagem() {
                       : <Badge variant="outline" className="text-muted-foreground text-xs">Pendente</Badge>
                     }
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right flex items-center justify-end gap-1">
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-primary hover:text-primary" onClick={() => abrirEditar(s)}>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:text-destructive" onClick={() => excluir(s.id)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -439,7 +477,7 @@ export default function SolicitacaoViagem() {
 
       <Dialog open={dialog} onOpenChange={v => { if (!v) resetDialog(); setDialog(v); }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Nova Solicitação de Viagem</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editId ? 'Editar Solicitação de Viagem' : 'Nova Solicitação de Viagem'}</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
 
             {/* Paciente principal */}
@@ -467,16 +505,11 @@ export default function SolicitacaoViagem() {
               optional
             />
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Telefone do Paciente</Label>
-                <Input placeholder="(00) 00000-0000" value={form.telefone_paciente} onChange={e => setForm(f => ({ ...f, telefone_paciente: e.target.value }))} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>CPF do Acompanhante</Label>
-                <Input placeholder="000.000.000-00" value={form.cpf_acompanhante} onChange={e => setForm(f => ({ ...f, cpf_acompanhante: e.target.value }))} />
-              </div>
+            <div className="space-y-1.5">
+              <Label>CPF do Acompanhante <span className="text-muted-foreground text-xs font-normal">(opcional)</span></Label>
+              <Input placeholder="000.000.000-00" value={form.cpf_acompanhante} onChange={e => setForm(f => ({ ...f, cpf_acompanhante: e.target.value }))} />
             </div>
+
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -555,7 +588,7 @@ export default function SolicitacaoViagem() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { resetDialog(); setDialog(false); }}>Cancelar</Button>
-            <Button onClick={salvar} disabled={saving}>{saving ? 'Salvando...' : 'Registrar'}</Button>
+            <Button onClick={salvar} disabled={saving}>{saving ? 'Salvando...' : editId ? 'Salvar Alterações' : 'Registrar'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
