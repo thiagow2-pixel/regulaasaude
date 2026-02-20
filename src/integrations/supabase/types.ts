@@ -1398,6 +1398,7 @@ export type Database = {
         Row: {
           acompanhante: string | null
           cidade_destino: string | null
+          cpf_acompanhante: string | null
           created_at: string | null
           data_retorno: string | null
           data_saida: string | null
@@ -1417,12 +1418,14 @@ export type Database = {
           sia_exportado_em: string | null
           sia_procedimento: string | null
           status: Database["public"]["Enums"]["status_viagem"] | null
+          telefone_paciente: string | null
           updated_at: string | null
           veiculo_id: string | null
         }
         Insert: {
           acompanhante?: string | null
           cidade_destino?: string | null
+          cpf_acompanhante?: string | null
           created_at?: string | null
           data_retorno?: string | null
           data_saida?: string | null
@@ -1442,12 +1445,14 @@ export type Database = {
           sia_exportado_em?: string | null
           sia_procedimento?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
+          telefone_paciente?: string | null
           updated_at?: string | null
           veiculo_id?: string | null
         }
         Update: {
           acompanhante?: string | null
           cidade_destino?: string | null
+          cpf_acompanhante?: string | null
           created_at?: string | null
           data_retorno?: string | null
           data_saida?: string | null
@@ -1467,6 +1472,7 @@ export type Database = {
           sia_exportado_em?: string | null
           sia_procedimento?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
+          telefone_paciente?: string | null
           updated_at?: string | null
           veiculo_id?: string | null
         }

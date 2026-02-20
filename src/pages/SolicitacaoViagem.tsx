@@ -174,6 +174,8 @@ export default function SolicitacaoViagem() {
     local_embarque: '',
     horario_consulta: '',
     data_saida: new Date().toISOString().slice(0, 10),
+    telefone_paciente: '',
+    cpf_acompanhante: '',
     sia_cns_paciente: '',
     sia_cns_acompanhante: '',
     sia_cid10: '',
@@ -309,6 +311,8 @@ export default function SolicitacaoViagem() {
       horario_consulta: form.horario_consulta,
       data_saida: `${form.data_saida}T${form.horario_consulta}:00`,
       status: 'programada',
+      telefone_paciente: form.telefone_paciente || null,
+      cpf_acompanhante: form.cpf_acompanhante || null,
       sia_cns_paciente: form.sia_cns_paciente || null,
       sia_cns_acompanhante: form.sia_cns_acompanhante || null,
       sia_cid10: form.sia_cid10 || null,
@@ -462,6 +466,17 @@ export default function SolicitacaoViagem() {
               onBlur={() => setShowDropdownAcomp(false)}
               optional
             />
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Telefone do Paciente</Label>
+                <Input placeholder="(00) 00000-0000" value={form.telefone_paciente} onChange={e => setForm(f => ({ ...f, telefone_paciente: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>CPF do Acompanhante</Label>
+                <Input placeholder="000.000.000-00" value={form.cpf_acompanhante} onChange={e => setForm(f => ({ ...f, cpf_acompanhante: e.target.value }))} />
+              </div>
+            </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
