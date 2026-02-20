@@ -81,6 +81,18 @@
   }
 }
 
+/* ── Ocultar badge Lovable ── */
+#lovable-badge,
+[data-lovable-badge],
+.lovable-badge,
+a[href*="lovable.dev"][target="_blank"]:not([class]),
+div[style*="position: fixed"][style*="bottom"][style*="right"] > a[href*="lovable"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* ── Impressão de Programação de Viagens ── */
 @media print {
   @page {
