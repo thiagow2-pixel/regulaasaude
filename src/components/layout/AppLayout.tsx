@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import {
@@ -22,7 +23,10 @@ interface NavItem {
   label: string;
   icon: React.ElementType;
   path: string;
+  /** Roles que podem ver este item independentemente de permissoes_usuario */
   roles?: string[];
+  /** Chave do módulo na tabela permissoes_usuario (se null = sempre visível para admins) */
+  modulo?: string;
 }
 
 interface NavGroup {
@@ -40,27 +44,27 @@ const navGroups: NavGroup[] = [
   {
     title: 'Clínico',
     items: [
-      { label: 'Pacientes', icon: Users, path: '/pacientes' },
-      { label: 'Procedimentos', icon: Stethoscope, path: '/procedimentos' },
-      { label: 'Solicitações', icon: ClipboardList, path: '/solicitacoes' },
-      { label: 'Fila de Regulação', icon: ListOrdered, path: '/fila-regulacao' },
-      { label: 'Transferências', icon: ArrowLeftRight, path: '/transferencias' },
+      { label: 'Pacientes', icon: Users, path: '/pacientes', modulo: 'pacientes' },
+      { label: 'Procedimentos', icon: Stethoscope, path: '/procedimentos', modulo: 'procedimentos' },
+      { label: 'Solicitações', icon: ClipboardList, path: '/solicitacoes', modulo: 'solicitacoes' },
+      { label: 'Fila de Regulação', icon: ListOrdered, path: '/fila-regulacao', modulo: 'fila_regulacao' },
+      { label: 'Transferências', icon: ArrowLeftRight, path: '/transferencias', modulo: 'transferencias' },
     ]
   },
   {
     title: 'Logística',
     items: [
-      { label: 'Solic. de Viagem', icon: MapPin, path: '/solicitacao-viagem' },
-      { label: 'Prog. de Viagem', icon: Calendar, path: '/programacao-viagem' },
+      { label: 'Solic. de Viagem', icon: MapPin, path: '/solicitacao-viagem', modulo: 'solicitacao_viagem' },
+      { label: 'Prog. de Viagem', icon: Calendar, path: '/programacao-viagem', modulo: 'programacao_viagem' },
     ]
   },
   {
     title: 'Saúde',
     items: [
-      { label: 'Vacinação', icon: Syringe, path: '/vacinacao' },
-      { label: 'Farmácia', icon: Pill, path: '/farmacia' },
-      { label: 'Almoxarifado', icon: Package, path: '/almoxarifado' },
-      { label: 'Vigilância Epid.', icon: AlertTriangle, path: '/vigilancia' },
+      { label: 'Vacinação', icon: Syringe, path: '/vacinacao', modulo: 'vacinacao' },
+      { label: 'Farmácia', icon: Pill, path: '/farmacia', modulo: 'farmacia' },
+      { label: 'Almoxarifado', icon: Package, path: '/almoxarifado', modulo: 'almoxarifado' },
+      { label: 'Vigilância Epid.', icon: AlertTriangle, path: '/vigilancia', modulo: 'vigilancia' },
     ]
   },
   {
@@ -68,8 +72,8 @@ const navGroups: NavGroup[] = [
     items: [
       { label: 'Usuários', icon: Users, path: '/usuarios', roles: ['master_saas', 'admin_municipal'] },
       { label: 'Postos de Saúde', icon: Building2, path: '/postos', roles: ['master_saas', 'admin_municipal'] },
-      { label: 'e-SUS', icon: RefreshCw, path: '/esus' },
-      { label: 'Relatórios', icon: FileBarChart, path: '/relatorios' },
+      { label: 'e-SUS', icon: RefreshCw, path: '/esus', modulo: 'esus' },
+      { label: 'Relatórios', icon: FileBarChart, path: '/relatorios', modulo: 'relatorios' },
       { label: 'Logs de Auditoria', icon: History, path: '/auditoria', roles: ['master_saas', 'admin_municipal'] },
       { label: 'Configurações', icon: Settings, path: '/configuracoes' },
     ]
@@ -85,15 +89,32 @@ const navGroups: NavGroup[] = [
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
+  modulosPermitidos: string[] | null;
 }
 
-function Sidebar({ collapsed, onToggle }: SidebarProps) {
+function Sidebar({ collapsed, onToggle, modulosPermitidos }: SidebarProps) {
   const { profile, signOut } = useAuth();
   const location = useLocation();
 
-  const isAllowed = (roles?: string[]) => {
-    if (!roles) return true;
-    return roles.includes(profile?.role ?? '');
+  const isAdmin = profile?.role === 'master_saas' || profile?.role === 'admin_municipal';
+
+  /**
+   * Decide se um item do menu deve ser exibido:
+   * 1. Se tem `roles` definido, verifica o papel do usuário
+   * 2. Se o usuário é admin/master, vê tudo (exceto itens restritos por roles)
+   * 3. Se o item tem `modulo`, verifica se está em modulosPermitidos
+   * 4. Itens sem `modulo` são sempre visíveis
+   */
+  const isAllowed = (item: NavItem): boolean => {
+    // Verifica restrição de papel (role)
+    if (item.roles) return item.roles.includes(profile?.role ?? '');
+    // Admins e masters veem tudo que não é restrito por role
+    if (isAdmin) return true;
+    // Se não tem chave de módulo, é sempre visível (ex: Dashboard, Configurações)
+    if (!item.modulo) return true;
+    // Se ainda não carregou permissões, oculta para evitar flash
+    if (modulosPermitidos === null) return false;
+    return modulosPermitidos.includes(item.modulo);
   };
 
   const initials = profile?.nome
@@ -148,7 +169,7 @@ function Sidebar({ collapsed, onToggle }: SidebarProps) {
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1" aria-label="Navegação principal">
         {navGroups.map((group) => {
-          const visibleItems = group.items.filter(item => isAllowed(item.roles));
+          const visibleItems = group.items.filter(item => isAllowed(item));
           if (!visibleItems.length) return null;
           return (
             <div key={group.title} className="mb-1">
@@ -277,7 +298,25 @@ function ThemeToggle() {
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
-  const { profile, signOut } = useAuth();
+  const [modulosPermitidos, setModulosPermitidos] = useState<string[] | null>(null);
+  const { profile, signOut, user } = useAuth();
+
+  useEffect(() => {
+    if (!user || !profile) return;
+    // Admins e masters têm acesso total, não precisam consultar permissoes_usuario
+    if (profile.role === 'master_saas' || profile.role === 'admin_municipal') {
+      setModulosPermitidos([]);
+      return;
+    }
+    supabase
+      .from('permissoes_usuario')
+      .select('modulos')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        setModulosPermitidos(data?.modulos ?? []);
+      });
+  }, [user, profile]);
 
   const initials = profile?.nome?.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() ?? 'US';
 
@@ -286,7 +325,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Skip to main content — acessibilidade */}
       <a href="#main-content" className="skip-link">Ir para o conteúdo principal</a>
 
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} />
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} modulosPermitidos={modulosPermitidos} />
 
       <div
         className="flex-1 flex flex-col min-h-screen transition-all duration-300"
