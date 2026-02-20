@@ -269,6 +269,78 @@ export type Database = {
           },
         ]
       }
+      esus_configuracao: {
+        Row: {
+          ativo: boolean | null
+          cnes_padrao: string | null
+          competencia_atual: string | null
+          created_at: string | null
+          id: string
+          municipio_id: string
+          token_acesso: string | null
+          ultima_sincronizacao: string | null
+          updated_at: string | null
+          url_servidor: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          cnes_padrao?: string | null
+          competencia_atual?: string | null
+          created_at?: string | null
+          id?: string
+          municipio_id: string
+          token_acesso?: string | null
+          ultima_sincronizacao?: string | null
+          updated_at?: string | null
+          url_servidor?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          cnes_padrao?: string | null
+          competencia_atual?: string | null
+          created_at?: string | null
+          id?: string
+          municipio_id?: string
+          token_acesso?: string | null
+          ultima_sincronizacao?: string | null
+          updated_at?: string | null
+          url_servidor?: string | null
+        }
+        Relationships: []
+      }
+      esus_sync_log: {
+        Row: {
+          created_at: string | null
+          detalhes: Json | null
+          erros: number | null
+          id: string
+          municipio_id: string
+          solicitacoes_enviadas: number | null
+          solicitacoes_retornadas: number | null
+          tipo: string
+        }
+        Insert: {
+          created_at?: string | null
+          detalhes?: Json | null
+          erros?: number | null
+          id?: string
+          municipio_id: string
+          solicitacoes_enviadas?: number | null
+          solicitacoes_retornadas?: number | null
+          tipo: string
+        }
+        Update: {
+          created_at?: string | null
+          detalhes?: Json | null
+          erros?: number | null
+          id?: string
+          municipio_id?: string
+          solicitacoes_enviadas?: number | null
+          solicitacoes_retornadas?: number | null
+          tipo?: string
+        }
+        Relationships: []
+      }
       fila_regulacao: {
         Row: {
           created_at: string | null
@@ -880,12 +952,19 @@ export type Database = {
       solicitacoes: {
         Row: {
           cid10: string | null
+          cnes_executante: string | null
+          cnes_solicitante: string | null
+          competencia: string | null
           created_at: string | null
           data_agendamento: string | null
           data_solicitacao: string | null
+          esus_erro: string | null
+          esus_sincronizado: boolean | null
+          esus_sincronizado_em: string | null
           hipotese_diagnostica: string | null
           id: string
           municipio_id: string
+          numero_sisreg: string | null
           observacoes: string | null
           paciente_id: string
           posto_origem_id: string | null
@@ -900,12 +979,19 @@ export type Database = {
         }
         Insert: {
           cid10?: string | null
+          cnes_executante?: string | null
+          cnes_solicitante?: string | null
+          competencia?: string | null
           created_at?: string | null
           data_agendamento?: string | null
           data_solicitacao?: string | null
+          esus_erro?: string | null
+          esus_sincronizado?: boolean | null
+          esus_sincronizado_em?: string | null
           hipotese_diagnostica?: string | null
           id?: string
           municipio_id: string
+          numero_sisreg?: string | null
           observacoes?: string | null
           paciente_id: string
           posto_origem_id?: string | null
@@ -920,12 +1006,19 @@ export type Database = {
         }
         Update: {
           cid10?: string | null
+          cnes_executante?: string | null
+          cnes_solicitante?: string | null
+          competencia?: string | null
           created_at?: string | null
           data_agendamento?: string | null
           data_solicitacao?: string | null
+          esus_erro?: string | null
+          esus_sincronizado?: boolean | null
+          esus_sincronizado_em?: string | null
           hipotese_diagnostica?: string | null
           id?: string
           municipio_id?: string
+          numero_sisreg?: string | null
           observacoes?: string | null
           paciente_id?: string
           posto_origem_id?: string | null
