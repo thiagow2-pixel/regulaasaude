@@ -137,11 +137,12 @@ export default function Usuarios() {
       await supabase.from('profiles').update({ primeiro_acesso: true }).eq('id', result.user_id);
 
       // Salvar permissões de módulos
-      await supabase.from('permissoes_usuario').upsert({
+      const { error: permError } = await supabase.from('permissoes_usuario').upsert({
         user_id: result.user_id,
         municipio_id: profile?.municipio_id,
         modulos: modulosSelecionados,
       }, { onConflict: 'user_id,municipio_id' });
+      if (permError) throw new Error('Erro ao salvar permissões: ' + permError.message);
 
       toast({ title: 'Usuário criado!', description: `${form.email} — senha padrão: 123456` });
       setDialogCriar(false);
@@ -159,11 +160,12 @@ export default function Usuarios() {
     if (!usuarioSelecionado) return;
     setSaving(true);
     try {
-      await supabase.from('permissoes_usuario').upsert({
+      const { error: permError } = await supabase.from('permissoes_usuario').upsert({
         user_id: usuarioSelecionado.id,
         municipio_id: profile?.municipio_id,
         modulos: modulosSelecionados,
       }, { onConflict: 'user_id,municipio_id' });
+      if (permError) throw new Error('Erro ao salvar permissões: ' + permError.message);
       toast({ title: 'Permissões atualizadas!' });
       setDialogPermissoes(false);
       fetchUsuarios();
