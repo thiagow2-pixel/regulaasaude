@@ -38,6 +38,7 @@ export default function ProgramacaoViagem() {
   const [loading, setLoading] = useState(false);
   const [dataSelecionada, setDataSelecionada] = useState<string>(new Date().toISOString().slice(0, 10));
   const [abaAtiva, setAbaAtiva] = useState<'programacao' | 'exportar-sia'>('programacao');
+  const [cidadeFiltro, setCidadeFiltro] = useState<string>('todas');
 
   const fetchSolicitacoes = async (data?: string) => {
     setLoading(true);
@@ -58,11 +59,20 @@ export default function ProgramacaoViagem() {
 
   const handleDataChange = (v: string) => {
     setDataSelecionada(v);
+    setCidadeFiltro('todas');
     fetchSolicitacoes(v);
   };
 
-  const manha = solicitacoes.filter(s => (s.horario_consulta ?? '00:00') < '12:00');
-  const tarde = solicitacoes.filter(s => (s.horario_consulta ?? '00:00') >= '12:00');
+  // Cidades únicas do dia para o filtro
+  const cidadesUnicasFiltro = ['todas', ...Array.from(new Set(solicitacoes.map(s => s.cidade_destino ?? 'Sem cidade')))];
+
+  // Solicitações filtradas pela cidade selecionada
+  const solicitacoesFiltradas = cidadeFiltro === 'todas'
+    ? solicitacoes
+    : solicitacoes.filter(s => (s.cidade_destino ?? 'Sem cidade') === cidadeFiltro);
+
+  const manha = solicitacoesFiltradas.filter(s => (s.horario_consulta ?? '00:00') < '12:00');
+  const tarde = solicitacoesFiltradas.filter(s => (s.horario_consulta ?? '00:00') >= '12:00');
 
   const dataBR = (iso: string) => {
     try { return format(parseISO(iso), "dd/MM/yyyy", { locale: ptBR }); } catch { return iso; }
@@ -188,6 +198,21 @@ export default function ProgramacaoViagem() {
             <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada)} className="gap-1.5">
               <RefreshCw className="w-3.5 h-3.5" />Atualizar
             </Button>
+            {/* Filtro por cidade */}
+            {cidadesUnicasFiltro.length > 1 && (
+              <div className="flex items-center gap-2">
+                <Label className="text-sm font-medium">Cidade:</Label>
+                <select
+                  value={cidadeFiltro}
+                  onChange={e => setCidadeFiltro(e.target.value)}
+                  className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                >
+                  {cidadesUnicasFiltro.map(c => (
+                    <option key={c} value={c}>{c === 'todas' ? 'Todas as cidades' : c}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <Button onClick={() => window.print()} className="gap-2 ml-auto">
               <Printer className="w-4 h-4" />Imprimir PDF
             </Button>
