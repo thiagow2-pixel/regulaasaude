@@ -1,0 +1,272 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useToast } from '@/hooks/use-toast';
+import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+interface SolicitacaoViagem {
+  id: string;
+  nome_paciente: string | null;
+  destino: string;
+  cidade_destino: string | null;
+  local_embarque: string | null;
+  horario_consulta: string | null;
+  data_saida: string | null;
+  municipio_id: string;
+}
+
+interface Paciente { id: string; nome: string; cpf: string | null; }
+
+export default function SolicitacaoViagem() {
+  const { profile } = useAuth();
+  const { toast } = useToast();
+
+  const [dialog, setDialog] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [solicitacoes, setSolicitacoes] = useState<SolicitacaoViagem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [dataSelecionada, setDataSelecionada] = useState<string>(new Date().toISOString().slice(0, 10));
+
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [buscaPaciente, setBuscaPaciente] = useState('');
+  const [pacientesFiltrados, setPacientesFiltrados] = useState<Paciente[]>([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  const emptyForm = {
+    nome_paciente: '',
+    destino: '',
+    cidade_destino: '',
+    local_embarque: '',
+    horario_consulta: '',
+    data_saida: new Date().toISOString().slice(0, 10),
+  };
+  const [form, setForm] = useState(emptyForm);
+
+  const fetchPacientes = async () => {
+    const { data } = await supabase.from('pacientes').select('id, nome, cpf').eq('ativo', true).order('nome');
+    if (data) setPacientes(data);
+  };
+
+  const fetchSolicitacoes = async (data?: string) => {
+    setLoading(true);
+    const dia = data ?? dataSelecionada;
+    const { data: rows } = await supabase
+      .from('viagens')
+      .select('id, nome_paciente, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id')
+      .gte('data_saida', `${dia}T00:00:00`)
+      .lte('data_saida', `${dia}T23:59:59`)
+      .order('horario_consulta', { ascending: true });
+    setSolicitacoes((rows ?? []) as SolicitacaoViagem[]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchPacientes();
+    fetchSolicitacoes(dataSelecionada);
+  }, []);
+
+  useEffect(() => {
+    if (buscaPaciente.trim().length < 2) { setPacientesFiltrados([]); setShowDropdown(false); return; }
+    const q = buscaPaciente.toLowerCase();
+    const filtrado = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
+    setPacientesFiltrados(filtrado.slice(0, 8));
+    setShowDropdown(filtrado.length > 0);
+  }, [buscaPaciente, pacientes]);
+
+  const selecionarPaciente = (p: Paciente) => {
+    setBuscaPaciente(p.nome);
+    setForm(f => ({ ...f, nome_paciente: p.nome }));
+    setShowDropdown(false);
+  };
+
+  const salvar = async () => {
+    if (!form.nome_paciente) { toast({ title: 'Informe o nome do paciente', variant: 'destructive' }); return; }
+    if (!form.destino) { toast({ title: 'Informe o local de destino', variant: 'destructive' }); return; }
+    if (!form.cidade_destino) { toast({ title: 'Informe a cidade de destino', variant: 'destructive' }); return; }
+    if (!form.local_embarque) { toast({ title: 'Informe o local de embarque', variant: 'destructive' }); return; }
+    if (!form.horario_consulta) { toast({ title: 'Informe o horário da consulta', variant: 'destructive' }); return; }
+    if (!form.data_saida) { toast({ title: 'Informe a data da viagem', variant: 'destructive' }); return; }
+
+    setSaving(true);
+    const { error } = await supabase.from('viagens').insert({
+      municipio_id: profile!.municipio_id!,
+      nome_paciente: form.nome_paciente,
+      destino: form.destino,
+      cidade_destino: form.cidade_destino,
+      local_embarque: form.local_embarque,
+      horario_consulta: form.horario_consulta,
+      data_saida: `${form.data_saida}T${form.horario_consulta}:00`,
+      status: 'programada',
+    } as any);
+    if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
+    else {
+      toast({ title: 'Solicitação de viagem registrada!' });
+      setDialog(false);
+      setForm(emptyForm);
+      setBuscaPaciente('');
+      fetchSolicitacoes(dataSelecionada);
+    }
+    setSaving(false);
+  };
+
+  const excluir = async (id: string) => {
+    if (!confirm('Deseja remover esta solicitação?')) return;
+    await supabase.from('viagens').delete().eq('id', id);
+    toast({ title: 'Solicitação removida' });
+    fetchSolicitacoes(dataSelecionada);
+  };
+
+  const handleDataChange = (v: string) => {
+    setDataSelecionada(v);
+    fetchSolicitacoes(v);
+  };
+
+  const dataBR = (iso: string) => {
+    try { return format(parseISO(iso), "dd/MM/yyyy", { locale: ptBR }); } catch { return iso; }
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <ClipboardList className="w-6 h-6 text-primary" />Solicitação de Viagem
+          </h1>
+          <p className="text-muted-foreground mt-1">Registre solicitações de transporte para pacientes</p>
+        </div>
+        <Button onClick={() => { setForm(emptyForm); setBuscaPaciente(''); setDialog(true); }} className="gap-2">
+          <Plus className="w-4 h-4" />Nova Solicitação
+        </Button>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <Label className="text-sm font-medium">Filtrar por data:</Label>
+        <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-44" />
+        <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada)} className="gap-1.5">
+          <RefreshCw className="w-3.5 h-3.5" />Atualizar
+        </Button>
+      </div>
+
+      <Card className="shadow-card border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Users className="w-4 h-4 text-primary" />
+            Solicitações — {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''} ({solicitacoes.length})
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/40">
+                <TableHead>Paciente</TableHead>
+                <TableHead>Local de Embarque</TableHead>
+                <TableHead>Destino / Hospital</TableHead>
+                <TableHead>Cidade</TableHead>
+                <TableHead className="text-center">Horário Consulta</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={6} className="text-center py-10">
+                  <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
+                </TableCell></TableRow>
+              ) : solicitacoes.length === 0 ? (
+                <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
+                  Nenhuma solicitação para esta data.
+                </TableCell></TableRow>
+              ) : solicitacoes.map(s => (
+                <TableRow key={s.id} className="hover:bg-muted/30">
+                  <TableCell className="font-medium">{s.nome_paciente ?? '—'}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{s.local_embarque ?? '—'}</TableCell>
+                  <TableCell className="text-sm">{s.destino}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{s.cidade_destino ?? '—'}</TableCell>
+                  <TableCell className="text-center">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                      (s.horario_consulta ?? '00:00') >= '12:00'
+                        ? 'bg-orange-100 text-orange-700'
+                        : 'bg-blue-100 text-blue-700'
+                    }`}>
+                      {s.horario_consulta ?? '—'}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:text-destructive" onClick={() => excluir(s.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={dialog} onOpenChange={setDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>Nova Solicitação de Viagem</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-2">
+            {/* Paciente */}
+            <div className="space-y-1.5 relative">
+              <Label>Paciente *</Label>
+              <Input
+                placeholder="Buscar por nome ou CPF..."
+                value={buscaPaciente}
+                onChange={e => { setBuscaPaciente(e.target.value); setForm(f => ({ ...f, nome_paciente: e.target.value })); }}
+              />
+              {showDropdown && (
+                <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg mt-1 max-h-48 overflow-y-auto">
+                  {pacientesFiltrados.map(p => (
+                    <button key={p.id} className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors" onClick={() => selecionarPaciente(p)}>
+                      <span className="font-medium">{p.nome}</span>
+                      {p.cpf && <span className="ml-2 text-muted-foreground text-xs">{p.cpf}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Data da Viagem *</Label>
+                <Input type="date" value={form.data_saida} onChange={e => setForm(f => ({ ...f, data_saida: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Horário da Consulta *</Label>
+                <Input type="time" value={form.horario_consulta} onChange={e => setForm(f => ({ ...f, horario_consulta: e.target.value }))} />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Local de Embarque *</Label>
+              <Input placeholder="Ex: Praça Central, em frente à Prefeitura" value={form.local_embarque} onChange={e => setForm(f => ({ ...f, local_embarque: e.target.value }))} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Destino / Hospital *</Label>
+                <Input placeholder="Ex: Hospital Regional" value={form.destino} onChange={e => setForm(f => ({ ...f, destino: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Cidade Destino *</Label>
+                <Input placeholder="Ex: Curitiba" value={form.cidade_destino} onChange={e => setForm(f => ({ ...f, cidade_destino: e.target.value }))} />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialog(false)}>Cancelar</Button>
+            <Button onClick={salvar} disabled={saving}>{saving ? 'Salvando...' : 'Registrar'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

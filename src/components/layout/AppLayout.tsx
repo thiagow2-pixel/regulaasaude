@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Stethoscope, ClipboardList, ListOrdered,
-  ArrowLeftRight, Car, MapPin, Syringe, Pill, Package, AlertTriangle,
+  ArrowLeftRight, MapPin, Calendar, Syringe, Pill, Package, AlertTriangle,
   Building2, RefreshCw, FileBarChart, History, Settings, Shield,
   ChevronLeft, ChevronRight, Menu, LogOut, User, Bell
 } from 'lucide-react';
@@ -49,8 +49,8 @@ const navGroups: NavGroup[] = [
   {
     title: 'Logística',
     items: [
-      { label: 'Transporte', icon: Car, path: '/transporte' },
-      { label: 'Prog. de Viagem', icon: MapPin, path: '/viagens' },
+      { label: 'Solic. de Viagem', icon: MapPin, path: '/solicitacao-viagem' },
+      { label: 'Prog. de Viagem', icon: Calendar, path: '/programacao-viagem' },
     ]
   },
   {

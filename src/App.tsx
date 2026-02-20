@@ -13,8 +13,8 @@ import Procedimentos from "@/pages/Procedimentos";
 import Solicitacoes from "@/pages/Solicitacoes";
 import FilaRegulacao from "@/pages/FilaRegulacao";
 import Transferencias from "@/pages/Transferencias";
-import Transporte from "@/pages/Transporte";
-import Viagens from "@/pages/Viagens";
+import SolicitacaoViagem from "@/pages/SolicitacaoViagem";
+import ProgramacaoViagem from "@/pages/ProgramacaoViagem";
 import Vacinacao from "@/pages/Vacinacao";
 import Farmacia from "@/pages/Farmacia";
 import Almoxarifado from "@/pages/Almoxarifado";
@@ -47,8 +47,8 @@ const App = () => (
             <Route path="/solicitacoes" element={<ProtectedRoute><AppLayout><Solicitacoes /></AppLayout></ProtectedRoute>} />
             <Route path="/fila-regulacao" element={<ProtectedRoute><AppLayout><FilaRegulacao /></AppLayout></ProtectedRoute>} />
             <Route path="/transferencias" element={<ProtectedRoute><AppLayout><Transferencias /></AppLayout></ProtectedRoute>} />
-            <Route path="/transporte" element={<ProtectedRoute><AppLayout><Transporte /></AppLayout></ProtectedRoute>} />
-            <Route path="/viagens" element={<ProtectedRoute><AppLayout><Viagens /></AppLayout></ProtectedRoute>} />
+            <Route path="/solicitacao-viagem" element={<ProtectedRoute><AppLayout><SolicitacaoViagem /></AppLayout></ProtectedRoute>} />
+            <Route path="/programacao-viagem" element={<ProtectedRoute><AppLayout><ProgramacaoViagem /></AppLayout></ProtectedRoute>} />
             <Route path="/vacinacao" element={<ProtectedRoute><AppLayout><Vacinacao /></AppLayout></ProtectedRoute>} />
             <Route path="/farmacia" element={<ProtectedRoute><AppLayout><Farmacia /></AppLayout></ProtectedRoute>} />
             <Route path="/almoxarifado" element={<ProtectedRoute><AppLayout><Almoxarifado /></AppLayout></ProtectedRoute>} />
