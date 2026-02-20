@@ -28,6 +28,63 @@ interface SolicitacaoViagem {
 
 interface Paciente { id: string; nome: string; cpf: string | null; }
 
+/** Dropdown de autocomplete reutilizável */
+function AutocompleteDropdown({
+  label,
+  placeholder,
+  value,
+  onChange,
+  onSelect,
+  resultados,
+  showDropdown,
+  onBlur,
+  optional,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  onSelect: (p: Paciente) => void;
+  resultados: Paciente[];
+  showDropdown: boolean;
+  onBlur?: () => void;
+  optional?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5 relative">
+      <Label className="flex items-center gap-1.5">
+        {label}
+        {optional && <span className="text-muted-foreground text-xs font-normal">(opcional)</span>}
+      </Label>
+      <Input
+        placeholder={placeholder}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        onBlur={() => { setTimeout(() => onBlur?.(), 150); }}
+        autoComplete="off"
+      />
+      {showDropdown && resultados.length > 0 && (
+        <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg top-full mt-0.5 max-h-48 overflow-y-auto">
+          {resultados.map(p => (
+            <button
+              key={p.id}
+              type="button"
+              className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
+              onMouseDown={e => { e.preventDefault(); onSelect(p); }}
+            >
+              <span className="font-medium">{p.nome}</span>
+              {p.cpf && <span className="ml-2 text-muted-foreground text-xs">{p.cpf}</span>}
+            </button>
+          ))}
+          <div className="px-3 py-1.5 border-t border-border text-xs text-muted-foreground italic">
+            Não achou? Continue digitando para cadastro manual.
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SolicitacaoViagem() {
   const { profile } = useAuth();
   const { toast } = useToast();
@@ -39,9 +96,18 @@ export default function SolicitacaoViagem() {
   const [dataSelecionada, setDataSelecionada] = useState<string>(new Date().toISOString().slice(0, 10));
 
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
+
+  // Paciente principal
   const [buscaPaciente, setBuscaPaciente] = useState('');
   const [pacientesFiltrados, setPacientesFiltrados] = useState<Paciente[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
+
+  // Acompanhante
+  const [buscaAcomp, setBuscaAcomp] = useState('');
+  const [acompFiltrados, setAcompFiltrados] = useState<Paciente[]>([]);
+  const [showDropdownAcomp, setShowDropdownAcomp] = useState(false);
+
+  const [expandirSIA, setExpandirSIA] = useState(false);
 
   const emptyForm = {
     nome_paciente: '',
@@ -51,14 +117,12 @@ export default function SolicitacaoViagem() {
     local_embarque: '',
     horario_consulta: '',
     data_saida: new Date().toISOString().slice(0, 10),
-    // Campos SIA (para futura integração)
     sia_cns_paciente: '',
     sia_cns_acompanhante: '',
     sia_cid10: '',
     sia_procedimento: '',
   };
   const [form, setForm] = useState(emptyForm);
-  const [expandirSIA, setExpandirSIA] = useState(false);
 
   const fetchPacientes = async () => {
     const { data } = await supabase.from('pacientes').select('id, nome, cpf').eq('ativo', true).order('nome');
@@ -78,23 +142,43 @@ export default function SolicitacaoViagem() {
     setLoading(false);
   };
 
-  useEffect(() => {
-    fetchPacientes();
-    fetchSolicitacoes(dataSelecionada);
-  }, []);
+  useEffect(() => { fetchPacientes(); fetchSolicitacoes(dataSelecionada); }, []);
 
+  // Filtro paciente principal
   useEffect(() => {
     if (buscaPaciente.trim().length < 2) { setPacientesFiltrados([]); setShowDropdown(false); return; }
     const q = buscaPaciente.toLowerCase();
-    const filtrado = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
-    setPacientesFiltrados(filtrado.slice(0, 8));
-    setShowDropdown(filtrado.length > 0);
+    const f = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
+    setPacientesFiltrados(f.slice(0, 8));
+    setShowDropdown(f.length > 0);
   }, [buscaPaciente, pacientes]);
+
+  // Filtro acompanhante
+  useEffect(() => {
+    if (buscaAcomp.trim().length < 2) { setAcompFiltrados([]); setShowDropdownAcomp(false); return; }
+    const q = buscaAcomp.toLowerCase();
+    const f = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
+    setAcompFiltrados(f.slice(0, 8));
+    setShowDropdownAcomp(f.length > 0);
+  }, [buscaAcomp, pacientes]);
 
   const selecionarPaciente = (p: Paciente) => {
     setBuscaPaciente(p.nome);
     setForm(f => ({ ...f, nome_paciente: p.nome }));
     setShowDropdown(false);
+  };
+
+  const selecionarAcompanhante = (p: Paciente) => {
+    setBuscaAcomp(p.nome);
+    setForm(f => ({ ...f, acompanhante: p.nome }));
+    setShowDropdownAcomp(false);
+  };
+
+  const resetDialog = () => {
+    setForm(emptyForm);
+    setBuscaPaciente('');
+    setBuscaAcomp('');
+    setExpandirSIA(false);
   };
 
   const salvar = async () => {
@@ -125,9 +209,7 @@ export default function SolicitacaoViagem() {
     else {
       toast({ title: 'Solicitação de viagem registrada!' });
       setDialog(false);
-      setForm(emptyForm);
-      setBuscaPaciente('');
-      setExpandirSIA(false);
+      resetDialog();
       fetchSolicitacoes(dataSelecionada);
     }
     setSaving(false);
@@ -158,7 +240,7 @@ export default function SolicitacaoViagem() {
           </h1>
           <p className="text-muted-foreground mt-1">Registre solicitações de transporte para pacientes</p>
         </div>
-        <Button onClick={() => { setForm(emptyForm); setBuscaPaciente(''); setExpandirSIA(false); setDialog(true); }} className="gap-2">
+        <Button onClick={() => { resetDialog(); setDialog(true); }} className="gap-2">
           <Plus className="w-4 h-4" />Nova Solicitação
         </Button>
       </div>
@@ -241,42 +323,35 @@ export default function SolicitacaoViagem() {
         </CardContent>
       </Card>
 
-      <Dialog open={dialog} onOpenChange={setDialog}>
+      <Dialog open={dialog} onOpenChange={v => { if (!v) resetDialog(); setDialog(v); }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Nova Solicitação de Viagem</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
-            {/* Paciente */}
-            <div className="space-y-1.5 relative">
-              <Label>Paciente *</Label>
-              <Input
-                placeholder="Buscar por nome ou CPF..."
-                value={buscaPaciente}
-                onChange={e => { setBuscaPaciente(e.target.value); setForm(f => ({ ...f, nome_paciente: e.target.value })); }}
-              />
-              {showDropdown && (
-                <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg mt-1 max-h-48 overflow-y-auto">
-                  {pacientesFiltrados.map(p => (
-                    <button key={p.id} className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors" onClick={() => selecionarPaciente(p)}>
-                      <span className="font-medium">{p.nome}</span>
-                      {p.cpf && <span className="ml-2 text-muted-foreground text-xs">{p.cpf}</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
 
-            {/* Acompanhante */}
-            <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-muted-foreground" />
-                Acompanhante <span className="text-muted-foreground text-xs font-normal">(opcional)</span>
-              </Label>
-              <Input
-                placeholder="Nome do acompanhante"
-                value={form.acompanhante}
-                onChange={e => setForm(f => ({ ...f, acompanhante: e.target.value }))}
-              />
-            </div>
+            {/* Paciente principal */}
+            <AutocompleteDropdown
+              label="Paciente *"
+              placeholder="Buscar por nome ou CPF..."
+              value={buscaPaciente}
+              onChange={v => { setBuscaPaciente(v); setForm(f => ({ ...f, nome_paciente: v })); }}
+              onSelect={selecionarPaciente}
+              resultados={pacientesFiltrados}
+              showDropdown={showDropdown}
+              onBlur={() => setShowDropdown(false)}
+            />
+
+            {/* Acompanhante com autocomplete */}
+            <AutocompleteDropdown
+              label="Acompanhante"
+              placeholder="Buscar por nome ou CPF... ou digitar manualmente"
+              value={buscaAcomp}
+              onChange={v => { setBuscaAcomp(v); setForm(f => ({ ...f, acompanhante: v })); }}
+              onSelect={selecionarAcompanhante}
+              resultados={acompFiltrados}
+              showDropdown={showDropdownAcomp}
+              onBlur={() => setShowDropdownAcomp(false)}
+              optional
+            />
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -321,7 +396,7 @@ export default function SolicitacaoViagem() {
               {expandirSIA && (
                 <div className="px-4 pb-4 space-y-3 border-t border-dashed border-border pt-3">
                   <p className="text-xs text-muted-foreground">
-                    Preencha para facilitar a futura exportação para o SIA/SUS (BPA-I Transporta SUS). Os campos são opcionais agora.
+                    Preencha para facilitar a futura exportação para o SIA/SUS (BPA-I Transporta SUS). Campos opcionais.
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
@@ -339,7 +414,7 @@ export default function SolicitacaoViagem() {
                       <Input placeholder="Ex: Z75.3" value={form.sia_cid10} onChange={e => setForm(f => ({ ...f, sia_cid10: e.target.value.toUpperCase() }))} maxLength={8} />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Código do Procedimento SIGTAP</Label>
+                      <Label className="text-xs">Procedimento SIGTAP</Label>
                       <Input placeholder="Ex: 0301010072" value={form.sia_procedimento} onChange={e => setForm(f => ({ ...f, sia_procedimento: e.target.value }))} maxLength={10} />
                     </div>
                   </div>
@@ -348,7 +423,7 @@ export default function SolicitacaoViagem() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => { resetDialog(); setDialog(false); }}>Cancelar</Button>
             <Button onClick={salvar} disabled={saving}>{saving ? 'Salvando...' : 'Registrar'}</Button>
           </DialogFooter>
         </DialogContent>
