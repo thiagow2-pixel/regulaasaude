@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Package, Plus, Search, AlertTriangle, Edit, ArrowUp, ArrowDown } from 'lucide-react';
+import { fmtDate } from '@/lib/dateUtils';
 
 interface Produto { id: string; nome: string; categoria: string | null; unidade: string | null; estoque: number | null; estoque_minimo: number | null; }
 interface Movimentacao { id: string; tipo: string; quantidade: number; data_movimentacao: string | null; fornecedor: string | null; nota_fiscal: string | null; observacoes: string | null; produto?: { nome: string }; }
@@ -144,7 +145,7 @@ export default function Almoxarifado() {
                         <TableCell className="text-sm">{m.quantidade}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{m.fornecedor ?? '—'}</TableCell>
                         <TableCell className="text-sm font-mono">{m.nota_fiscal ?? '—'}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{m.data_movimentacao ? new Date(m.data_movimentacao).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{fmtDate(m.data_movimentacao)}</TableCell>
                       </TableRow>
                     ))}
                 </TableBody>

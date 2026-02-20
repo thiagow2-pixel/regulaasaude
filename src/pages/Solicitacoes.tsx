@@ -26,6 +26,7 @@ import {
   XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
   CalendarDays
 } from 'lucide-react';
+import { fmtDate } from '@/lib/dateUtils';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Prioridade = 'urgente' | 'prioritario' | 'eletivo';

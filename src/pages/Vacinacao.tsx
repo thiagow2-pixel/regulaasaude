@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { Syringe, Plus, Search, RefreshCw, AlertTriangle, MoreVertical, Edit } from 'lucide-react';
+import { fmtDate, dateInputToISO } from '@/lib/dateUtils';
 
 interface Vacina { id: string; nome: string; fabricante: string | null; lote: string | null; validade: string | null; estoque: number | null; estoque_minimo: number | null; }
 interface Campanha { id: string; nome: string; descricao: string | null; data_inicio: string | null; data_fim: string | null; ativo: boolean | null; }
@@ -137,7 +138,7 @@ export default function Vacinacao() {
                           <TableCell className="font-medium">{v.nome}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{v.fabricante ?? '—'}</TableCell>
                           <TableCell className="text-sm font-mono">{v.lote ?? '—'}</TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{v.validade ? new Date(v.validade).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{fmtDate(v.validade)}</TableCell>
                           <TableCell><span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${critico ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>{v.estoque ?? 0} doses {critico && '⚠️'}</span></TableCell>
                           <TableCell className="text-right">
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => abrirVacina(v)}><Edit className="w-4 h-4" /></Button>
@@ -162,8 +163,8 @@ export default function Vacinacao() {
                       <TableRow key={c.id} className="hover:bg-muted/30">
                         <TableCell className="font-medium">{c.nome}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{c.descricao ?? '—'}</TableCell>
-                        <TableCell className="text-sm">{c.data_inicio ? new Date(c.data_inicio).toLocaleDateString('pt-BR') : '—'}</TableCell>
-                        <TableCell className="text-sm">{c.data_fim ? new Date(c.data_fim).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                        <TableCell className="text-sm">{fmtDate(c.data_inicio)}</TableCell>
+                        <TableCell className="text-sm">{fmtDate(c.data_fim)}</TableCell>
                         <TableCell>{c.ativo ? <Badge className="bg-secondary/15 text-secondary border-secondary/30">Ativa</Badge> : <Badge variant="outline" className="text-muted-foreground">Encerrada</Badge>}</TableCell>
                       </TableRow>
                     ))}
@@ -185,7 +186,7 @@ export default function Vacinacao() {
                         <TableCell className="font-medium">{a.paciente?.nome ?? '—'}</TableCell>
                         <TableCell className="text-sm">{a.vacina?.nome ?? '—'}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{a.dose ?? '1ª dose'}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{a.data_aplicacao ? new Date(a.data_aplicacao).toLocaleDateString('pt-BR') : '—'}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{fmtDate(a.data_aplicacao)}</TableCell>
                       </TableRow>
                     ))}
                 </TableBody>
