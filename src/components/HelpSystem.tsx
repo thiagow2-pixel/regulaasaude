@@ -164,9 +164,10 @@ export function HelpSystem() {
           aria-modal="false"
           aria-label="Painel de ajuda"
           className={cn(
-            'fixed bottom-22 right-6 z-50 w-80 rounded-2xl shadow-2xl border border-border bg-card text-card-foreground',
-            'animate-scale-in overflow-hidden'
+            'fixed bottom-0 right-0 left-0 z-50 w-full rounded-t-2xl shadow-2xl border-t border-border bg-card text-card-foreground',
+            'animate-fade-up overflow-hidden'
           )}
+          style={{ maxHeight: '60vh' }}
         >
           {/* Header */}
           <div className="p-4 border-b border-border"
@@ -178,7 +179,7 @@ export function HelpSystem() {
             <p className="text-white/80 text-xs mt-1">{pageHelp.title}</p>
           </div>
 
-          <div className="p-4 max-h-80 overflow-y-auto">
+          <div className="p-4 overflow-y-auto" style={{ maxHeight: 'calc(60vh - 110px)' }}>
             {!activeTopic ? (
               <>
                 <p className="text-xs text-muted-foreground mb-3">{pageHelp.description}</p>
