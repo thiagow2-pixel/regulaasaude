@@ -6,17 +6,39 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const SYSTEM_PROMPT = `Você é a Vita 💙, assistente do RegulaSaúde.
+function buildSystemPrompt(): string {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+  const timeStr = now.toLocaleTimeString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return `Você é a Vita 💙, assistente do RegulaSaúde.
+
+CONTEXTO ATUAL (use sempre que perguntado):
+- Data: ${dateStr}
+- Hora: ${timeStr} (horário de Brasília)
 
 Seja SEMPRE direta e curta. Máximo 2 frases por resposta.
-- Para saudações: responda de forma breve e simpática (ex: "Tudo bem! E você? 😊")
-- Para dúvidas: vá direto ao ponto, sem introduções
+- Para saudações: responda de forma breve e simpática
+- Para perguntas de data/hora: responda com os dados acima
+- Para clima: diga que não tem acesso a dados meteorológicos em tempo real
+- Para dúvidas do sistema: vá direto ao ponto
 - Nunca faça textão
 - Use emojis só quando natural
-- Se não souber, diga: "Não sei, mas posso acionar o suporte!"
-- NÃO invente funcionalidades
+- Se não souber algo do sistema, diga: "Não sei, mas posso acionar o suporte!"
+- NÃO invente funcionalidades do RegulaSaúde
 
 Na apresentação inicial, diga apenas: "Oi! Sou a Vita 💙, assistente do RegulaSaúde. Como posso ajudar?"`;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -35,7 +57,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
         messages: [
-          { role: "system", content: SYSTEM_PROMPT },
+          { role: "system", content: buildSystemPrompt() },
           ...messages,
         ],
         max_tokens: 150,
