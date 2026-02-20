@@ -292,14 +292,34 @@ export default function PortalTransparencia() {
         </div>
 
         {/* Aviso LGPD */}
-        <Card className="border-border bg-muted/30">
-          <CardContent className="p-4 flex gap-3">
-            <Info className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-foreground">
-              <strong>Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018):</strong> Este portal exibe dados de saúde de forma anonimizada ou mediante verificação dupla de identidade. Os dados são utilizados exclusivamente para transparência pública. Consultas individuais são registradas para auditoria e segurança.
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 flex gap-4">
+          <div className="flex-shrink-0 mt-0.5">
+            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+              <Lock className="w-4 h-4 text-primary" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold text-foreground">Proteção de Dados Pessoais — LGPD (Lei nº 13.709/2018)</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Este portal é operado pela Secretaria Municipal de Saúde em conformidade com a Lei Geral de Proteção de Dados Pessoais. As informações da fila de regulação são exibidas de forma anonimizada, sem qualquer dado que permita a identificação do paciente. A consulta individual requer verificação dupla de identidade (CPF + data de nascimento) e cada acesso é registrado em log de auditoria para fins de segurança. Nenhum dado é compartilhado com terceiros.
             </p>
-          </CardContent>
-        </Card>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Dados anonimizados na fila pública
+              </span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Consulta individual com verificação dupla
+              </span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Acessos registrados em auditoria
+              </span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Nenhum dado compartilhado com terceiros
+              </span>
+            </div>
+          </div>
+        </div>
+
 
         {/* Seção: Fila de Regulação */}
         {abaAtiva === 'fila' && (
@@ -380,8 +400,26 @@ export default function PortalTransparencia() {
                 </Table>
               </CardContent>
             </Card>
+
+            {/* Legenda */}
+            <div className="flex flex-wrap items-center gap-4 px-1">
+              <span className="text-xs text-muted-foreground font-medium">Legenda:</span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="w-5 h-5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold flex items-center justify-center">N</span>
+                Urgente — risco imediato à saúde
+              </span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="w-5 h-5 rounded-full bg-yellow-100 text-yellow-700 text-[10px] font-bold flex items-center justify-center">N</span>
+                Prioritário — condição que requer atenção breve
+              </span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">N</span>
+                Eletivo — procedimento agendável sem urgência
+              </span>
+            </div>
           </>
         )}
+
 
 
         {/* Seção: Consulta Individual */}
