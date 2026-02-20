@@ -88,18 +88,26 @@
     margin: 15mm 12mm;
   }
 
-  /* Ocultar toda a interface */
-  body > * { display: none !important; }
-  #root > * { display: none !important; }
+  /* Ocultar TUDO com visibility (permite que filhos sobrescrevam) */
+  body * {
+    visibility: hidden !important;
+  }
 
-  /* Mostrar apenas a área de impressão — SEM position fixed para permitir paginação */
+  /* Mostrar apenas a área de impressão e seus filhos */
+  #area-impressao,
+  #area-impressao * {
+    visibility: visible !important;
+  }
+
+  /* Posicionar no topo sem quebrar o fluxo de páginas */
   #area-impressao {
-    display: block !important;
-    position: static !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
     width: 100% !important;
   }
 
-  /* Evitar quebra no meio da tabela */
+  /* Quebra de página por cidade */
   table { page-break-inside: auto; }
   tr { page-break-inside: avoid; page-break-after: auto; }
 
