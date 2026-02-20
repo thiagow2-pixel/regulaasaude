@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Lock, Mail, Activity, Heart } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import loginBg from '@/assets/login-health-bg.jpg';
 
 /* ── Floating particles canvas ── */
@@ -148,10 +147,6 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const [firstAccess, setFirstAccess] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -164,28 +159,7 @@ export default function Login() {
       return;
     }
 
-    const { data: prof } = await supabase
-      .from('profiles')
-      .select('primeiro_acesso')
-      .eq('email', email)
-      .single();
-
-    if (prof?.primeiro_acesso) {
-      setFirstAccess(true);
-      setLoading(false);
-    } else {
-      navigate('/dashboard');
-    }
-  };
-
-  const handleFirstAccess = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPassword !== confirmPassword) { setError('As senhas não coincidem.'); return; }
-    if (newPassword.length < 8) { setError('A senha deve ter no mínimo 8 caracteres.'); return; }
-    setLoading(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
-    if (updateError) { setError('Erro ao atualizar senha. Tente novamente.'); setLoading(false); return; }
-    await supabase.from('profiles').update({ primeiro_acesso: false }).eq('email', email);
+    // ProtectedRoute handles redirect to /primeiro-acesso if needed
     navigate('/dashboard');
   };
 
@@ -289,16 +263,12 @@ export default function Login() {
             <div className="flex items-center gap-2 mb-1">
               <Heart className="w-5 h-5 text-primary" />
               <span className="text-xs font-semibold uppercase tracking-widest text-primary">
-                {firstAccess ? 'Segurança' : 'Acesso Seguro'}
+                Acesso Seguro
               </span>
             </div>
-            <h2 className="text-3xl font-bold text-foreground">
-              {firstAccess ? 'Crie sua senha' : 'Bem-vindo de volta'}
-            </h2>
+            <h2 className="text-3xl font-bold text-foreground">Bem-vindo de volta</h2>
             <p className="text-muted-foreground mt-1 text-sm">
-              {firstAccess
-                ? 'Por segurança, cadastre uma nova senha para continuar.'
-                : 'Entre com suas credenciais para acessar o sistema.'}
+              Entre com suas credenciais para acessar o sistema.
             </p>
           </div>
 
@@ -308,102 +278,59 @@ export default function Login() {
             </Alert>
           )}
 
-          {!firstAccess ? (
-            <form onSubmit={handleLogin} className="space-y-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-sm font-medium">E-mail</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="seu@email.com"
-                    className="pl-9 h-11"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-sm font-medium">E-mail</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="seu@email.com"
+                  className="pl-9 h-11"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                />
               </div>
+            </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-sm font-medium">Senha</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type={showPass ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    className="pl-9 pr-10 h-11"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass(!showPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-sm font-medium">Senha</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPass ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  className="pl-9 pr-10 h-11"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass(!showPass)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
+            </div>
 
-              <Button
-                type="submit"
-                className="w-full h-11 text-sm font-semibold"
-                style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' }}
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <Activity className="w-4 h-4 animate-pulse" /> Verificando...
-                  </span>
-                ) : 'Entrar no Sistema'}
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={handleFirstAccess} className="space-y-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="new-password" className="text-sm font-medium">Nova Senha</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="new-password"
-                    type="password"
-                    placeholder="Mínimo 8 caracteres"
-                    className="pl-9 h-11"
-                    value={newPassword}
-                    onChange={e => setNewPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="confirm-password" className="text-sm font-medium">Confirmar Senha</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="confirm-password"
-                    type="password"
-                    placeholder="Repita a nova senha"
-                    className="pl-9 h-11"
-                    value={confirmPassword}
-                    onChange={e => setConfirmPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-              <Button
-                type="submit"
-                className="w-full h-11 text-sm font-semibold"
-                style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' }}
-                disabled={loading}
-              >
-                {loading ? 'Salvando...' : 'Salvar Nova Senha'}
-              </Button>
-            </form>
-          )}
+            <Button
+              type="submit"
+              className="w-full h-11 text-sm font-semibold"
+              style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' }}
+              disabled={loading}
+            >
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 animate-pulse" /> Verificando...
+                </span>
+              ) : 'Entrar no Sistema'}
+            </Button>
+          </form>
 
           {/* Security badge */}
           <div className="mt-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
