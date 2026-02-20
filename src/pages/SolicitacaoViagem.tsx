@@ -190,8 +190,16 @@ export default function SolicitacaoViagem() {
     if (!form.data_saida) { toast({ title: 'Informe a data da viagem', variant: 'destructive' }); return; }
 
     setSaving(true);
+    // Busca o municipio_id real via user_roles (RLS usa get_user_municipio_id())
+    const { data: munData } = await supabase.rpc('get_user_municipio_id');
+    const municipio_id = munData ?? profile?.municipio_id;
+    if (!municipio_id) {
+      toast({ title: 'Erro: município não encontrado para o usuário', variant: 'destructive' });
+      setSaving(false);
+      return;
+    }
     const { error } = await supabase.from('viagens').insert({
-      municipio_id: profile!.municipio_id!,
+      municipio_id,
       nome_paciente: form.nome_paciente,
       acompanhante: form.acompanhante || null,
       destino: form.destino,
