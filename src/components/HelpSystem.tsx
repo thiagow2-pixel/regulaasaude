@@ -3,7 +3,7 @@ import { X, Send, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 
-/* ── Mascote animado SVG — Vita ── */
+/* ── Mascote Vita — design limpo e moderno ── */
 function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: boolean }) {
   return (
     <svg
@@ -12,69 +12,61 @@ function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: b
       viewBox="0 0 80 80"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn(animate && 'animate-bounce')}
-      style={animate ? { animationDuration: '2s' } : {}}
+      className={cn(animate && 'animate-[vitaPulse_3s_ease-in-out_infinite]')}
       aria-hidden="true"
     >
-      {/* Gradiente de fundo */}
       <defs>
-        <radialGradient id="vitaBg" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#1E88E5" />
+        <linearGradient id="vitaGrad" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1565C0" />
           <stop offset="100%" stopColor="#00897B" />
-        </radialGradient>
-        <radialGradient id="vitaFace" cx="50%" cy="40%" r="55%">
-          <stop offset="0%" stopColor="#FFF3E0" />
-          <stop offset="100%" stopColor="#FFE0B2" />
-        </radialGradient>
+        </linearGradient>
+        <linearGradient id="vitaSkin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FDEBD0" />
+          <stop offset="100%" stopColor="#FAD7A0" />
+        </linearGradient>
+        <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="2" stdDeviation="2" floodOpacity="0.2" />
+        </filter>
       </defs>
 
-      {/* Corpo arredondado */}
-      <ellipse cx="40" cy="52" rx="22" ry="18" fill="url(#vitaBg)" />
+      {/* Corpo principal — bolha arredondada */}
+      <circle cx="40" cy="40" r="36" fill="url(#vitaGrad)" filter="url(#shadow)" />
 
-      {/* Cabeça */}
-      <circle cx="40" cy="30" r="22" fill="url(#vitaFace)" />
+      {/* Rosto — círculo claro */}
+      <ellipse cx="40" cy="42" rx="24" ry="26" fill="url(#vitaSkin)" />
 
-      {/* Touca médica */}
-      <path d="M19 26 Q20 10 40 10 Q60 10 61 26 Z" fill="url(#vitaBg)" />
-      <rect x="28" y="10" width="24" height="4" rx="2" fill="white" opacity="0.8" />
-      {/* Cruz na touca */}
-      <rect x="37" y="7" width="6" height="14" rx="2" fill="white" opacity="0.9" />
-      <rect x="33" y="11" width="14" height="6" rx="2" fill="white" opacity="0.9" />
+      {/* Cabelo / touca arredondada */}
+      <path d="M16 42 Q16 14 40 14 Q64 14 64 42 Q64 24 40 24 Q16 24 16 42 Z" fill="url(#vitaGrad)" />
+
+      {/* Faixa branca da touca */}
+      <rect x="16" y="30" width="48" height="8" rx="4" fill="white" opacity="0.9" />
+
+      {/* Cruz vermelha na touca */}
+      <rect x="37" y="22" width="6" height="16" rx="3" fill="#E53935" opacity="0.9" />
+      <rect x="32" y="27" width="16" height="6" rx="3" fill="#E53935" opacity="0.9" />
 
       {/* Olhos */}
-      <ellipse cx="32" cy="30" rx="4" ry="4.5" fill="#1A237E" />
-      <ellipse cx="48" cy="30" rx="4" ry="4.5" fill="#1A237E" />
-      {/* Brilho nos olhos */}
-      <circle cx="33.5" cy="28.5" r="1.5" fill="white" />
-      <circle cx="49.5" cy="28.5" r="1.5" fill="white" />
+      <ellipse cx="31" cy="47" rx="4.5" ry="5" fill="#1A237E" />
+      <ellipse cx="49" cy="47" rx="4.5" ry="5" fill="#1A237E" />
+      {/* Reflexo */}
+      <circle cx="32.5" cy="45" r="1.8" fill="white" />
+      <circle cx="50.5" cy="45" r="1.8" fill="white" />
 
-      {/* Sobrancelhas */}
-      <path d="M28 24 Q32 22 36 24" stroke="#5D4037" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-      <path d="M44 24 Q48 22 52 24" stroke="#5D4037" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-
-      {/* Sorriso */}
-      <path d="M32 37 Q40 44 48 37" stroke="#E64A19" strokeWidth="2" strokeLinecap="round" fill="none" />
+      {/* Sorriso suave */}
+      <path d="M31 57 Q40 65 49 57" stroke="#C0392B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
 
       {/* Bochechas */}
-      <ellipse cx="27" cy="36" rx="5" ry="3" fill="#FFAB91" opacity="0.5" />
-      <ellipse cx="53" cy="36" rx="5" ry="3" fill="#FFAB91" opacity="0.5" />
+      <ellipse cx="26" cy="53" rx="5" ry="3.5" fill="#E8A090" opacity="0.45" />
+      <ellipse cx="54" cy="53" rx="5" ry="3.5" fill="#E8A090" opacity="0.45" />
 
-      {/* Braços */}
-      <ellipse cx="20" cy="55" rx="5" ry="9" fill="url(#vitaBg)" transform="rotate(-20 20 55)" />
-      <ellipse cx="60" cy="55" rx="5" ry="9" fill="url(#vitaBg)" transform="rotate(20 60 55)" />
-
-      {/* Estetoscópio */}
-      <path d="M34 48 Q30 52 30 58 Q30 64 36 64" stroke="#37474F" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-      <circle cx="36" cy="64" r="2.5" fill="#37474F" />
-
-      {/* Pulso animado */}
+      {/* Anel pulsante (apenas no modo animado) */}
       {animate && (
-        <g>
-          <circle cx="40" cy="80" r="3" fill="rgba(14,120,210,0.3)">
-            <animate attributeName="r" values="3;12;3" dur="2s" repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite" />
+        <>
+          <circle cx="40" cy="40" r="38" stroke="url(#vitaGrad)" strokeWidth="2" opacity="0">
+            <animate attributeName="r" values="36;46;36" dur="3s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.5;0;0.5" dur="3s" repeatCount="indefinite" />
           </circle>
-        </g>
+        </>
       )}
     </svg>
   );
