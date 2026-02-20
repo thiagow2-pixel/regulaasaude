@@ -25,6 +25,8 @@ import Relatorios from "@/pages/Relatorios";
 import Auditoria from "@/pages/Auditoria";
 import Configuracoes from "@/pages/Configuracoes";
 import MasterPanel from "@/pages/MasterPanel";
+import Usuarios from "@/pages/Usuarios";
+import PrimeiroAcesso from "@/pages/PrimeiroAcesso";
 import PortalTransparencia from "@/pages/PortalTransparencia";
 import NotFound from "./pages/NotFound";
 
@@ -40,6 +42,9 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+            {/* Primeiro acesso — fora do AppLayout, mas requer autenticação */}
+            <Route path="/primeiro-acesso" element={<PrimeiroAcesso />} />
 
             <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
             <Route path="/pacientes" element={<ProtectedRoute><AppLayout><Pacientes /></AppLayout></ProtectedRoute>} />
@@ -58,6 +63,7 @@ const App = () => (
             <Route path="/relatorios" element={<ProtectedRoute><AppLayout><Relatorios /></AppLayout></ProtectedRoute>} />
             <Route path="/auditoria" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Auditoria /></AppLayout></ProtectedRoute>} />
             <Route path="/configuracoes" element={<ProtectedRoute><AppLayout><Configuracoes /></AppLayout></ProtectedRoute>} />
+            <Route path="/usuarios" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Usuarios /></AppLayout></ProtectedRoute>} />
             <Route path="/master" element={<ProtectedRoute requireRole={['master_saas']}><AppLayout><MasterPanel /></AppLayout></ProtectedRoute>} />
 
             {/* Portal da Transparência — rota pública por código IBGE */}
@@ -72,3 +78,4 @@ const App = () => (
 );
 
 export default App;
+

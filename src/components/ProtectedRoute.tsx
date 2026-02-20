@@ -23,9 +23,13 @@ export default function ProtectedRoute({ children, requireRole }: ProtectedRoute
 
   if (!user) return <Navigate to="/login" replace />;
 
+  // Redireciona para troca de senha obrigatória no primeiro acesso
+  if (profile?.primeiro_acesso) return <Navigate to="/primeiro-acesso" replace />;
+
   if (requireRole && profile && !requireRole.includes(profile.role)) {
     return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;
 }
+
