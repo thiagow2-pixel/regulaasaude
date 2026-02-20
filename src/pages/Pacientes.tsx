@@ -1,0 +1,488 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow
+} from '@/components/ui/table';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
+} from '@/components/ui/dialog';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
+} from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Plus, Search, Filter, Users, Edit, Trash2, Eye,
+  ChevronLeft, ChevronRight, Phone, Calendar, UserCheck
+} from 'lucide-react';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle
+} from '@/components/ui/alert-dialog';
+
+interface Paciente {
+  id: string;
+  nome: string;
+  cns: string | null;
+  cpf: string | null;
+  data_nascimento: string | null;
+  sexo: 'M' | 'F' | 'I' | null;
+  telefone: string | null;
+  email: string | null;
+  nome_mae: string | null;
+  endereco: string | null;
+  bairro: string | null;
+  cep: string | null;
+  cidade: string | null;
+  estado: string | null;
+  municipio_id: string;
+  posto_id: string | null;
+  ativo: boolean;
+  created_at: string;
+}
+
+const PAGE_SIZE = 15;
+
+function calcularIdade(dataNascimento: string | null): string {
+  if (!dataNascimento) return '-';
+  const hoje = new Date();
+  const nasc = new Date(dataNascimento);
+  let idade = hoje.getFullYear() - nasc.getFullYear();
+  const m = hoje.getMonth() - nasc.getMonth();
+  if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+  return `${idade} anos`;
+}
+
+function formatCPF(cpf: string | null) {
+  if (!cpf) return '-';
+  return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+}
+
+function formatCNS(cns: string | null) {
+  if (!cns) return '-';
+  return cns.replace(/(\d{3})(\d{4})(\d{4})(\d{4})/, '$1 $2 $3 $4');
+}
+
+const emptyForm = {
+  nome: '', cns: '', cpf: '', data_nascimento: '', sexo: '' as '' | 'M' | 'F' | 'I',
+  telefone: '', email: '', nome_mae: '', endereco: '', bairro: '', cep: '', cidade: '', estado: '',
+};
+
+export default function Pacientes() {
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [showForm, setShowForm] = useState(false);
+  const [showDetail, setShowDetail] = useState<Paciente | null>(null);
+  const [editing, setEditing] = useState<Paciente | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [filterAtivo, setFilterAtivo] = useState<'todos' | 'ativo' | 'inativo'>('ativo');
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['pacientes', search, page, filterAtivo],
+    queryFn: async () => {
+      let q = supabase.from('pacientes').select('*', { count: 'exact' });
+      if (search.trim()) {
+        q = q.or(`nome.ilike.%${search}%,cpf.ilike.%${search}%,cns.ilike.%${search}%`);
+      }
+      if (filterAtivo !== 'todos') q = q.eq('ativo', filterAtivo === 'ativo');
+      q = q.order('nome').range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+      const { data, error, count } = await q;
+      if (error) throw error;
+      return { data: data as Paciente[], count: count ?? 0 };
+    },
+  });
+
+  const upsertMutation = useMutation({
+    mutationFn: async (values: typeof form & { id?: string }) => {
+      const payload = {
+        nome: values.nome,
+        cns: values.cns || null,
+        cpf: values.cpf?.replace(/\D/g, '') || null,
+        data_nascimento: values.data_nascimento || null,
+        sexo: (values.sexo || null) as 'M' | 'F' | 'I' | null,
+        telefone: values.telefone || null,
+        email: values.email || null,
+        nome_mae: values.nome_mae || null,
+        endereco: values.endereco || null,
+        bairro: values.bairro || null,
+        cep: values.cep?.replace(/\D/g, '') || null,
+        cidade: values.cidade || null,
+        estado: values.estado || null,
+        municipio_id: profile!.municipio_id!,
+      };
+      if (values.id) {
+        const { error } = await supabase.from('pacientes').update(payload).eq('id', values.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('pacientes').insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pacientes'] });
+      toast({ title: editing ? 'Paciente atualizado!' : 'Paciente cadastrado!' });
+      handleClose();
+    },
+    onError: (e: Error) => toast({ title: 'Erro', description: e.message, variant: 'destructive' }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('pacientes').update({ ativo: false }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pacientes'] });
+      toast({ title: 'Paciente inativado.' });
+      setDeleteId(null);
+    },
+    onError: (e: Error) => toast({ title: 'Erro', description: e.message, variant: 'destructive' }),
+  });
+
+  const handleOpen = (pac?: Paciente) => {
+    if (pac) {
+      setEditing(pac);
+      setForm({
+        nome: pac.nome, cns: pac.cns ?? '', cpf: pac.cpf ?? '',
+        data_nascimento: pac.data_nascimento ?? '', sexo: pac.sexo ?? '',
+        telefone: pac.telefone ?? '', email: pac.email ?? '',
+        nome_mae: pac.nome_mae ?? '', endereco: pac.endereco ?? '',
+        bairro: pac.bairro ?? '', cep: pac.cep ?? '',
+        cidade: pac.cidade ?? '', estado: pac.estado ?? '',
+      });
+    } else {
+      setEditing(null);
+      setForm(emptyForm);
+    }
+    setShowForm(true);
+  };
+
+  const handleClose = () => { setShowForm(false); setEditing(null); setForm(emptyForm); };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.nome.trim()) return;
+    upsertMutation.mutate(editing ? { ...form, id: editing.id } : form);
+  };
+
+  const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
+
+  return (
+    <div className="p-6 space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <Users className="w-6 h-6 text-primary" /> Pacientes
+          </h1>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            {data?.count ?? 0} paciente{(data?.count ?? 0) !== 1 ? 's' : ''} cadastrado{(data?.count ?? 0) !== 1 ? 's' : ''}
+          </p>
+        </div>
+        <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+          <Plus className="w-4 h-4" /> Novo Paciente
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <Card className="shadow-card border-border">
+        <CardContent className="p-4 flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nome, CPF ou CNS..."
+              className="pl-9"
+              value={search}
+              onChange={e => { setSearch(e.target.value); setPage(0); }}
+            />
+          </div>
+          <Select value={filterAtivo} onValueChange={(v) => { setFilterAtivo(v as typeof filterAtivo); setPage(0); }}>
+            <SelectTrigger className="w-40">
+              <Filter className="w-4 h-4 mr-2 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ativo">Ativos</SelectItem>
+              <SelectItem value="inativo">Inativos</SelectItem>
+              <SelectItem value="todos">Todos</SelectItem>
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      {/* Table */}
+      <Card className="shadow-card border-border">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/40">
+                <TableHead className="font-semibold">Nome</TableHead>
+                <TableHead className="font-semibold">CNS</TableHead>
+                <TableHead className="font-semibold">CPF</TableHead>
+                <TableHead className="font-semibold">Idade / Sexo</TableHead>
+                <TableHead className="font-semibold">Telefone</TableHead>
+                <TableHead className="font-semibold">Situação</TableHead>
+                <TableHead className="text-right font-semibold">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 7 }).map((_, j) => (
+                      <TableCell key={j}><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : data?.data?.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
+                    <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                    <p>Nenhum paciente encontrado.</p>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                data?.data?.map(pac => (
+                  <TableRow key={pac.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell className="font-medium">{pac.nome}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatCNS(pac.cns)}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatCPF(pac.cpf)}</TableCell>
+                    <TableCell>
+                      {calcularIdade(pac.data_nascimento)}
+                      {pac.sexo && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          ({pac.sexo === 'M' ? 'Masc' : pac.sexo === 'F' ? 'Fem' : 'Ind'})
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>{pac.telefone ?? '-'}</TableCell>
+                    <TableCell>
+                      <Badge variant={pac.ativo ? 'default' : 'secondary'} className="text-xs">
+                        {pac.ativo ? 'Ativo' : 'Inativo'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="sm" variant="ghost" onClick={() => setShowDetail(pac)} className="h-8 w-8 p-0">
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => handleOpen(pac)} className="h-8 w-8 p-0">
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setDeleteId(pac.id)} className="h-8 w-8 p-0 hover:text-destructive">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+            <p className="text-sm text-muted-foreground">
+              Página {page + 1} de {totalPages} · {data?.count} registros
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* Form Dialog */}
+      <Dialog open={showForm} onOpenChange={open => !open && handleClose()}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Editar Paciente' : 'Novo Paciente'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Dados Pessoais */}
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Dados Pessoais</h3>
+              <div className="grid grid-cols-1 gap-3">
+                <div>
+                  <Label htmlFor="nome">Nome Completo *</Label>
+                  <Input id="nome" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} required />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="nome_mae">Nome da Mãe</Label>
+                    <Input id="nome_mae" value={form.nome_mae} onChange={e => setForm(f => ({ ...f, nome_mae: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label htmlFor="data_nascimento">Data de Nascimento</Label>
+                    <Input id="data_nascimento" type="date" value={form.data_nascimento} onChange={e => setForm(f => ({ ...f, data_nascimento: e.target.value }))} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <Label htmlFor="cns">CNS</Label>
+                    <Input id="cns" placeholder="000 0000 0000 0000" value={form.cns} onChange={e => setForm(f => ({ ...f, cns: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label htmlFor="cpf">CPF</Label>
+                    <Input id="cpf" placeholder="000.000.000-00" value={form.cpf} onChange={e => setForm(f => ({ ...f, cpf: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label htmlFor="sexo">Sexo</Label>
+                    <Select value={form.sexo} onValueChange={v => setForm(f => ({ ...f, sexo: v as '' | 'M' | 'F' | 'I' }))}>
+                      <SelectTrigger id="sexo"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="M">Masculino</SelectItem>
+                        <SelectItem value="F">Feminino</SelectItem>
+                        <SelectItem value="I">Indeterminado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="telefone">Telefone</Label>
+                    <Input id="telefone" placeholder="(00) 00000-0000" value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">E-mail</Label>
+                    <Input id="email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Endereço */}
+            <div className="space-y-1 pt-2 border-t border-border">
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Endereço</h3>
+              <div className="grid grid-cols-1 gap-3">
+                <div>
+                  <Label htmlFor="endereco">Endereço</Label>
+                  <Input id="endereco" value={form.endereco} onChange={e => setForm(f => ({ ...f, endereco: e.target.value }))} />
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <Label htmlFor="bairro">Bairro</Label>
+                    <Input id="bairro" value={form.bairro} onChange={e => setForm(f => ({ ...f, bairro: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label htmlFor="cidade">Cidade</Label>
+                    <Input id="cidade" value={form.cidade} onChange={e => setForm(f => ({ ...f, cidade: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label htmlFor="cep">CEP</Label>
+                    <Input id="cep" placeholder="00000-000" value={form.cep} onChange={e => setForm(f => ({ ...f, cep: e.target.value }))} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
+              <Button type="submit" className="gradient-primary text-primary-foreground" disabled={upsertMutation.isPending}>
+                {upsertMutation.isPending ? 'Salvando...' : editing ? 'Salvar Alterações' : 'Cadastrar Paciente'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail Dialog */}
+      <Dialog open={!!showDetail} onOpenChange={open => !open && setShowDetail(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserCheck className="w-5 h-5 text-primary" /> Dados do Paciente
+            </DialogTitle>
+          </DialogHeader>
+          {showDetail && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="col-span-2">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Nome</p>
+                  <p className="font-semibold text-base">{showDetail.nome}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">CNS</p>
+                  <p className="font-mono">{formatCNS(showDetail.cns)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">CPF</p>
+                  <p className="font-mono">{formatCPF(showDetail.cpf)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide flex items-center gap-1"><Calendar className="w-3 h-3" /> Nascimento</p>
+                  <p>{showDetail.data_nascimento ? new Date(showDetail.data_nascimento).toLocaleDateString('pt-BR') : '-'} · {calcularIdade(showDetail.data_nascimento)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Sexo</p>
+                  <p>{showDetail.sexo === 'M' ? 'Masculino' : showDetail.sexo === 'F' ? 'Feminino' : showDetail.sexo === 'I' ? 'Indeterminado' : '-'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide flex items-center gap-1"><Phone className="w-3 h-3" /> Telefone</p>
+                  <p>{showDetail.telefone ?? '-'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Nome da Mãe</p>
+                  <p>{showDetail.nome_mae ?? '-'}</p>
+                </div>
+                {showDetail.endereco && (
+                  <div className="col-span-2">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Endereço</p>
+                    <p>{showDetail.endereco}, {showDetail.bairro} - {showDetail.cidade}/{showDetail.estado} {showDetail.cep}</p>
+                  </div>
+                )}
+              </div>
+              <div className="flex gap-2 pt-2 border-t border-border">
+                <Button variant="outline" className="flex-1" onClick={() => { setShowDetail(null); handleOpen(showDetail); }}>
+                  <Edit className="w-4 h-4 mr-2" /> Editar
+                </Button>
+                <Button variant="outline" className="flex-1" onClick={() => setShowDetail(null)}>
+                  Fechar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirm */}
+      <AlertDialog open={!!deleteId} onOpenChange={open => !open && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Inativar Paciente</AlertDialogTitle>
+            <AlertDialogDescription>
+              O paciente será marcado como inativo. Esta ação pode ser revertida posteriormente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteId && deleteMutation.mutate(deleteId)}
+            >
+              Inativar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
