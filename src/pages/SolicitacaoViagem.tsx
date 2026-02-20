@@ -86,32 +86,24 @@ function PacienteDropdown({
   );
 }
 
-/** Dropdown de autocomplete para cidades do Brasil */
+/** Dropdown inline para cidades — sem estado interno, tudo no pai */
 function CidadeDropdown({
   value,
   onChange,
-  cidades,
+  sugestoes,
+  showSugestoes,
+  onSelect,
+  onBlur,
   loadingCidades,
 }: {
   value: string;
   onChange: (v: string) => void;
-  cidades: string[];
+  sugestoes: string[];
+  showSugestoes: boolean;
+  onSelect: (c: string) => void;
+  onBlur: () => void;
   loadingCidades: boolean;
 }) {
-  const [show, setShow] = useState(false);
-  const [filtradas, setFiltradas] = useState<string[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (value.trim().length < 2) { setFiltradas([]); setShow(false); return; }
-    const q = value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const f = cidades
-      .filter(c => c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
-      .slice(0, 10);
-    setFiltradas(f);
-    setShow(f.length > 0);
-  }, [value, cidades]);
-
   return (
     <div className="space-y-1.5 relative">
       <Label className="flex items-center gap-1.5">
@@ -119,21 +111,20 @@ function CidadeDropdown({
         {loadingCidades && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
       </Label>
       <Input
-        ref={inputRef}
         placeholder="Digite o nome da cidade..."
         value={value}
         onChange={e => onChange(e.target.value)}
-        onBlur={() => setTimeout(() => setShow(false), 150)}
+        onBlur={() => setTimeout(onBlur, 150)}
         autoComplete="off"
       />
-      {show && (
+      {showSugestoes && sugestoes.length > 0 && (
         <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg top-full mt-0.5 max-h-52 overflow-y-auto">
-          {filtradas.map(c => (
+          {sugestoes.map(c => (
             <button
               key={c}
               type="button"
               className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center gap-2"
-              onMouseDown={e => { e.preventDefault(); onChange(c); setShow(false); }}
+              onMouseDown={e => { e.preventDefault(); onSelect(c); }}
             >
               <MapPin className="w-3 h-3 text-muted-foreground flex-shrink-0" />
               {c}
@@ -146,7 +137,7 @@ function CidadeDropdown({
 }
 
 export default function SolicitacaoViagem() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { toast } = useToast();
 
   const [dialog, setDialog] = useState(false);
@@ -160,6 +151,8 @@ export default function SolicitacaoViagem() {
   // Cidades do Brasil (IBGE)
   const [cidades, setCidades] = useState<string[]>([]);
   const [loadingCidades, setLoadingCidades] = useState(false);
+  const [cidadesFiltradas, setCidadesFiltradas] = useState<string[]>([]);
+  const [showCidades, setShowCidades] = useState(false);
 
   // Paciente principal
   const [buscaPaciente, setBuscaPaciente] = useState('');
@@ -241,6 +234,18 @@ export default function SolicitacaoViagem() {
     setShowDropdownAcomp(f.length > 0);
   }, [buscaAcomp, pacientes]);
 
+  // Filtro cidades
+  useEffect(() => {
+    const v = form.cidade_destino;
+    if (v.trim().length < 2) { setCidadesFiltradas([]); setShowCidades(false); return; }
+    const q = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const f = cidades
+      .filter(c => c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
+      .slice(0, 10);
+    setCidadesFiltradas(f);
+    setShowCidades(f.length > 0);
+  }, [form.cidade_destino, cidades]);
+
   const selecionarPaciente = (p: Paciente) => {
     setBuscaPaciente(p.nome);
     setForm(f => ({ ...f, nome_paciente: p.nome }));
@@ -270,16 +275,26 @@ export default function SolicitacaoViagem() {
 
     setSaving(true);
 
-    // Busca municipio_id diretamente de user_roles (fonte da verdade para RLS)
-    const { data: roleRow } = await supabase
-      .from('user_roles')
-      .select('municipio_id')
-      .eq('user_id', user!.id)
-      .single();
-
-    const municipio_id = roleRow?.municipio_id;
+    // municipio_id vem do profile (já carregado no contexto de auth)
+    // Para master_saas sem município, usamos a RPC como fallback
+    let municipio_id = profile?.municipio_id ?? null;
     if (!municipio_id) {
-      toast({ title: 'Erro de permissão', description: 'Município não encontrado. Contate o administrador.', variant: 'destructive' });
+      const { data: munRpc } = await supabase.rpc('get_user_municipio_id');
+      municipio_id = munRpc ?? null;
+    }
+    if (!municipio_id) {
+      // Último recurso: buscar direto em user_roles
+      const { data: roleRow } = await supabase
+        .from('user_roles')
+        .select('municipio_id')
+        .eq('user_id', user!.id)
+        .not('municipio_id', 'is', null)
+        .limit(1)
+        .single();
+      municipio_id = roleRow?.municipio_id ?? null;
+    }
+    if (!municipio_id) {
+      toast({ title: 'Erro de permissão', description: 'Usuário sem município vinculado. Contate o administrador.', variant: 'destructive' });
       setSaving(false);
       return;
     }
@@ -473,7 +488,10 @@ export default function SolicitacaoViagem() {
               <CidadeDropdown
                 value={form.cidade_destino}
                 onChange={v => setForm(f => ({ ...f, cidade_destino: v }))}
-                cidades={cidades}
+                sugestoes={cidadesFiltradas}
+                showSugestoes={showCidades}
+                onSelect={c => { setForm(f => ({ ...f, cidade_destino: c })); setShowCidades(false); }}
+                onBlur={() => setShowCidades(false)}
                 loadingCidades={loadingCidades}
               />
             </div>
