@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { MapPin, Plus, RefreshCw, Calendar, Car, CheckCircle2, XCircle, Play } from 'lucide-react';
+import { MapPin, Plus, RefreshCw, Calendar, CheckCircle2, XCircle, Play } from 'lucide-react';
+import { ProtocoloImpressao } from '@/components/ProtocoloImpressao';
 
 interface Viagem {
   id: string; destino: string; data_saida: string | null; data_retorno: string | null;
@@ -90,12 +91,12 @@ export default function Viagens() {
 
       <Card className="shadow-card border-border">
         <CardHeader className="pb-2 flex flex-row items-center justify-between">
-          <span className="font-semibold flex items-center gap-2 text-sm"><Calendar className="w-4 h-4 text-primary" />Viagens Cadastradas</span>
+          <span className="font-semibold flex items-center gap-2 text-sm"><Calendar className="w-4 h-4 text-primary" />Viagens Cadastradas ({items.length})</span>
           <Button variant="outline" size="sm" onClick={fetchAll} className="gap-1.5"><RefreshCw className="w-3.5 h-3.5" />Atualizar</Button>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
-            <TableHeader><TableRow className="bg-muted/40"><TableHead>Destino</TableHead><TableHead>Veículo</TableHead><TableHead>Motorista</TableHead><TableHead>Saída</TableHead><TableHead>Retorno</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow className="bg-muted/40"><TableHead>Destino</TableHead><TableHead>Veículo</TableHead><TableHead>Motorista</TableHead><TableHead>Saída</TableHead><TableHead>Retorno</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Ação</TableHead></TableRow></TableHeader>
             <TableBody>
               {loading ? <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">Carregando...</TableCell></TableRow>
                 : items.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">Nenhuma viagem programada.</TableCell></TableRow>
@@ -108,11 +109,24 @@ export default function Viagens() {
                       <TableCell className="text-sm text-muted-foreground">{item.motorista_nome ?? '—'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{item.data_saida ? new Date(item.data_saida).toLocaleDateString('pt-BR') : '—'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{item.data_retorno ? new Date(item.data_retorno).toLocaleDateString('pt-BR') : '—'}</TableCell>
-                      <TableCell>
+                       <TableCell>
                         <Select value={item.status ?? 'programada'} onValueChange={v => updateStatus(item.id, v)}>
                           <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>
                           <SelectContent>{Object.entries(STATUS_CFG).map(([k, c]) => <SelectItem key={k} value={k}>{c.label}</SelectItem>)}</SelectContent>
                         </Select>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <ProtocoloImpressao
+                          protocolo={`VIAG-${item.id.slice(0,8).toUpperCase()}`}
+                          pacienteNome="Passageiros confirmados"
+                          prioridade="eletivo"
+                          dataSolicitacao={item.data_saida ?? new Date().toISOString()}
+                          tipo="passagem"
+                          destino={item.destino}
+                          dataSaida={item.data_saida ?? undefined}
+                          motorista={item.motorista_nome ?? undefined}
+                          veiculo={item.veiculo ? `${item.veiculo.placa}${item.veiculo.modelo ? ` — ${item.veiculo.modelo}` : ''}` : undefined}
+                        />
                       </TableCell>
                     </TableRow>
                   );

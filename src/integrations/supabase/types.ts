@@ -615,6 +615,57 @@ export type Database = {
           },
         ]
       }
+      permissoes_usuario: {
+        Row: {
+          created_at: string | null
+          id: string
+          modulos: string[]
+          municipio_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          modulos?: string[]
+          municipio_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          modulos?: string[]
+          municipio_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      portal_consultas_log: {
+        Row: {
+          cpf_hash: string
+          created_at: string | null
+          id: string
+          ip_address: string | null
+          municipio_id: string | null
+        }
+        Insert: {
+          cpf_hash: string
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          municipio_id?: string | null
+        }
+        Update: {
+          cpf_hash?: string
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          municipio_id?: string | null
+        }
+        Relationships: []
+      }
       postos_saude: {
         Row: {
           ativo: boolean | null
