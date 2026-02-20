@@ -108,33 +108,40 @@ export default function ProgramacaoViagem() {
   const TabelaViagens = ({ items, empty }: { items: SolicitacaoViagem[]; empty: string }) => (
     <Table>
       <TableHeader>
-        <TableRow className="bg-muted/40 print:bg-gray-100">
-          <TableHead className="print:text-black">Paciente</TableHead>
-          <TableHead className="print:text-black">Acompanhante</TableHead>
-          <TableHead className="print:text-black">Local de Embarque</TableHead>
-          <TableHead className="print:text-black">Destino / Hospital</TableHead>
-          <TableHead className="print:text-black">Cidade</TableHead>
-          <TableHead className="text-center print:text-black">Horário</TableHead>
+        <TableRow style={{ backgroundColor: '#f3f4f6' }}>
+          <TableHead style={{ color: '#111' }}>Paciente</TableHead>
+          <TableHead style={{ color: '#111' }}>Acompanhante</TableHead>
+          <TableHead style={{ color: '#111' }}>Local de Embarque</TableHead>
+          <TableHead style={{ color: '#111' }}>Destino / Hospital</TableHead>
+          <TableHead className="text-center" style={{ color: '#111' }}>Horário</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {items.length === 0 ? (
-          <TableRow><TableCell colSpan={6} className="text-center py-6 text-muted-foreground text-sm print:text-black">
+          <TableRow><TableCell colSpan={5} className="text-center py-6 text-sm" style={{ color: '#555' }}>
             {empty}
           </TableCell></TableRow>
         ) : items.map(s => (
-          <TableRow key={s.id} className="hover:bg-muted/30 print:hover:bg-transparent">
-            <TableCell className="font-medium print:text-black">{s.nome_paciente ?? '—'}</TableCell>
-            <TableCell className="text-sm text-muted-foreground print:text-black">{s.acompanhante ?? '—'}</TableCell>
-            <TableCell className="text-sm print:text-black">{s.local_embarque ?? '—'}</TableCell>
-            <TableCell className="text-sm print:text-black">{s.destino}</TableCell>
-            <TableCell className="text-sm print:text-black">{s.cidade_destino ?? '—'}</TableCell>
-            <TableCell className="text-center font-bold print:text-black">{s.horario_consulta ?? '—'}</TableCell>
+          <TableRow key={s.id}>
+            <TableCell className="font-medium" style={{ color: '#111' }}>{s.nome_paciente ?? '—'}</TableCell>
+            <TableCell className="text-sm" style={{ color: '#444' }}>{s.acompanhante ?? '—'}</TableCell>
+            <TableCell className="text-sm" style={{ color: '#111' }}>{s.local_embarque ?? '—'}</TableCell>
+            <TableCell className="text-sm" style={{ color: '#111' }}>{s.destino}</TableCell>
+            <TableCell className="text-center font-bold" style={{ color: '#111' }}>{s.horario_consulta ?? '—'}</TableCell>
           </TableRow>
         ))}
       </TableBody>
     </Table>
   );
+
+  // Agrupa solicitações por cidade destino
+  const cidadesUnicas = Array.from(new Set(solicitacoes.map(s => s.cidade_destino ?? 'Sem cidade')));
+  const porCidade = cidadesUnicas.map(cidade => ({
+    cidade,
+    items: solicitacoes.filter(s => (s.cidade_destino ?? 'Sem cidade') === cidade).sort((a, b) =>
+      (a.horario_consulta ?? '').localeCompare(b.horario_consulta ?? '')
+    ),
+  }));
 
   return (
     <div className="p-6 space-y-6">
@@ -189,49 +196,103 @@ export default function ProgramacaoViagem() {
               <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <div id="area-impressao" className="space-y-6">
-              {/* Cabeçalho de impressão */}
-              <div className="hidden print:block text-center border-b pb-3 mb-4">
-                <h1 className="text-xl font-bold uppercase">Programação de Viagens</h1>
-                {municipioNome && <p className="text-sm font-semibold">{municipioNome}</p>}
-                <p className="text-sm">Data: {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}</p>
+            <>
+              {/* Prévia na tela — tabela normal */}
+              <div className="print:hidden space-y-6">
+                {solicitacoes.length === 0 ? (
+                  <Card className="shadow-card border-border">
+                    <CardContent className="py-16 text-center text-muted-foreground">Nenhuma viagem para esta data.</CardContent>
+                  </Card>
+                ) : (
+                  <>
+                    <Card className="shadow-card border-border">
+                      <CardHeader className="pb-2 bg-blue-50">
+                        <CardTitle className="text-sm flex items-center gap-2 text-blue-700">
+                          <Sun className="w-4 h-4" />PERÍODO DA MANHÃ — até 11:59
+                          <span className="ml-auto text-xs font-normal text-muted-foreground">{manha.length} paciente(s)</span>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        <TabelaViagens items={manha} empty="Nenhuma viagem no período da manhã." />
+                      </CardContent>
+                    </Card>
+                    <Card className="shadow-card border-border">
+                      <CardHeader className="pb-2 bg-orange-50">
+                        <CardTitle className="text-sm flex items-center gap-2 text-orange-700">
+                          <Moon className="w-4 h-4" />PERÍODO DA TARDE — a partir de 12:00
+                          <span className="ml-auto text-xs font-normal text-muted-foreground">{tarde.length} paciente(s)</span>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        <TabelaViagens items={tarde} empty="Nenhuma viagem no período da tarde." />
+                      </CardContent>
+                    </Card>
+                  </>
+                )}
               </div>
 
-              {/* MANHÃ */}
-              <Card className="shadow-card border-border print:shadow-none print:border print:border-gray-300">
-                <CardHeader className="pb-2 bg-blue-50 print:bg-transparent">
-                  <CardTitle className="text-sm flex items-center gap-2 text-blue-700 print:text-black">
-                    <Sun className="w-4 h-4" />PERÍODO DA MANHÃ — até 11:59
-                    <span className="ml-auto text-xs font-normal text-muted-foreground print:text-black">
-                      {manha.length} paciente(s)
-                    </span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <TabelaViagens items={manha} empty="Nenhuma viagem no período da manhã." />
-                </CardContent>
-              </Card>
+              {/* Área exclusiva de impressão — uma cidade por folha */}
+              <div id="area-impressao" className="hidden print:block">
+                {porCidade.length === 0 ? (
+                  <p style={{ textAlign: 'center', color: '#555', marginTop: '40px' }}>Nenhuma viagem para esta data.</p>
+                ) : porCidade.map((grupo, idx) => (
+                  <div
+                    key={grupo.cidade}
+                    style={{
+                      pageBreakBefore: idx === 0 ? 'auto' : 'always',
+                      breakBefore: idx === 0 ? 'auto' : 'page',
+                      paddingTop: idx === 0 ? 0 : '8mm',
+                    }}
+                  >
+                    {/* Cabeçalho de cada folha */}
+                    <div style={{ textAlign: 'center', borderBottom: '2px solid #333', paddingBottom: '8px', marginBottom: '12px' }}>
+                      <h1 style={{ fontSize: '18px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
+                        Programação de Viagens
+                      </h1>
+                      {municipioNome && (
+                        <p style={{ fontSize: '13px', fontWeight: '600', margin: '2px 0' }}>{municipioNome}</p>
+                      )}
+                      <p style={{ fontSize: '13px', margin: '2px 0' }}>
+                        Data: {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
+                      </p>
+                      <p style={{ fontSize: '15px', fontWeight: 'bold', margin: '6px 0 0', color: '#1a56a0' }}>
+                        Destino: {grupo.cidade}
+                      </p>
+                      <p style={{ fontSize: '11px', color: '#555', margin: '2px 0' }}>
+                        {grupo.items.length} passageiro(s)
+                      </p>
+                    </div>
 
-              {/* TARDE */}
-              <Card className="shadow-card border-border print:shadow-none print:border print:border-gray-300">
-                <CardHeader className="pb-2 bg-orange-50 print:bg-transparent">
-                  <CardTitle className="text-sm flex items-center gap-2 text-orange-700 print:text-black">
-                    <Moon className="w-4 h-4" />PERÍODO DA TARDE — a partir de 12:00
-                    <span className="ml-auto text-xs font-normal text-muted-foreground print:text-black">
-                      {tarde.length} paciente(s)
-                    </span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <TabelaViagens items={tarde} empty="Nenhuma viagem no período da tarde." />
-                </CardContent>
-              </Card>
+                    {/* Tabela */}
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: '#e8eef6' }}>
+                          {['Paciente', 'Acompanhante', 'Local de Embarque', 'Destino / Hospital', 'Horário'].map(h => (
+                            <th key={h} style={{ border: '1px solid #bbb', padding: '6px 8px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {grupo.items.map((s, i) => (
+                          <tr key={s.id} style={{ backgroundColor: i % 2 === 0 ? '#fff' : '#f9fafb' }}>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', fontWeight: '600', color: '#111' }}>{s.nome_paciente ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', color: '#444' }}>{s.acompanhante ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', color: '#111' }}>{s.local_embarque ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', color: '#111' }}>{s.destino}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 8px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
 
-              {/* Rodapé de impressão */}
-              <div className="hidden print:block text-center text-xs text-gray-500 border-t pt-2 mt-4">
-                <p>Impresso em {format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })} — RegulaSaúde</p>
+                    {/* Rodapé da folha */}
+                    <div style={{ marginTop: '16px', borderTop: '1px solid #ccc', paddingTop: '6px', fontSize: '10px', color: '#777', textAlign: 'center' }}>
+                      Impresso em {format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })} — RegulaSaúde
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
+            </>
           )}
         </>
       )}

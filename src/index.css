@@ -88,24 +88,21 @@
     margin: 15mm 12mm;
   }
 
-  /* Ocultar tudo exceto a área de impressão */
+  /* Ocultar toda a interface */
   body > * { display: none !important; }
   #root > * { display: none !important; }
 
-  /* Mostrar apenas o conteúdo da área de impressão */
+  /* Mostrar apenas a área de impressão — SEM position fixed para permitir paginação */
   #area-impressao {
     display: block !important;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
+    position: static !important;
+    width: 100% !important;
   }
 
-  /* Garantir que não há page-break indesejado */
+  /* Evitar quebra no meio da tabela */
   table { page-break-inside: auto; }
-  tr { page-break-inside: avoid; }
+  tr { page-break-inside: avoid; page-break-after: auto; }
 
-  /* Remover sombras e backgrounds coloridos */
   * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
