@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -15,21 +14,12 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
-import { ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays } from 'lucide-react';
+import {
+  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash
+} from 'lucide-react';
 
 type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
 type StatusSol = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
-
-interface FilaItem {
-  id: string;
-  posicao: number | null;
-  prioridade: Prioridade;
-  entrada_fila: string | null;
-  saida_fila: string | null;
-  observacoes: string | null;
-  solicitacao_id: string;
-  municipio_id: string;
-}
 
 interface Solicitacao {
   id: string;
@@ -37,6 +27,7 @@ interface Solicitacao {
   prioridade: Prioridade;
   status: StatusSol;
   data_agendamento: string | null;
+  data_solicitacao: string | null;
   paciente_id: string;
   procedimento_id: string | null;
   observacoes: string | null;
@@ -47,45 +38,41 @@ interface Paciente { id: string; nome: string; }
 interface Procedimento { id: string; codigo: string; descricao: string; }
 
 const prioridadeConfig = {
-  urgente:     { label: 'Urgente',     className: 'bg-destructive/10 text-destructive border border-destructive/20', order: 1 },
-  prioritario: { label: 'Prioritário', className: 'bg-accent text-accent-foreground border border-border', order: 2 },
-  eletivo:     { label: 'Eletivo',     className: 'bg-primary/10 text-primary border border-primary/20', order: 3 },
+  urgente:     { label: 'Urgente',     className: 'bg-destructive/10 text-destructive border border-destructive/20', emoji: '🔴', order: 1 },
+  prioritario: { label: 'Prioritário', className: 'bg-accent text-accent-foreground border border-border', emoji: '🟡', order: 2 },
+  eletivo:     { label: 'Eletivo',     className: 'bg-primary/10 text-primary border border-primary/20', emoji: '🔵', order: 3 },
 };
 
-// Data de hoje em Brasília como string YYYY-MM-DD
 function todayBrasilia(): string {
   return new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
     .split('/').reverse().join('-');
 }
 
 export default function FilaRegulacao() {
-  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
   const [filterView, setFilterView] = useState<'fila' | 'agendadas'>('fila');
-
-  // Confirmar realizada
   const [confirmRealizadaId, setConfirmRealizadaId] = useState<string | null>(null);
 
-  // ── Queries ──
-  const { data: fila, isLoading: loadingFila } = useQuery({
-    queryKey: ['fila-regulacao', filterPrioridade],
+  // ── Solicitações pendentes (Fila) ──
+  const { data: solsPendentes, isLoading: loadingPendentes } = useQuery({
+    queryKey: ['fila-pendentes', filterPrioridade],
     queryFn: async () => {
       let q = supabase
-        .from('fila_regulacao')
+        .from('solicitacoes')
         .select('*')
-        .is('saida_fila', null);
+        .eq('status', 'pendente');
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
-      q = q.order('entrada_fila', { ascending: true });
+      q = q.order('data_solicitacao', { ascending: true });
       const { data, error } = await q;
       if (error) throw error;
-      return data as FilaItem[];
+      return data as Solicitacao[];
     },
   });
 
-  // Solicitações agendadas — exibidas na aba "Agendadas"
-  const { data: solsAgendadas, isLoading: loadingSols } = useQuery({
+  // ── Solicitações agendadas ──
+  const { data: solsAgendadas, isLoading: loadingAgendadas } = useQuery({
     queryKey: ['solicitacoes-agendadas'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -133,13 +120,13 @@ export default function FilaRegulacao() {
   });
 
   // ── Helpers ──
-  const urgentes = fila?.filter(f => f.prioridade === 'urgente').length ?? 0;
-  const prioritarios = fila?.filter(f => f.prioridade === 'prioritario').length ?? 0;
-  const eletivos = fila?.filter(f => f.prioridade === 'eletivo').length ?? 0;
+  const urgentes = solsPendentes?.filter(s => s.prioridade === 'urgente').length ?? 0;
+  const prioritarios = solsPendentes?.filter(s => s.prioridade === 'prioritario').length ?? 0;
+  const eletivos = solsPendentes?.filter(s => s.prioridade === 'eletivo').length ?? 0;
 
-  const tempoEspera = (entrada: string | null) => {
-    if (!entrada) return '—';
-    const diff = Date.now() - new Date(entrada).getTime();
+  const tempoEspera = (data: string | null) => {
+    if (!data) return '—';
+    const diff = Date.now() - new Date(data).getTime();
     const dias = Math.floor(diff / (1000 * 60 * 60 * 24));
     if (dias === 0) return 'Hoje';
     return `${dias} dia${dias > 1 ? 's' : ''}`;
@@ -152,14 +139,11 @@ export default function FilaRegulacao() {
     return p ? `${p.codigo} — ${p.descricao}` : '—';
   };
 
-  // Pode marcar realizada se data_agendamento <= hoje
   const podeRealizar = (sol: Solicitacao): boolean => {
     if (!sol.data_agendamento) return false;
     const agStr = sol.data_agendamento.split('T')[0];
     return todayBrasilia() >= agStr;
   };
-
-  const isLoading = loadingFila || loadingSols;
 
   return (
     <div className="p-6 space-y-5">
@@ -170,24 +154,28 @@ export default function FilaRegulacao() {
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             {filterView === 'fila'
-              ? `${fila?.length ?? 0} pacientes na fila`
+              ? `${solsPendentes?.length ?? 0} solicitações aguardando regulação`
               : `${solsAgendadas?.length ?? 0} solicitações agendadas`}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {/* Alternância de visão */}
           <div className="flex rounded-lg border border-border overflow-hidden text-sm">
             <button
               onClick={() => setFilterView('fila')}
-              className={`px-3 py-1.5 transition-colors ${filterView === 'fila' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
+              className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 ${filterView === 'fila' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
             >
-              <ListOrdered className="w-4 h-4 inline mr-1.5" />Fila
+              <ListOrdered className="w-4 h-4" /> Fila Pendente
             </button>
             <button
               onClick={() => setFilterView('agendadas')}
-              className={`px-3 py-1.5 transition-colors ${filterView === 'agendadas' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
+              className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 ${filterView === 'agendadas' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
             >
-              <CalendarDays className="w-4 h-4 inline mr-1.5" />Agendadas
+              <CalendarDays className="w-4 h-4" /> Agendadas
+              {(solsAgendadas?.length ?? 0) > 0 && (
+                <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${filterView === 'agendadas' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
+                  {solsAgendadas?.length}
+                </span>
+              )}
             </button>
           </div>
 
@@ -230,7 +218,7 @@ export default function FilaRegulacao() {
         <Card className="shadow-card border-primary/20" style={{ backgroundColor: 'hsl(var(--primary) / 0.05)' }}>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-primary">Agendadas (aguardando)</p>
+              <p className="text-sm font-medium text-primary">Agendadas</p>
               <p className="text-3xl font-bold text-primary">{solsAgendadas?.length ?? 0}</p>
             </div>
             <CalendarDays className="w-8 h-8 text-primary opacity-50" />
@@ -238,7 +226,7 @@ export default function FilaRegulacao() {
         </Card>
       </div>
 
-      {/* ── Fila View ── */}
+      {/* ── Fila Pendente View ── */}
       {filterView === 'fila' && (
         <Card className="shadow-card border-border">
           <CardContent className="p-0">
@@ -246,56 +234,62 @@ export default function FilaRegulacao() {
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead className="font-semibold w-16">Pos.</TableHead>
+                  <TableHead className="font-semibold">Protocolo</TableHead>
+                  <TableHead className="font-semibold">Paciente</TableHead>
+                  <TableHead className="font-semibold">Procedimento</TableHead>
                   <TableHead className="font-semibold">Prioridade</TableHead>
-                  <TableHead className="font-semibold">Solicitação</TableHead>
-                  <TableHead className="font-semibold">Entrada na Fila</TableHead>
+                  <TableHead className="font-semibold">Data Solicitação</TableHead>
                   <TableHead className="font-semibold">Tempo de Espera</TableHead>
-                  <TableHead className="font-semibold">Observações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isLoading ? (
+                {loadingPendentes ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      {Array.from({ length: 6 }).map((_, j) => (
+                      {Array.from({ length: 7 }).map((_, j) => (
                         <TableCell key={j}><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>
                       ))}
                     </TableRow>
                   ))
-                ) : fila?.length === 0 ? (
+                ) : solsPendentes?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-16 text-muted-foreground">
                       <ListOrdered className="w-12 h-12 mx-auto mb-3 opacity-25" />
                       <p className="font-medium">Fila vazia</p>
-                      <p className="text-sm">Nenhum paciente aguardando regulação.</p>
+                      <p className="text-sm">Nenhuma solicitação aguardando regulação.</p>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  fila?.map((item, idx) => {
-                    const pConf = prioridadeConfig[item.prioridade];
+                  solsPendentes?.map((sol, idx) => {
+                    const pConf = prioridadeConfig[sol.prioridade];
                     return (
                       <TableRow
-                        key={item.id}
-                        className={`hover:bg-muted/30 transition-colors ${item.prioridade === 'urgente' ? 'bg-destructive/5' : ''}`}
+                        key={sol.id}
+                        className={`hover:bg-muted/30 transition-colors ${sol.prioridade === 'urgente' ? 'bg-destructive/5' : ''}`}
                       >
                         <TableCell>
                           <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
                         </TableCell>
                         <TableCell>
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${pConf.className}`}>
-                            {pConf.label}
-                          </span>
+                          <div className="flex items-center gap-1 font-mono text-xs font-semibold text-primary">
+                            <Hash className="w-3 h-3" />{sol.protocolo ?? '—'}
+                          </div>
                         </TableCell>
-                        <TableCell className="font-mono text-xs text-primary">{item.solicitacao_id.slice(0, 8).toUpperCase()}</TableCell>
-                        <TableCell className="text-sm">
-                          {fmtDate(item.entrada_fila)}
+                        <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                        <TableCell className="text-xs max-w-[180px]">
+                          <span className="truncate block">{getProcLabel(sol.procedimento_id)}</span>
                         </TableCell>
                         <TableCell>
-                          <span className={`text-sm font-medium ${item.prioridade === 'urgente' ? 'text-destructive' : 'text-muted-foreground'}`}>
-                            {tempoEspera(item.entrada_fila)}
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${pConf.className}`}>
+                            {pConf.emoji} {pConf.label}
                           </span>
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{item.observacoes ?? '-'}</TableCell>
+                        <TableCell className="text-sm">{fmtDate(sol.data_solicitacao)}</TableCell>
+                        <TableCell>
+                          <span className={`text-sm font-medium ${sol.prioridade === 'urgente' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                            {tempoEspera(sol.data_solicitacao)}
+                          </span>
+                        </TableCell>
                       </TableRow>
                     );
                   })
@@ -322,7 +316,7 @@ export default function FilaRegulacao() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loadingSols ? (
+                {loadingAgendadas ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
                       {Array.from({ length: 6 }).map((_, j) => (
@@ -335,7 +329,7 @@ export default function FilaRegulacao() {
                     <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
                       <CalendarDays className="w-12 h-12 mx-auto mb-3 opacity-25" />
                       <p className="font-medium">Nenhuma solicitação agendada</p>
-                      <p className="text-sm">Agende solicitações na tela de Solicitações.</p>
+                      <p className="text-sm">Agende solicitações usando o seletor de status na tela de Solicitações.</p>
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -356,13 +350,11 @@ export default function FilaRegulacao() {
                         </TableCell>
                         <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
                         <TableCell className="text-xs max-w-[200px]">
-                          <span className="truncate block" title={getProcLabel(sol.procedimento_id)}>
-                            {getProcLabel(sol.procedimento_id)}
-                          </span>
+                          <span className="truncate block">{getProcLabel(sol.procedimento_id)}</span>
                         </TableCell>
                         <TableCell>
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${pConf.className}`}>
-                            {pConf.label}
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${pConf.className}`}>
+                            {pConf.emoji} {pConf.label}
                           </span>
                         </TableCell>
                         <TableCell>
