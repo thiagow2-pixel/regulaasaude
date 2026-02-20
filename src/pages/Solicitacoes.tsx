@@ -474,27 +474,7 @@ export default function Solicitacoes() {
                 </Label>
               </div>
 
-              {/* Lista dos procedimentos já adicionados (modo criação) */}
-              {!editing && procedimentosSelecionados.length > 0 && (
-                <div className="space-y-2 mb-2">
-                  {procedimentosSelecionados.map((proc, idx) => (
-                    <div key={proc.id} className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/30">
-                      <span className="text-xs text-muted-foreground w-5 text-center font-semibold">{idx + 1}</span>
-                      <Stethoscope className="w-4 h-4 text-primary flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-mono font-semibold text-primary">{proc.codigo}</p>
-                        <p className="text-sm truncate">{proc.descricao}</p>
-                        {proc.complexidade && <p className="text-xs text-muted-foreground">{proc.complexidade}</p>}
-                      </div>
-                      <Button type="button" size="sm" variant="ghost" onClick={() => removerProcedimento(proc.id)} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Procedimento selecionado (modo edição) */}
+              {/* Procedimento selecionado (modo edição) — acima da busca */}
               {editing && editingProcedimento && (
                 <div className="flex items-center gap-2 mb-2 p-2.5 rounded-lg border border-border bg-muted/30">
                   <Stethoscope className="w-4 h-4 text-primary flex-shrink-0" />
@@ -550,6 +530,27 @@ export default function Solicitacoes() {
                   </div>
                 )}
               </div>
+
+              {/* Lista dos procedimentos adicionados (modo criação) — abaixo da busca */}
+              {!editing && procedimentosSelecionados.length > 0 && (
+                <div className="space-y-2 mt-2">
+                  {procedimentosSelecionados.map((proc, idx) => (
+                    <div key={proc.id} className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/30">
+                      <span className="text-xs text-muted-foreground w-5 text-center font-semibold">{idx + 1}</span>
+                      <Stethoscope className="w-4 h-4 text-primary flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-mono font-semibold text-primary">{proc.codigo}</p>
+                        <p className="text-sm truncate">{proc.descricao}</p>
+                        {proc.complexidade && <p className="text-xs text-muted-foreground">{proc.complexidade}</p>}
+                      </div>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => removerProcedimento(proc.id)} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <p className="text-xs text-muted-foreground mt-1">
                 {editing
                   ? 'Busque e selecione o procedimento SIGTAP.'
