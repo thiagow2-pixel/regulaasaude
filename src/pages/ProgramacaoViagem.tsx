@@ -315,7 +315,7 @@ export default function ProgramacaoViagem() {
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
                       <thead>
                         <tr style={{ backgroundColor: '#e8eef6' }}>
-                          {['Paciente', 'Telefone', 'Acompanhante / CPF', 'Local de Embarque', 'Destino / Hospital', 'Horário'].map(h => (
+                          {['Paciente', 'Telefone', 'Acompanhante / CPF', 'Horário', 'Destino / Hospital', 'Local de Embarque'].map(h => (
                             <th key={h} style={{ border: '1px solid #bbb', padding: '5px 7px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
                           ))}
                         </tr>
@@ -323,17 +323,17 @@ export default function ProgramacaoViagem() {
                       <tbody>
                         {grupo.items.map((s, i) => (
                           <tr key={s.id} style={{ backgroundColor: i % 2 === 0 ? '#fff' : '#f9fafb' }}>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', fontWeight: '600', color: '#111' }}>{s.nome_paciente ?? '—'}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>{s.telefone_paciente ?? '—'}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>
-                              {s.acompanhante ?? '—'}
-                              {s.cpf_acompanhante && (
-                                <span style={{ display: 'block', fontSize: '10px', color: '#666' }}>CPF: {s.cpf_acompanhante}</span>
-                              )}
-                            </td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.local_embarque ?? '—'}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.destino}</td>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 7px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
+                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', fontWeight: '600', color: '#111' }}>{s.nome_paciente ?? '—'}</td>
+                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>{s.telefone_paciente ?? '—'}</td>
+                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>
+                               {s.acompanhante ?? '—'}
+                               {s.cpf_acompanhante && (
+                                 <span style={{ display: 'block', fontSize: '10px', color: '#666' }}>CPF: {s.cpf_acompanhante}</span>
+                               )}
+                             </td>
+                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
+                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.destino}</td>
+                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.local_embarque ?? '—'}</td>
                           </tr>
                         ))}
                       </tbody>
