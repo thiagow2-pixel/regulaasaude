@@ -14,16 +14,1295 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      aplicacoes_vacinacao: {
+        Row: {
+          aplicador_id: string | null
+          campanha_id: string | null
+          created_at: string | null
+          data_aplicacao: string | null
+          dose: string | null
+          id: string
+          municipio_id: string
+          observacoes: string | null
+          paciente_id: string
+          posto_id: string | null
+          vacina_id: string
+        }
+        Insert: {
+          aplicador_id?: string | null
+          campanha_id?: string | null
+          created_at?: string | null
+          data_aplicacao?: string | null
+          dose?: string | null
+          id?: string
+          municipio_id: string
+          observacoes?: string | null
+          paciente_id: string
+          posto_id?: string | null
+          vacina_id: string
+        }
+        Update: {
+          aplicador_id?: string | null
+          campanha_id?: string | null
+          created_at?: string | null
+          data_aplicacao?: string | null
+          dose?: string | null
+          id?: string
+          municipio_id?: string
+          observacoes?: string | null
+          paciente_id?: string
+          posto_id?: string | null
+          vacina_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aplicacoes_vacinacao_aplicador_id_fkey"
+            columns: ["aplicador_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aplicacoes_vacinacao_campanha_id_fkey"
+            columns: ["campanha_id"]
+            isOneToOne: false
+            referencedRelation: "campanhas_vacinacao"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aplicacoes_vacinacao_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aplicacoes_vacinacao_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aplicacoes_vacinacao_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aplicacoes_vacinacao_vacina_id_fkey"
+            columns: ["vacina_id"]
+            isOneToOne: false
+            referencedRelation: "vacinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_logs: {
+        Row: {
+          acao: string
+          created_at: string | null
+          dados_anteriores: Json | null
+          dados_novos: Json | null
+          id: string
+          ip_address: string | null
+          municipio_id: string | null
+          registro_id: string | null
+          tabela: string | null
+          usuario_id: string | null
+        }
+        Insert: {
+          acao: string
+          created_at?: string | null
+          dados_anteriores?: Json | null
+          dados_novos?: Json | null
+          id?: string
+          ip_address?: string | null
+          municipio_id?: string | null
+          registro_id?: string | null
+          tabela?: string | null
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          created_at?: string | null
+          dados_anteriores?: Json | null
+          dados_novos?: Json | null
+          id?: string
+          ip_address?: string | null
+          municipio_id?: string | null
+          registro_id?: string | null
+          tabela?: string | null
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_logs_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campanhas_vacinacao: {
+        Row: {
+          ativo: boolean | null
+          created_at: string | null
+          data_fim: string | null
+          data_inicio: string | null
+          descricao: string | null
+          id: string
+          municipio_id: string
+          nome: string
+        }
+        Insert: {
+          ativo?: boolean | null
+          created_at?: string | null
+          data_fim?: string | null
+          data_inicio?: string | null
+          descricao?: string | null
+          id?: string
+          municipio_id: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean | null
+          created_at?: string | null
+          data_fim?: string | null
+          data_inicio?: string | null
+          descricao?: string | null
+          id?: string
+          municipio_id?: string
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campanhas_vacinacao_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispensacoes: {
+        Row: {
+          created_at: string | null
+          data_dispensacao: string | null
+          dispensado_por: string | null
+          id: string
+          medicamento_id: string
+          municipio_id: string
+          observacoes: string | null
+          paciente_id: string
+          posto_id: string | null
+          quantidade: number
+        }
+        Insert: {
+          created_at?: string | null
+          data_dispensacao?: string | null
+          dispensado_por?: string | null
+          id?: string
+          medicamento_id: string
+          municipio_id: string
+          observacoes?: string | null
+          paciente_id: string
+          posto_id?: string | null
+          quantidade: number
+        }
+        Update: {
+          created_at?: string | null
+          data_dispensacao?: string | null
+          dispensado_por?: string | null
+          id?: string
+          medicamento_id?: string
+          municipio_id?: string
+          observacoes?: string | null
+          paciente_id?: string
+          posto_id?: string | null
+          quantidade?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispensacoes_dispensado_por_fkey"
+            columns: ["dispensado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispensacoes_medicamento_id_fkey"
+            columns: ["medicamento_id"]
+            isOneToOne: false
+            referencedRelation: "medicamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispensacoes_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispensacoes_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispensacoes_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fila_regulacao: {
+        Row: {
+          created_at: string | null
+          entrada_fila: string | null
+          id: string
+          municipio_id: string
+          observacoes: string | null
+          posicao: number | null
+          prioridade: Database["public"]["Enums"]["prioridade_tipo"]
+          saida_fila: string | null
+          solicitacao_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          entrada_fila?: string | null
+          id?: string
+          municipio_id: string
+          observacoes?: string | null
+          posicao?: number | null
+          prioridade?: Database["public"]["Enums"]["prioridade_tipo"]
+          saida_fila?: string | null
+          solicitacao_id: string
+        }
+        Update: {
+          created_at?: string | null
+          entrada_fila?: string | null
+          id?: string
+          municipio_id?: string
+          observacoes?: string | null
+          posicao?: number | null
+          prioridade?: Database["public"]["Enums"]["prioridade_tipo"]
+          saida_fila?: string | null
+          solicitacao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fila_regulacao_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fila_regulacao_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "solicitacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      medicamentos: {
+        Row: {
+          apresentacao: string | null
+          codigo_ggrem: string | null
+          created_at: string | null
+          estoque: number | null
+          estoque_minimo: number | null
+          id: string
+          municipio_id: string
+          nome: string
+          principio_ativo: string | null
+          unidade: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          apresentacao?: string | null
+          codigo_ggrem?: string | null
+          created_at?: string | null
+          estoque?: number | null
+          estoque_minimo?: number | null
+          id?: string
+          municipio_id: string
+          nome: string
+          principio_ativo?: string | null
+          unidade?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          apresentacao?: string | null
+          codigo_ggrem?: string | null
+          created_at?: string | null
+          estoque?: number | null
+          estoque_minimo?: number | null
+          id?: string
+          municipio_id?: string
+          nome?: string
+          principio_ativo?: string | null
+          unidade?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medicamentos_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      movimentacoes_almoxarifado: {
+        Row: {
+          created_at: string | null
+          data_movimentacao: string | null
+          fornecedor: string | null
+          id: string
+          municipio_id: string
+          nota_fiscal: string | null
+          observacoes: string | null
+          produto_id: string
+          quantidade: number
+          responsavel_id: string | null
+          tipo: Database["public"]["Enums"]["tipo_movimento"]
+        }
+        Insert: {
+          created_at?: string | null
+          data_movimentacao?: string | null
+          fornecedor?: string | null
+          id?: string
+          municipio_id: string
+          nota_fiscal?: string | null
+          observacoes?: string | null
+          produto_id: string
+          quantidade: number
+          responsavel_id?: string | null
+          tipo: Database["public"]["Enums"]["tipo_movimento"]
+        }
+        Update: {
+          created_at?: string | null
+          data_movimentacao?: string | null
+          fornecedor?: string | null
+          id?: string
+          municipio_id?: string
+          nota_fiscal?: string | null
+          observacoes?: string | null
+          produto_id?: string
+          quantidade?: number
+          responsavel_id?: string | null
+          tipo?: Database["public"]["Enums"]["tipo_movimento"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movimentacoes_almoxarifado_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimentacoes_almoxarifado_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos_almoxarifado"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimentacoes_almoxarifado_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      municipios: {
+        Row: {
+          ativo: boolean | null
+          codigo_ibge: string
+          created_at: string | null
+          estado: string
+          id: string
+          nome: string
+          plano: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          codigo_ibge: string
+          created_at?: string | null
+          estado: string
+          id?: string
+          nome: string
+          plano?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          codigo_ibge?: string
+          created_at?: string | null
+          estado?: string
+          id?: string
+          nome?: string
+          plano?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      notificacoes_epidemiologicas: {
+        Row: {
+          cid10: string | null
+          created_at: string | null
+          data_notificacao: string | null
+          data_sintomas: string | null
+          doenca: string
+          id: string
+          municipio_id: string
+          notificador_id: string | null
+          observacoes: string | null
+          paciente_id: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          cid10?: string | null
+          created_at?: string | null
+          data_notificacao?: string | null
+          data_sintomas?: string | null
+          doenca: string
+          id?: string
+          municipio_id: string
+          notificador_id?: string | null
+          observacoes?: string | null
+          paciente_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          cid10?: string | null
+          created_at?: string | null
+          data_notificacao?: string | null
+          data_sintomas?: string | null
+          doenca?: string
+          id?: string
+          municipio_id?: string
+          notificador_id?: string | null
+          observacoes?: string | null
+          paciente_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificacoes_epidemiologicas_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notificacoes_epidemiologicas_notificador_id_fkey"
+            columns: ["notificador_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notificacoes_epidemiologicas_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pacientes: {
+        Row: {
+          ativo: boolean | null
+          bairro: string | null
+          cep: string | null
+          cidade: string | null
+          cns: string | null
+          cpf: string | null
+          created_at: string | null
+          data_nascimento: string | null
+          email: string | null
+          endereco: string | null
+          estado: string | null
+          id: string
+          municipio_id: string
+          nome: string
+          nome_mae: string | null
+          posto_id: string | null
+          sexo: Database["public"]["Enums"]["sexo_tipo"] | null
+          telefone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          bairro?: string | null
+          cep?: string | null
+          cidade?: string | null
+          cns?: string | null
+          cpf?: string | null
+          created_at?: string | null
+          data_nascimento?: string | null
+          email?: string | null
+          endereco?: string | null
+          estado?: string | null
+          id?: string
+          municipio_id: string
+          nome: string
+          nome_mae?: string | null
+          posto_id?: string | null
+          sexo?: Database["public"]["Enums"]["sexo_tipo"] | null
+          telefone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          bairro?: string | null
+          cep?: string | null
+          cidade?: string | null
+          cns?: string | null
+          cpf?: string | null
+          created_at?: string | null
+          data_nascimento?: string | null
+          email?: string | null
+          endereco?: string | null
+          estado?: string | null
+          id?: string
+          municipio_id?: string
+          nome?: string
+          nome_mae?: string | null
+          posto_id?: string | null
+          sexo?: Database["public"]["Enums"]["sexo_tipo"] | null
+          telefone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pacientes_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pacientes_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      postos_saude: {
+        Row: {
+          ativo: boolean | null
+          cnes: string | null
+          created_at: string | null
+          email: string | null
+          endereco: string | null
+          id: string
+          municipio_id: string
+          nome: string
+          responsavel: string | null
+          telefone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          cnes?: string | null
+          created_at?: string | null
+          email?: string | null
+          endereco?: string | null
+          id?: string
+          municipio_id: string
+          nome: string
+          responsavel?: string | null
+          telefone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          cnes?: string | null
+          created_at?: string | null
+          email?: string | null
+          endereco?: string | null
+          id?: string
+          municipio_id?: string
+          nome?: string
+          responsavel?: string | null
+          telefone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "postos_saude_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      procedimentos: {
+        Row: {
+          ativo: boolean | null
+          codigo: string
+          complexidade: string | null
+          created_at: string | null
+          descricao: string
+          grupo: string | null
+          id: string
+          municipio_id: string | null
+          subgrupo: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          codigo: string
+          complexidade?: string | null
+          created_at?: string | null
+          descricao: string
+          grupo?: string | null
+          id?: string
+          municipio_id?: string | null
+          subgrupo?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          codigo?: string
+          complexidade?: string | null
+          created_at?: string | null
+          descricao?: string
+          grupo?: string | null
+          id?: string
+          municipio_id?: string | null
+          subgrupo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "procedimentos_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      produtos_almoxarifado: {
+        Row: {
+          categoria: string | null
+          created_at: string | null
+          estoque: number | null
+          estoque_minimo: number | null
+          id: string
+          municipio_id: string
+          nome: string
+          unidade: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          categoria?: string | null
+          created_at?: string | null
+          estoque?: number | null
+          estoque_minimo?: number | null
+          id?: string
+          municipio_id: string
+          nome: string
+          unidade?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          categoria?: string | null
+          created_at?: string | null
+          estoque?: number | null
+          estoque_minimo?: number | null
+          id?: string
+          municipio_id?: string
+          nome?: string
+          unidade?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produtos_almoxarifado_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          ativo: boolean | null
+          avatar_url: string | null
+          cpf: string | null
+          created_at: string | null
+          email: string
+          id: string
+          municipio_id: string | null
+          nome: string
+          posto_id: string | null
+          primeiro_acesso: boolean | null
+          role: Database["public"]["Enums"]["user_role"]
+          telefone: string | null
+          unidade_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          avatar_url?: string | null
+          cpf?: string | null
+          created_at?: string | null
+          email: string
+          id: string
+          municipio_id?: string | null
+          nome: string
+          posto_id?: string | null
+          primeiro_acesso?: boolean | null
+          role?: Database["public"]["Enums"]["user_role"]
+          telefone?: string | null
+          unidade_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          avatar_url?: string | null
+          cpf?: string | null
+          created_at?: string | null
+          email?: string
+          id?: string
+          municipio_id?: string | null
+          nome?: string
+          posto_id?: string | null
+          primeiro_acesso?: boolean | null
+          role?: Database["public"]["Enums"]["user_role"]
+          telefone?: string | null
+          unidade_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades_saude"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      solicitacoes: {
+        Row: {
+          cid10: string | null
+          created_at: string | null
+          data_agendamento: string | null
+          data_solicitacao: string | null
+          hipotese_diagnostica: string | null
+          id: string
+          municipio_id: string
+          observacoes: string | null
+          paciente_id: string
+          posto_origem_id: string | null
+          prioridade: Database["public"]["Enums"]["prioridade_tipo"]
+          procedimento_id: string | null
+          protocolo: string | null
+          regulador_id: string | null
+          solicitante_id: string | null
+          status: Database["public"]["Enums"]["status_solicitacao"]
+          unidade_destino_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          cid10?: string | null
+          created_at?: string | null
+          data_agendamento?: string | null
+          data_solicitacao?: string | null
+          hipotese_diagnostica?: string | null
+          id?: string
+          municipio_id: string
+          observacoes?: string | null
+          paciente_id: string
+          posto_origem_id?: string | null
+          prioridade?: Database["public"]["Enums"]["prioridade_tipo"]
+          procedimento_id?: string | null
+          protocolo?: string | null
+          regulador_id?: string | null
+          solicitante_id?: string | null
+          status?: Database["public"]["Enums"]["status_solicitacao"]
+          unidade_destino_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          cid10?: string | null
+          created_at?: string | null
+          data_agendamento?: string | null
+          data_solicitacao?: string | null
+          hipotese_diagnostica?: string | null
+          id?: string
+          municipio_id?: string
+          observacoes?: string | null
+          paciente_id?: string
+          posto_origem_id?: string | null
+          prioridade?: Database["public"]["Enums"]["prioridade_tipo"]
+          procedimento_id?: string | null
+          protocolo?: string | null
+          regulador_id?: string | null
+          solicitante_id?: string | null
+          status?: Database["public"]["Enums"]["status_solicitacao"]
+          unidade_destino_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solicitacoes_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitacoes_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitacoes_posto_origem_id_fkey"
+            columns: ["posto_origem_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitacoes_procedimento_id_fkey"
+            columns: ["procedimento_id"]
+            isOneToOne: false
+            referencedRelation: "procedimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitacoes_regulador_id_fkey"
+            columns: ["regulador_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitacoes_solicitante_id_fkey"
+            columns: ["solicitante_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitacoes_unidade_destino_id_fkey"
+            columns: ["unidade_destino_id"]
+            isOneToOne: false
+            referencedRelation: "unidades_saude"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transferencias: {
+        Row: {
+          created_at: string | null
+          data_transferencia: string | null
+          id: string
+          motivo: string | null
+          municipio_id: string
+          observacoes: string | null
+          paciente_id: string
+          posto_destino_id: string | null
+          posto_origem_id: string | null
+          solicitante_id: string | null
+          status: Database["public"]["Enums"]["status_transferencia"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          data_transferencia?: string | null
+          id?: string
+          motivo?: string | null
+          municipio_id: string
+          observacoes?: string | null
+          paciente_id: string
+          posto_destino_id?: string | null
+          posto_origem_id?: string | null
+          solicitante_id?: string | null
+          status?: Database["public"]["Enums"]["status_transferencia"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          data_transferencia?: string | null
+          id?: string
+          motivo?: string | null
+          municipio_id?: string
+          observacoes?: string | null
+          paciente_id?: string
+          posto_destino_id?: string | null
+          posto_origem_id?: string | null
+          solicitante_id?: string | null
+          status?: Database["public"]["Enums"]["status_transferencia"] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transferencias_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transferencias_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transferencias_posto_destino_id_fkey"
+            columns: ["posto_destino_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transferencias_posto_origem_id_fkey"
+            columns: ["posto_origem_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transferencias_solicitante_id_fkey"
+            columns: ["solicitante_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unidades_saude: {
+        Row: {
+          ativo: boolean | null
+          cnes: string | null
+          created_at: string | null
+          id: string
+          municipio_id: string
+          nome: string
+          posto_id: string | null
+          tipo: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          cnes?: string | null
+          created_at?: string | null
+          id?: string
+          municipio_id: string
+          nome: string
+          posto_id?: string | null
+          tipo?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          cnes?: string | null
+          created_at?: string | null
+          id?: string
+          municipio_id?: string
+          nome?: string
+          posto_id?: string | null
+          tipo?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unidades_saude_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unidades_saude_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vacinas: {
+        Row: {
+          created_at: string | null
+          estoque: number | null
+          estoque_minimo: number | null
+          fabricante: string | null
+          id: string
+          lote: string | null
+          municipio_id: string
+          nome: string
+          updated_at: string | null
+          validade: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          estoque?: number | null
+          estoque_minimo?: number | null
+          fabricante?: string | null
+          id?: string
+          lote?: string | null
+          municipio_id: string
+          nome: string
+          updated_at?: string | null
+          validade?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          estoque?: number | null
+          estoque_minimo?: number | null
+          fabricante?: string | null
+          id?: string
+          lote?: string | null
+          municipio_id?: string
+          nome?: string
+          updated_at?: string | null
+          validade?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vacinas_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      veiculos: {
+        Row: {
+          ativo: boolean | null
+          capacidade: number | null
+          created_at: string | null
+          id: string
+          modelo: string | null
+          municipio_id: string
+          placa: string
+          tipo: string | null
+        }
+        Insert: {
+          ativo?: boolean | null
+          capacidade?: number | null
+          created_at?: string | null
+          id?: string
+          modelo?: string | null
+          municipio_id: string
+          placa: string
+          tipo?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          capacidade?: number | null
+          created_at?: string | null
+          id?: string
+          modelo?: string | null
+          municipio_id?: string
+          placa?: string
+          tipo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "veiculos_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      viagem_passageiros: {
+        Row: {
+          created_at: string | null
+          id: string
+          paciente_id: string
+          solicitacao_id: string | null
+          viagem_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          paciente_id: string
+          solicitacao_id?: string | null
+          viagem_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          paciente_id?: string
+          solicitacao_id?: string | null
+          viagem_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "viagem_passageiros_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "viagem_passageiros_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "solicitacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "viagem_passageiros_viagem_id_fkey"
+            columns: ["viagem_id"]
+            isOneToOne: false
+            referencedRelation: "viagens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      viagens: {
+        Row: {
+          created_at: string | null
+          data_retorno: string | null
+          data_saida: string | null
+          destino: string
+          id: string
+          motorista_nome: string | null
+          municipio_id: string
+          observacoes: string | null
+          status: Database["public"]["Enums"]["status_viagem"] | null
+          updated_at: string | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          data_retorno?: string | null
+          data_saida?: string | null
+          destino: string
+          id?: string
+          motorista_nome?: string | null
+          municipio_id: string
+          observacoes?: string | null
+          status?: Database["public"]["Enums"]["status_viagem"] | null
+          updated_at?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          data_retorno?: string | null
+          data_saida?: string | null
+          destino?: string
+          id?: string
+          motorista_nome?: string | null
+          municipio_id?: string
+          observacoes?: string | null
+          status?: Database["public"]["Enums"]["status_viagem"] | null
+          updated_at?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "viagens_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "viagens_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_municipio_id: { Args: never; Returns: string }
+      get_user_posto_id: { Args: never; Returns: string }
+      get_user_role: {
+        Args: never
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
+      is_admin_municipal: { Args: never; Returns: boolean }
+      is_health_professional: { Args: never; Returns: boolean }
+      is_master_user: { Args: never; Returns: boolean }
+      is_posto_saude_user: { Args: never; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      prioridade_tipo: "urgente" | "prioritario" | "eletivo"
+      sexo_tipo: "M" | "F" | "I"
+      status_solicitacao:
+        | "pendente"
+        | "em_analise"
+        | "aprovada"
+        | "negada"
+        | "cancelada"
+        | "agendada"
+        | "realizada"
+      status_transferencia:
+        | "pendente"
+        | "aprovada"
+        | "em_transporte"
+        | "concluida"
+        | "cancelada"
+      status_viagem: "programada" | "em_andamento" | "concluida" | "cancelada"
+      tipo_movimento: "entrada" | "saida" | "ajuste"
+      user_role:
+        | "master_saas"
+        | "admin_municipal"
+        | "operacional"
+        | "posto_saude"
+        | "unidade"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +1429,34 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      prioridade_tipo: ["urgente", "prioritario", "eletivo"],
+      sexo_tipo: ["M", "F", "I"],
+      status_solicitacao: [
+        "pendente",
+        "em_analise",
+        "aprovada",
+        "negada",
+        "cancelada",
+        "agendada",
+        "realizada",
+      ],
+      status_transferencia: [
+        "pendente",
+        "aprovada",
+        "em_transporte",
+        "concluida",
+        "cancelada",
+      ],
+      status_viagem: ["programada", "em_andamento", "concluida", "cancelada"],
+      tipo_movimento: ["entrada", "saida", "ajuste"],
+      user_role: [
+        "master_saas",
+        "admin_municipal",
+        "operacional",
+        "posto_saude",
+        "unidade",
+      ],
+    },
   },
 } as const
