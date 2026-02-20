@@ -237,27 +237,19 @@ export default function Solicitacoes() {
 
   // ── Status change handler ──
   // Returns which status options are available for a given sol
-  const statusOptions = (sol: Solicitacao): Status[] => {
-    // Comparar apenas datas (sem timezone) usando a parte da data salva
-    const todayStr = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }).split('/').reverse().join('-');
-    const agStr = sol.data_agendamento ? sol.data_agendamento.split('T')[0] : null;
-    const podeRealizar = agStr ? todayStr >= agStr : false;
-
-    const all: Status[] = ['pendente', 'agendada', 'cancelada'];
-    if (podeRealizar) all.push('realizada');
-    return all;
+  // "Realizada" só pode ser marcada na Fila de Regulação
+  const statusOptions = (_sol: Solicitacao): Status[] => {
+    return ['pendente', 'agendada', 'cancelada'];
   };
 
   const handleStatusSelect = (sol: Solicitacao, novoStatus: Status) => {
     if (novoStatus === sol.status) return;
-    // Needs confirmation dialog for cancelada/agendada/realizada
     if (novoStatus === 'cancelada' || novoStatus === 'agendada') {
       setStatusChange({ sol, novoStatus });
       setCancelMotivo(sol.observacoes ?? '');
       setAgendamentoData(sol.data_agendamento ? sol.data_agendamento.split('T')[0] : '');
       return;
     }
-    // realizada — direct (date check done server side / UI already prevents)
     updateStatusMutation.mutate({ id: sol.id, status: novoStatus });
   };
 
@@ -345,13 +337,6 @@ export default function Solicitacoes() {
 
   const hasDuplicados = procItems.some(p => p.duplicado);
 
-  // Check if "realizada" is available for a given row
-  const podeRealizarSol = (sol: Solicitacao) => {
-    if (!sol.data_agendamento) return false;
-    const todayStr = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }).split('/').reverse().join('-');
-    const agStr = sol.data_agendamento.split('T')[0];
-    return todayStr >= agStr;
-  };
 
   // ── Render ──
   return (
@@ -426,7 +411,6 @@ export default function Solicitacoes() {
                 const StatusIcon = sConf.icon;
                 const procLabel = getProcLabel(sol.procedimento_id);
                 const opts = statusOptions(sol);
-                const canMarkRealizada = podeRealizarSol(sol);
 
                 return (
                   <TableRow key={sol.id} className="hover:bg-muted/30 transition-colors">
@@ -457,33 +441,30 @@ export default function Solicitacoes() {
                       </span>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {sol.data_agendamento
-                        ? (() => { const [y,m,d] = sol.data_agendamento!.split('T')[0].split('-'); return `${d}/${m}/${y}`; })()
-                        : <span className="text-muted-foreground/50 text-xs">—</span>}
+                      {fmtDate(sol.data_agendamento)}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        {/* Status selector */}
-                        <Select
-                          value={sol.status}
-                          onValueChange={v => handleStatusSelect(sol, v as Status)}
-                        >
-                          <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {opts.map(k => (
-                              <SelectItem key={k} value={k} className="text-xs">
-                                {statusConfig[k].label}
-                                {k === 'realizada' && !canMarkRealizada && ' (indisponível)'}
-                              </SelectItem>
-                            ))}
-                            {/* Show realizada as disabled if date not reached */}
-                            {!canMarkRealizada && sol.status !== 'realizada' && (
-                              <SelectItem value="__realizada_disabled" disabled className="text-xs text-muted-foreground">
-                                Realizada (aguarda data)
-                              </SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
+                        {/* Status selector — "Realizada" só na Fila de Regulação */}
+                        {sol.status !== 'realizada' ? (
+                          <Select
+                            value={sol.status}
+                            onValueChange={v => handleStatusSelect(sol, v as Status)}
+                          >
+                            <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {opts.map(k => (
+                                <SelectItem key={k} value={k} className="text-xs">
+                                  {statusConfig[k].label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${sConf.className}`}>
+                            <StatusIcon className="w-3 h-3" />{sConf.label}
+                          </span>
+                        )}
 
                         {sol.protocolo && (
                           <ProtocoloImpressao
