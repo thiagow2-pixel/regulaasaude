@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } }
     );
 
-    const { email, password, nome, role, municipio_id } = await req.json();
+    const { email, password, nome, role, municipio_id, primeiro_acesso } = await req.json();
 
     if (!email || !password || !nome || !role) {
       return new Response(
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
       email,
       role,
       municipio_id: municipio_id ?? null,
-      primeiro_acesso: false,
+      primeiro_acesso: primeiro_acesso === true ? true : false,
     });
     if (profileError) {
       console.error("Profile error:", JSON.stringify(profileError));

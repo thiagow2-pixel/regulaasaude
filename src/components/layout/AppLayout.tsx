@@ -66,6 +66,7 @@ const navGroups: NavGroup[] = [
   {
     title: 'Gestão',
     items: [
+      { label: 'Usuários', icon: Users, path: '/usuarios', roles: ['master_saas', 'admin_municipal'] },
       { label: 'Postos de Saúde', icon: Building2, path: '/postos', roles: ['master_saas', 'admin_municipal'] },
       { label: 'e-SUS', icon: RefreshCw, path: '/esus' },
       { label: 'Relatórios', icon: FileBarChart, path: '/relatorios' },
