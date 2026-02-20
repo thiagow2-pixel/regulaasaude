@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* RegulaSaúde - Tema Saúde: Azul/Verde Profissional */
+    /* RegulaSaúde — Tema Claro */
     --background: 210 20% 98%;
     --foreground: 220 25% 15%;
 
@@ -54,6 +54,57 @@
     --status-success: 158 55% 38%;
     --status-success-bg: 158 55% 92%;
   }
+
+  /* ── DARK MODE ── */
+  .dark {
+    --background: 222 30% 9%;
+    --foreground: 210 20% 92%;
+
+    --card: 222 28% 13%;
+    --card-foreground: 210 20% 92%;
+
+    --popover: 222 28% 13%;
+    --popover-foreground: 210 20% 92%;
+
+    --primary: 210 85% 55%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 158 55% 45%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 222 25% 18%;
+    --muted-foreground: 210 15% 60%;
+
+    --accent: 222 25% 20%;
+    --accent-foreground: 210 85% 65%;
+
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 222 25% 22%;
+    --input: 222 25% 20%;
+    --ring: 210 85% 55%;
+
+    /* Sidebar dark */
+    --sidebar-background: 222 32% 7%;
+    --sidebar-foreground: 210 20% 80%;
+    --sidebar-primary: 210 85% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 28% 14%;
+    --sidebar-accent-foreground: 210 20% 90%;
+    --sidebar-border: 222 28% 16%;
+    --sidebar-ring: 210 85% 60%;
+
+    /* Status dark */
+    --status-urgent: 0 72% 58%;
+    --status-urgent-bg: 0 40% 18%;
+    --status-priority: 38 85% 55%;
+    --status-priority-bg: 38 40% 18%;
+    --status-elective: 210 85% 55%;
+    --status-elective-bg: 210 40% 18%;
+    --status-success: 158 55% 48%;
+    --status-success-bg: 158 35% 16%;
+  }
 }
 
 @layer base {
@@ -63,6 +114,32 @@
   body {
     @apply bg-background text-foreground;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.3s ease, color 0.2s ease;
+  }
+
+  /* Acessibilidade: foco visível em todos os elementos interativos */
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Skip to content link para leitores de tela */
+  .skip-link {
+    position: absolute;
+    top: -100%;
+    left: 8px;
+    z-index: 9999;
+    padding: 8px 16px;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    border-radius: 4px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: top 0.15s;
+  }
+  .skip-link:focus {
+    top: 8px;
   }
 }
 
@@ -79,6 +156,35 @@
   .shadow-panel {
     box-shadow: 0 4px 12px hsl(220 25% 15% / 0.12);
   }
+
+  /* Animações de entrada */
+  .animate-fade-up {
+    animation: fadeUp 0.4s ease-out both;
+  }
+  .animate-fade-up-delay-1 { animation: fadeUp 0.4s ease-out 0.05s both; }
+  .animate-fade-up-delay-2 { animation: fadeUp 0.4s ease-out 0.1s both; }
+  .animate-fade-up-delay-3 { animation: fadeUp 0.4s ease-out 0.15s both; }
+  .animate-fade-up-delay-4 { animation: fadeUp 0.4s ease-out 0.2s both; }
+
+  .animate-slide-right {
+    animation: slideRight 0.35s ease-out both;
+  }
+  .animate-scale-in {
+    animation: scaleIn 0.25s ease-out both;
+  }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideRight {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
 /* ── Ocultar badge Lovable ── */
@@ -100,18 +206,11 @@ div[style*="position: fixed"][style*="bottom"][style*="right"] > a[href*="lovabl
     margin: 15mm 12mm;
   }
 
-  /* Ocultar TUDO com visibility (permite que filhos sobrescrevam) */
-  body * {
-    visibility: hidden !important;
-  }
+  body * { visibility: hidden !important; }
 
-  /* Mostrar apenas a área de impressão e seus filhos */
   #area-impressao,
-  #area-impressao * {
-    visibility: visible !important;
-  }
+  #area-impressao * { visibility: visible !important; }
 
-  /* Posicionar no topo sem quebrar o fluxo de páginas */
   #area-impressao {
     position: absolute !important;
     top: 0 !important;
@@ -119,7 +218,6 @@ div[style*="position: fixed"][style*="bottom"][style*="right"] > a[href*="lovabl
     width: 100% !important;
   }
 
-  /* Quebra de página por cidade */
   table { page-break-inside: auto; }
   tr { page-break-inside: avoid; page-break-after: auto; }
 

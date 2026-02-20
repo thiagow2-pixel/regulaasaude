@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Stethoscope, ClipboardList, ListOrdered,
   ArrowLeftRight, MapPin, Calendar, Syringe, Pill, Package, AlertTriangle,
   Building2, RefreshCw, FileBarChart, History, Settings, Shield,
-  ChevronLeft, ChevronRight, Menu, LogOut, User, Bell
+  ChevronLeft, Menu, LogOut, User, Bell, Sun, Moon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -15,13 +16,13 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { HelpSystem } from '@/components/HelpSystem';
 
 interface NavItem {
   label: string;
   icon: React.ElementType;
   path: string;
   roles?: string[];
-  badge?: number;
 }
 
 interface NavGroup {
@@ -85,7 +86,7 @@ interface SidebarProps {
   onToggle: () => void;
 }
 
-export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { profile, signOut } = useAuth();
   const location = useLocation();
 
@@ -109,6 +110,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         backgroundColor: 'hsl(var(--sidebar-background))',
         color: 'hsl(var(--sidebar-foreground))',
       }}
+      aria-label="Menu de navegação"
     >
       {/* Logo */}
       <div className={cn(
@@ -116,9 +118,9 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         collapsed ? 'justify-center' : 'justify-between'
       )}>
         {!collapsed && (
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 animate-slide-right">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
-              <Shield className="w-4 h-4 text-white" />
+              <Shield className="w-4 h-4 text-white" aria-hidden="true" />
             </div>
             <div>
               <p className="font-bold text-sm leading-none" style={{ color: 'hsl(var(--sidebar-accent-foreground))' }}>RegulaSaúde</p>
@@ -128,18 +130,22 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         )}
         {collapsed && (
           <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
-            <Shield className="w-4 h-4 text-white" />
+            <Shield className="w-4 h-4 text-white" aria-hidden="true" />
           </div>
         )}
         {!collapsed && (
-          <button onClick={onToggle} className="p-1 rounded-md opacity-60 hover:opacity-100 transition-opacity">
+          <button
+            onClick={onToggle}
+            className="p-1 rounded-md opacity-60 hover:opacity-100 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            aria-label="Recolher menu"
+          >
             <ChevronLeft className="w-4 h-4" />
           </button>
         )}
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1 scrollbar-thin">
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1" aria-label="Navegação principal">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter(item => isAllowed(item.roles));
           if (!visibleItems.length) return null;
@@ -162,15 +168,15 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                       <TooltipTrigger asChild>
                         <NavLink
                           to={item.path}
+                          aria-label={item.label}
+                          aria-current={active ? 'page' : undefined}
                           className={cn(
                             'flex items-center justify-center w-10 h-10 mx-auto rounded-lg transition-colors',
-                            active
-                              ? 'text-white'
-                              : 'opacity-60 hover:opacity-100 hover:bg-sidebar-accent'
+                            active ? 'text-white' : 'opacity-60 hover:opacity-100 hover:bg-sidebar-accent'
                           )}
                           style={active ? { backgroundColor: 'hsl(var(--sidebar-primary))' } : {}}
                         >
-                          <Icon className="w-5 h-5" />
+                          <Icon className="w-5 h-5" aria-hidden="true" />
                         </NavLink>
                       </TooltipTrigger>
                       <TooltipContent side="right">{item.label}</TooltipContent>
@@ -182,15 +188,16 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                   <NavLink
                     key={item.path}
                     to={item.path}
+                    aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                      'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
                       active
-                        ? 'text-white font-medium'
-                        : 'opacity-70 hover:opacity-100 hover:bg-sidebar-accent'
+                        ? 'text-white font-medium shadow-md'
+                        : 'opacity-70 hover:opacity-100 hover:bg-sidebar-accent hover:translate-x-0.5'
                     )}
                     style={active ? { backgroundColor: 'hsl(var(--sidebar-primary))' } : {}}
                   >
-                    <Icon className="w-4 h-4 flex-shrink-0" />
+                    <Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                     <span className="truncate">{item.label}</span>
                   </NavLink>
                 );
@@ -218,14 +225,22 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               </p>
               <p className="text-xs opacity-50 truncate capitalize">{profile?.role?.replace('_', ' ')}</p>
             </div>
-            <button onClick={signOut} className="opacity-50 hover:opacity-100 transition-opacity p-1">
+            <button
+              onClick={signOut}
+              className="opacity-50 hover:opacity-100 transition-opacity p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              aria-label="Sair do sistema"
+            >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         ) : (
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
-              <button onClick={signOut} className="opacity-50 hover:opacity-100 transition-opacity p-2 rounded-lg">
+              <button
+                onClick={signOut}
+                className="opacity-50 hover:opacity-100 transition-opacity p-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                aria-label="Sair do sistema"
+              >
                 <LogOut className="w-4 h-4" />
               </button>
             </TooltipTrigger>
@@ -237,12 +252,39 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   );
 }
 
+/* ── Theme Toggle ── */
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme();
+  const isDark = theme === 'dark';
+
+  return (
+    <Tooltip delayDuration={0}>
+      <TooltipTrigger asChild>
+        <button
+          onClick={() => setTheme(isDark ? 'light' : 'dark')}
+          className="relative p-2 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+        >
+          <Sun className={cn('w-5 h-5 text-muted-foreground transition-all duration-300', isDark ? 'opacity-0 scale-0 absolute' : 'opacity-100 scale-100')} />
+          <Moon className={cn('w-5 h-5 text-muted-foreground transition-all duration-300', isDark ? 'opacity-100 scale-100' : 'opacity-0 scale-0 absolute')} />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{isDark ? 'Modo Claro' : 'Modo Escuro'}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
-  const { profile } = useAuth();
+  const { profile, signOut } = useAuth();
+
+  const initials = profile?.nome?.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() ?? 'US';
 
   return (
     <div className="flex min-h-screen bg-background">
+      {/* Skip to main content — acessibilidade */}
+      <a href="#main-content" className="skip-link">Ir para o conteúdo principal</a>
+
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} />
 
       <div
@@ -250,25 +292,39 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         style={{ marginLeft: collapsed ? '64px' : '260px' }}
       >
         {/* Header */}
-        <header className="h-16 border-b border-border bg-card flex items-center px-6 gap-4 flex-shrink-0 sticky top-0 z-30 shadow-card">
+        <header
+          className="h-16 border-b border-border bg-card flex items-center px-6 gap-3 flex-shrink-0 sticky top-0 z-30 shadow-card"
+          role="banner"
+        >
           {collapsed && (
             <button
               onClick={() => setCollapsed(false)}
-              className="p-1.5 rounded-md hover:bg-muted transition-colors"
+              className="p-1.5 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              aria-label="Expandir menu"
             >
               <Menu className="w-5 h-5 text-muted-foreground" />
             </button>
           )}
           <div className="flex-1" />
-          <button className="relative p-2 rounded-md hover:bg-muted transition-colors">
+
+          <ThemeToggle />
+
+          <button
+            className="relative p-2 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label="Notificações"
+          >
             <Bell className="w-5 h-5 text-muted-foreground" />
           </button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors">
+              <button
+                className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                aria-label="Menu do usuário"
+              >
                 <Avatar className="w-7 h-7">
                   <AvatarFallback className="text-xs font-semibold bg-primary text-primary-foreground">
-                    {profile?.nome?.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() ?? 'US'}
+                    {initials}
                   </AvatarFallback>
                 </Avatar>
                 <div className="text-left hidden sm:block">
@@ -279,24 +335,27 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem>
-                <User className="w-4 h-4 mr-2" /> Meu Perfil
+                <User className="w-4 h-4 mr-2" aria-hidden="true" /> Meu Perfil
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <Settings className="w-4 h-4 mr-2" /> Configurações
+                <Settings className="w-4 h-4 mr-2" aria-hidden="true" /> Configurações
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive" onClick={() => {}}>
-                <LogOut className="w-4 h-4 mr-2" /> Sair
+              <DropdownMenuItem className="text-destructive" onClick={signOut}>
+                <LogOut className="w-4 h-4 mr-2" aria-hidden="true" /> Sair
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-auto">
+        <main id="main-content" className="flex-1 overflow-auto animate-fade-up" tabIndex={-1}>
           {children}
         </main>
       </div>
+
+      {/* Sistema de Ajuda flutuante */}
+      <HelpSystem />
     </div>
   );
 }
