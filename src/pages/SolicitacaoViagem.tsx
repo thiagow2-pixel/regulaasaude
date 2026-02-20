@@ -7,20 +7,23 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users } from 'lucide-react';
+import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface SolicitacaoViagem {
   id: string;
   nome_paciente: string | null;
+  acompanhante: string | null;
   destino: string;
   cidade_destino: string | null;
   local_embarque: string | null;
   horario_consulta: string | null;
   data_saida: string | null;
   municipio_id: string;
+  sia_exportado: boolean | null;
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; }
@@ -42,13 +45,20 @@ export default function SolicitacaoViagem() {
 
   const emptyForm = {
     nome_paciente: '',
+    acompanhante: '',
     destino: '',
     cidade_destino: '',
     local_embarque: '',
     horario_consulta: '',
     data_saida: new Date().toISOString().slice(0, 10),
+    // Campos SIA (para futura integração)
+    sia_cns_paciente: '',
+    sia_cns_acompanhante: '',
+    sia_cid10: '',
+    sia_procedimento: '',
   };
   const [form, setForm] = useState(emptyForm);
+  const [expandirSIA, setExpandirSIA] = useState(false);
 
   const fetchPacientes = async () => {
     const { data } = await supabase.from('pacientes').select('id, nome, cpf').eq('ativo', true).order('nome');
@@ -60,7 +70,7 @@ export default function SolicitacaoViagem() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id')
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
@@ -99,12 +109,17 @@ export default function SolicitacaoViagem() {
     const { error } = await supabase.from('viagens').insert({
       municipio_id: profile!.municipio_id!,
       nome_paciente: form.nome_paciente,
+      acompanhante: form.acompanhante || null,
       destino: form.destino,
       cidade_destino: form.cidade_destino,
       local_embarque: form.local_embarque,
       horario_consulta: form.horario_consulta,
       data_saida: `${form.data_saida}T${form.horario_consulta}:00`,
       status: 'programada',
+      sia_cns_paciente: form.sia_cns_paciente || null,
+      sia_cns_acompanhante: form.sia_cns_acompanhante || null,
+      sia_cid10: form.sia_cid10 || null,
+      sia_procedimento: form.sia_procedimento || null,
     } as any);
     if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
     else {
@@ -112,6 +127,7 @@ export default function SolicitacaoViagem() {
       setDialog(false);
       setForm(emptyForm);
       setBuscaPaciente('');
+      setExpandirSIA(false);
       fetchSolicitacoes(dataSelecionada);
     }
     setSaving(false);
@@ -142,7 +158,7 @@ export default function SolicitacaoViagem() {
           </h1>
           <p className="text-muted-foreground mt-1">Registre solicitações de transporte para pacientes</p>
         </div>
-        <Button onClick={() => { setForm(emptyForm); setBuscaPaciente(''); setDialog(true); }} className="gap-2">
+        <Button onClick={() => { setForm(emptyForm); setBuscaPaciente(''); setExpandirSIA(false); setDialog(true); }} className="gap-2">
           <Plus className="w-4 h-4" />Nova Solicitação
         </Button>
       </div>
@@ -167,25 +183,34 @@ export default function SolicitacaoViagem() {
             <TableHeader>
               <TableRow className="bg-muted/40">
                 <TableHead>Paciente</TableHead>
+                <TableHead>Acompanhante</TableHead>
                 <TableHead>Local de Embarque</TableHead>
                 <TableHead>Destino / Hospital</TableHead>
                 <TableHead>Cidade</TableHead>
-                <TableHead className="text-center">Horário Consulta</TableHead>
+                <TableHead className="text-center">Horário</TableHead>
+                <TableHead className="text-center">SIA</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-10">
+                <TableRow><TableCell colSpan={8} className="text-center py-10">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                 </TableCell></TableRow>
               ) : solicitacoes.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
+                <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
                   Nenhuma solicitação para esta data.
                 </TableCell></TableRow>
               ) : solicitacoes.map(s => (
                 <TableRow key={s.id} className="hover:bg-muted/30">
                   <TableCell className="font-medium">{s.nome_paciente ?? '—'}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {s.acompanhante ? (
+                      <span className="flex items-center gap-1">
+                        <UserCheck className="w-3 h-3 text-secondary" />{s.acompanhante}
+                      </span>
+                    ) : <span className="text-muted-foreground/50">—</span>}
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{s.local_embarque ?? '—'}</TableCell>
                   <TableCell className="text-sm">{s.destino}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{s.cidade_destino ?? '—'}</TableCell>
@@ -197,6 +222,12 @@ export default function SolicitacaoViagem() {
                     }`}>
                       {s.horario_consulta ?? '—'}
                     </span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {s.sia_exportado
+                      ? <Badge className="bg-secondary/15 text-secondary border-secondary/30 text-xs">Exportado</Badge>
+                      : <Badge variant="outline" className="text-muted-foreground text-xs">Pendente</Badge>
+                    }
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:text-destructive" onClick={() => excluir(s.id)}>
@@ -211,7 +242,7 @@ export default function SolicitacaoViagem() {
       </Card>
 
       <Dialog open={dialog} onOpenChange={setDialog}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Nova Solicitação de Viagem</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             {/* Paciente */}
@@ -232,6 +263,19 @@ export default function SolicitacaoViagem() {
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* Acompanhante */}
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-muted-foreground" />
+                Acompanhante <span className="text-muted-foreground text-xs font-normal">(opcional)</span>
+              </Label>
+              <Input
+                placeholder="Nome do acompanhante"
+                value={form.acompanhante}
+                onChange={e => setForm(f => ({ ...f, acompanhante: e.target.value }))}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -259,6 +303,48 @@ export default function SolicitacaoViagem() {
                 <Label>Cidade Destino *</Label>
                 <Input placeholder="Ex: Curitiba" value={form.cidade_destino} onChange={e => setForm(f => ({ ...f, cidade_destino: e.target.value }))} />
               </div>
+            </div>
+
+            {/* Campos SIA — expansível */}
+            <div className="border border-dashed border-border rounded-lg">
+              <button
+                type="button"
+                className="w-full flex items-center justify-between px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setExpandirSIA(v => !v)}
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-primary">SIA / Transporta SUS</span>
+                  <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-medium">Futuro</span>
+                </span>
+                <span className="text-xs">{expandirSIA ? '▲ Fechar' : '▼ Preencher dados SIA'}</span>
+              </button>
+              {expandirSIA && (
+                <div className="px-4 pb-4 space-y-3 border-t border-dashed border-border pt-3">
+                  <p className="text-xs text-muted-foreground">
+                    Preencha para facilitar a futura exportação para o SIA/SUS (BPA-I Transporta SUS). Os campos são opcionais agora.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">CNS do Paciente</Label>
+                      <Input placeholder="000000000000000" value={form.sia_cns_paciente} onChange={e => setForm(f => ({ ...f, sia_cns_paciente: e.target.value }))} maxLength={15} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">CNS do Acompanhante</Label>
+                      <Input placeholder="000000000000000" value={form.sia_cns_acompanhante} onChange={e => setForm(f => ({ ...f, sia_cns_acompanhante: e.target.value }))} maxLength={15} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">CID-10</Label>
+                      <Input placeholder="Ex: Z75.3" value={form.sia_cid10} onChange={e => setForm(f => ({ ...f, sia_cid10: e.target.value.toUpperCase() }))} maxLength={8} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Código do Procedimento SIGTAP</Label>
+                      <Input placeholder="Ex: 0301010072" value={form.sia_procedimento} onChange={e => setForm(f => ({ ...f, sia_procedimento: e.target.value }))} maxLength={10} />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

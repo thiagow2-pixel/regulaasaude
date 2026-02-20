@@ -1396,6 +1396,7 @@ export type Database = {
       }
       viagens: {
         Row: {
+          acompanhante: string | null
           cidade_destino: string | null
           created_at: string | null
           data_retorno: string | null
@@ -1408,11 +1409,19 @@ export type Database = {
           municipio_id: string
           nome_paciente: string | null
           observacoes: string | null
+          sia_cid10: string | null
+          sia_cns_acompanhante: string | null
+          sia_cns_paciente: string | null
+          sia_competencia: string | null
+          sia_exportado: boolean | null
+          sia_exportado_em: string | null
+          sia_procedimento: string | null
           status: Database["public"]["Enums"]["status_viagem"] | null
           updated_at: string | null
           veiculo_id: string | null
         }
         Insert: {
+          acompanhante?: string | null
           cidade_destino?: string | null
           created_at?: string | null
           data_retorno?: string | null
@@ -1425,11 +1434,19 @@ export type Database = {
           municipio_id: string
           nome_paciente?: string | null
           observacoes?: string | null
+          sia_cid10?: string | null
+          sia_cns_acompanhante?: string | null
+          sia_cns_paciente?: string | null
+          sia_competencia?: string | null
+          sia_exportado?: boolean | null
+          sia_exportado_em?: string | null
+          sia_procedimento?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
           updated_at?: string | null
           veiculo_id?: string | null
         }
         Update: {
+          acompanhante?: string | null
           cidade_destino?: string | null
           created_at?: string | null
           data_retorno?: string | null
@@ -1442,6 +1459,13 @@ export type Database = {
           municipio_id?: string
           nome_paciente?: string | null
           observacoes?: string | null
+          sia_cid10?: string | null
+          sia_cns_acompanhante?: string | null
+          sia_cns_paciente?: string | null
+          sia_competencia?: string | null
+          sia_exportado?: boolean | null
+          sia_exportado_em?: string | null
+          sia_procedimento?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
           updated_at?: string | null
           veiculo_id?: string | null
