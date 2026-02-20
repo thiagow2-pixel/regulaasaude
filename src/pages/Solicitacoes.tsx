@@ -22,7 +22,7 @@ import { ProtocoloImpressao } from '@/components/ProtocoloImpressao';
 import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
-  XCircle, AlertCircle, Activity, Hash, Stethoscope, X
+  XCircle, AlertCircle, Activity, Hash, Stethoscope, X, Trash2
 } from 'lucide-react';
 
 interface Solicitacao {
@@ -64,7 +64,6 @@ const statusConfig = {
 
 const emptyForm = {
   paciente_id: '',
-  procedimento_id: '',
   prioridade: 'eletivo' as 'urgente' | 'prioritario' | 'eletivo',
   cid10: '',
   hipotese_diagnostica: '',
@@ -83,10 +82,15 @@ export default function Solicitacoes() {
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
   const [form, setForm] = useState(emptyForm);
 
-  // Busca de procedimento com debounce
+  // Lista de procedimentos selecionados para a nova solicitação (multi)
+  const [procedimentosSelecionados, setProcedimentosSelecionados] = useState<Procedimento[]>([]);
+
+  // Busca de procedimento com autocomplete
   const [procSearch, setProcSearch] = useState('');
-  const [selectedProcedimento, setSelectedProcedimento] = useState<Procedimento | null>(null);
   const [showProcSearch, setShowProcSearch] = useState(false);
+
+  // Para edição (single proc)
+  const [editingProcedimento, setEditingProcedimento] = useState<Procedimento | null>(null);
 
   // Busca pacientes para o select
   const { data: pacientes } = useQuery({
@@ -144,11 +148,11 @@ export default function Solicitacoes() {
     },
   });
 
+  // Cria múltiplas solicitações em batch (uma por procedimento)
   const createMutation = useMutation({
-    mutationFn: async (values: typeof form & { id?: string }) => {
-      const payload = {
+    mutationFn: async (values: typeof form & { id?: string; procedimento_id?: string }) => {
+      const basePayload = {
         paciente_id: values.paciente_id,
-        procedimento_id: values.procedimento_id || null,
         prioridade: values.prioridade,
         cid10: values.cid10 || null,
         hipotese_diagnostica: values.hipotese_diagnostica || null,
@@ -156,17 +160,33 @@ export default function Solicitacoes() {
         municipio_id: profile!.municipio_id!,
         solicitante_id: profile!.id,
       };
+
       if (values.id) {
-        const { error } = await supabase.from('solicitacoes').update(payload).eq('id', values.id);
+        // Edição: atualiza apenas a solicitação existente
+        const { error } = await supabase
+          .from('solicitacoes')
+          .update({ ...basePayload, procedimento_id: values.procedimento_id || null })
+          .eq('id', values.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('solicitacoes').insert(payload);
+        // Criação: uma solicitação por procedimento selecionado (ou sem procedimento se lista vazia)
+        const procs = procedimentosSelecionados.length > 0
+          ? procedimentosSelecionados
+          : [null]; // permite criar solicitação sem procedimento
+
+        const rows = procs.map(proc => ({
+          ...basePayload,
+          procedimento_id: proc?.id ?? null,
+        }));
+
+        const { error } = await supabase.from('solicitacoes').insert(rows);
         if (error) throw error;
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
-      toast({ title: editing ? 'Solicitação atualizada!' : 'Solicitação criada!' });
+      const qtd = procedimentosSelecionados.length;
+      toast({ title: editing ? 'Solicitação atualizada!' : `${qtd > 1 ? `${qtd} solicitações criadas!` : 'Solicitação criada!'}` });
       handleClose();
     },
     onError: (e: Error) => toast({ title: 'Erro', description: e.message, variant: 'destructive' }),
@@ -189,7 +209,6 @@ export default function Solicitacoes() {
       setEditing(sol);
       setForm({
         paciente_id: sol.paciente_id,
-        procedimento_id: sol.procedimento_id ?? '',
         prioridade: sol.prioridade,
         cid10: sol.cid10 ?? '',
         hipotese_diagnostica: sol.hipotese_diagnostica ?? '',
@@ -197,12 +216,16 @@ export default function Solicitacoes() {
       });
       if (sol.procedimento_id && allProcedimentos) {
         const p = allProcedimentos.find(p => p.id === sol.procedimento_id);
-        setSelectedProcedimento(p ?? null);
+        setEditingProcedimento(p ?? null);
+      } else {
+        setEditingProcedimento(null);
       }
+      setProcedimentosSelecionados([]);
     } else {
       setEditing(null);
       setForm(emptyForm);
-      setSelectedProcedimento(null);
+      setProcedimentosSelecionados([]);
+      setEditingProcedimento(null);
     }
     setProcSearch('');
     setShowProcSearch(false);
@@ -213,7 +236,8 @@ export default function Solicitacoes() {
     setShowForm(false);
     setEditing(null);
     setForm(emptyForm);
-    setSelectedProcedimento(null);
+    setProcedimentosSelecionados([]);
+    setEditingProcedimento(null);
     setProcSearch('');
     setShowProcSearch(false);
   };
@@ -221,19 +245,27 @@ export default function Solicitacoes() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.paciente_id) return;
-    createMutation.mutate(editing ? { ...form, id: editing.id } : form);
+    if (editing) {
+      createMutation.mutate({ ...form, id: editing.id, procedimento_id: editingProcedimento?.id });
+    } else {
+      createMutation.mutate(form);
+    }
   };
 
-  const selectProcedimento = (proc: Procedimento) => {
-    setSelectedProcedimento(proc);
-    setForm(f => ({ ...f, procedimento_id: proc.id }));
+  const adicionarProcedimento = (proc: Procedimento) => {
+    if (editing) {
+      setEditingProcedimento(proc);
+    } else {
+      if (!procedimentosSelecionados.find(p => p.id === proc.id)) {
+        setProcedimentosSelecionados(prev => [...prev, proc]);
+      }
+    }
     setShowProcSearch(false);
     setProcSearch('');
   };
 
-  const clearProcedimento = () => {
-    setSelectedProcedimento(null);
-    setForm(f => ({ ...f, procedimento_id: '' }));
+  const removerProcedimento = (id: string) => {
+    setProcedimentosSelecionados(prev => prev.filter(p => p.id !== id));
   };
 
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
@@ -408,11 +440,12 @@ export default function Solicitacoes() {
 
       {/* Form Dialog */}
       <Dialog open={showForm} onOpenChange={open => !open && handleClose()}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Editar Solicitação' : 'Nova Solicitação de Regulação'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
+
             {/* Paciente */}
             <div>
               <Label htmlFor="paciente">Paciente *</Label>
@@ -428,62 +461,100 @@ export default function Solicitacoes() {
               </Select>
             </div>
 
-            {/* Procedimento SIGTAP */}
+            {/* Procedimentos SIGTAP — multi-seleção (nova) ou single (edição) */}
             <div>
-              <Label>Procedimento SIGTAP</Label>
-              {selectedProcedimento ? (
-                <div className="flex items-center gap-2 mt-1 p-3 rounded-lg border border-border bg-muted/30">
+              <div className="flex items-center justify-between mb-1">
+                <Label>
+                  {editing ? 'Procedimento SIGTAP' : 'Procedimentos SIGTAP'}
+                  {!editing && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      — Adicione quantos precisar. Cada um gera uma solicitação separada.
+                    </span>
+                  )}
+                </Label>
+              </div>
+
+              {/* Lista dos procedimentos já adicionados (modo criação) */}
+              {!editing && procedimentosSelecionados.length > 0 && (
+                <div className="space-y-2 mb-2">
+                  {procedimentosSelecionados.map((proc, idx) => (
+                    <div key={proc.id} className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/30">
+                      <span className="text-xs text-muted-foreground w-5 text-center font-semibold">{idx + 1}</span>
+                      <Stethoscope className="w-4 h-4 text-primary flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-mono font-semibold text-primary">{proc.codigo}</p>
+                        <p className="text-sm truncate">{proc.descricao}</p>
+                        {proc.complexidade && <p className="text-xs text-muted-foreground">{proc.complexidade}</p>}
+                      </div>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => removerProcedimento(proc.id)} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Procedimento selecionado (modo edição) */}
+              {editing && editingProcedimento && (
+                <div className="flex items-center gap-2 mb-2 p-2.5 rounded-lg border border-border bg-muted/30">
                   <Stethoscope className="w-4 h-4 text-primary flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-mono font-semibold text-primary">{selectedProcedimento.codigo}</p>
-                    <p className="text-sm truncate">{selectedProcedimento.descricao}</p>
-                    {selectedProcedimento.complexidade && (
-                      <p className="text-xs text-muted-foreground">{selectedProcedimento.complexidade}</p>
-                    )}
+                    <p className="text-xs font-mono font-semibold text-primary">{editingProcedimento.codigo}</p>
+                    <p className="text-sm truncate">{editingProcedimento.descricao}</p>
                   </div>
-                  <Button type="button" size="sm" variant="ghost" onClick={clearProcedimento} className="h-7 w-7 p-0">
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setEditingProcedimento(null)} className="h-7 w-7 p-0">
                     <X className="w-3.5 h-3.5" />
                   </Button>
                 </div>
-              ) : (
-                <div className="relative mt-1">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Buscar por código ou descrição (ex: 0101, consulta)..."
-                      className="pl-9"
-                      value={procSearch}
-                      onChange={e => { setProcSearch(e.target.value); setShowProcSearch(true); }}
-                      onFocus={() => setShowProcSearch(true)}
-                    />
-                  </div>
-                  {showProcSearch && procSearch.length >= 2 && (
-                    <div className="absolute z-50 w-full mt-1 border border-border rounded-lg bg-card shadow-lg max-h-56 overflow-y-auto">
-                      {!procedimentos || procedimentos.length === 0 ? (
-                        <div className="p-3 text-sm text-muted-foreground text-center">
-                          {procSearch.length < 2 ? 'Digite ao menos 2 caracteres' : 'Nenhum procedimento encontrado. Importe pelo menu Procedimentos.'}
-                        </div>
-                      ) : (
-                        procedimentos.map(proc => (
+              )}
+
+              {/* Campo de busca */}
+              <div className="relative">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar por código ou descrição (ex: 0101, consulta)..."
+                    className="pl-9"
+                    value={procSearch}
+                    onChange={e => { setProcSearch(e.target.value); setShowProcSearch(true); }}
+                    onFocus={() => setShowProcSearch(true)}
+                  />
+                </div>
+                {showProcSearch && procSearch.length >= 2 && (
+                  <div className="absolute z-50 w-full mt-1 border border-border rounded-lg bg-card shadow-lg max-h-52 overflow-y-auto">
+                    {!procedimentos || procedimentos.length === 0 ? (
+                      <div className="p-3 text-sm text-muted-foreground text-center">
+                        Nenhum procedimento encontrado. Importe pelo menu Procedimentos.
+                      </div>
+                    ) : (
+                      procedimentos.map(proc => {
+                        const jaAdicionado = procedimentosSelecionados.some(p => p.id === proc.id);
+                        return (
                           <button
                             key={proc.id}
                             type="button"
-                            className="w-full text-left p-3 hover:bg-muted/50 transition-colors border-b border-border last:border-0"
-                            onClick={() => selectProcedimento(proc)}
+                            disabled={jaAdicionado}
+                            className="w-full text-left p-3 hover:bg-muted/50 transition-colors border-b border-border last:border-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => adicionarProcedimento(proc)}
                           >
                             <div className="flex items-center gap-2">
                               <span className="font-mono text-xs font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">{proc.codigo}</span>
                               <span className="text-sm flex-1">{proc.descricao}</span>
+                              {jaAdicionado && <Badge variant="outline" className="text-xs">Adicionado</Badge>}
                             </div>
                             {proc.complexidade && <p className="text-xs text-muted-foreground mt-0.5">{proc.complexidade}</p>}
                           </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">Busque por código SIGTAP ou nome do procedimento. Importe mais em Procedimentos &gt; Importar do SIGTAP.</p>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {editing
+                  ? 'Busque e selecione o procedimento SIGTAP.'
+                  : 'Adicione múltiplos procedimentos. Cada um criará uma solicitação com protocolo próprio.'}
+              </p>
             </div>
 
             {/* Prioridade e CID */}
@@ -515,10 +586,27 @@ export default function Solicitacoes() {
               <Textarea id="obs" rows={3} placeholder="Informações adicionais..." value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} />
             </div>
 
+            {/* Resumo do que será criado */}
+            {!editing && procedimentosSelecionados.length > 1 && (
+              <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 text-sm text-primary">
+                <strong>{procedimentosSelecionados.length} solicitações</strong> serão criadas, uma para cada procedimento selecionado, cada uma com seu próprio protocolo.
+              </div>
+            )}
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
-              <Button type="submit" className="gradient-primary text-primary-foreground" disabled={createMutation.isPending || !form.paciente_id}>
-                {createMutation.isPending ? 'Salvando...' : editing ? 'Atualizar' : 'Criar Solicitação'}
+              <Button
+                type="submit"
+                className="gradient-primary text-primary-foreground"
+                disabled={createMutation.isPending || !form.paciente_id}
+              >
+                {createMutation.isPending
+                  ? 'Salvando...'
+                  : editing
+                    ? 'Atualizar'
+                    : procedimentosSelecionados.length > 1
+                      ? `Criar ${procedimentosSelecionados.length} Solicitações`
+                      : 'Criar Solicitação'}
               </Button>
             </DialogFooter>
           </form>
