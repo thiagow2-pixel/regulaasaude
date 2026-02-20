@@ -3,166 +3,78 @@ import { X, Send, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 
-/* ── Mascote Vita — enfermeira animada ── */
+/* ── Mascote animado SVG — Vita ── */
 function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: boolean }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 120 160"
+      viewBox="0 0 80 80"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      className={cn(animate && 'animate-bounce')}
+      style={animate ? { animationDuration: '2s' } : {}}
       aria-hidden="true"
     >
+      {/* Gradiente de fundo */}
       <defs>
-        <linearGradient id="vgUniform" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#E3F2FD" />
-          <stop offset="100%" stopColor="#BBDEFB" />
-        </linearGradient>
-        <linearGradient id="vgAccent" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#1565C0" />
+        <radialGradient id="vitaBg" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#1E88E5" />
           <stop offset="100%" stopColor="#00897B" />
-        </linearGradient>
-        <linearGradient id="vgSkin" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FDDCB5" />
-          <stop offset="100%" stopColor="#F5C49A" />
-        </linearGradient>
-        <linearGradient id="vgHair" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#5D4037" />
-          <stop offset="100%" stopColor="#3E2723" />
-        </linearGradient>
+        </radialGradient>
+        <radialGradient id="vitaFace" cx="50%" cy="40%" r="55%">
+          <stop offset="0%" stopColor="#FFF3E0" />
+          <stop offset="100%" stopColor="#FFE0B2" />
+        </radialGradient>
       </defs>
 
-      {/* ── CORPO / UNIFORME ── */}
-      {/* Tronco */}
-      <rect x="30" y="100" width="60" height="55" rx="14" fill="url(#vgUniform)" />
-      {/* Gola em V */}
-      <path d="M50 100 L60 118 L70 100" stroke="#90CAF9" strokeWidth="2" fill="none" />
-      {/* Bolso com cruz */}
-      <rect x="72" y="112" width="14" height="12" rx="3" fill="white" stroke="#90CAF9" strokeWidth="1" />
-      <rect x="78" y="113" width="2" height="10" rx="1" fill="#E53935" />
-      <rect x="73" y="117" width="12" height="2" rx="1" fill="#E53935" />
-      {/* Listras decorativas na manga */}
-      <path d="M30 118 Q22 122 20 132 Q18 142 24 150 Q27 155 30 155" stroke="url(#vgAccent)" strokeWidth="2" fill="none" strokeLinecap="round" />
-      {/* Manga direita — braço que acena */}
-      <g>
-        {animate ? (
-          <animateTransform
-            attributeName="transform"
-            type="rotate"
-            values="-5 90 118; 20 90 118; -5 90 118"
-            dur="2s"
-            repeatCount="indefinite"
-          />
-        ) : null}
-        <path d="M90 118 Q98 122 100 132 Q102 142 96 150 Q93 155 90 155" stroke="url(#vgAccent)" strokeWidth="2" fill="none" strokeLinecap="round" />
-        <ellipse cx="100" cy="124" rx="9" ry="16" fill="url(#vgSkin)" transform="rotate(20 100 124)" />
-        {/* Mão acenando */}
-        <ellipse cx="104" cy="138" rx="7" ry="6" fill="url(#vgSkin)" />
-        {/* Dedinhos */}
-        <ellipse cx="101" cy="133" rx="2" ry="4" fill="url(#vgSkin)" transform="rotate(-15 101 133)" />
-        <ellipse cx="105" cy="131" rx="2" ry="4.5" fill="url(#vgSkin)" transform="rotate(-5 105 131)" />
-        <ellipse cx="109" cy="132" rx="2" ry="4" fill="url(#vgSkin)" transform="rotate(10 109 132)" />
-        <ellipse cx="111" cy="135" rx="1.8" ry="3.5" fill="url(#vgSkin)" transform="rotate(20 111 135)" />
-      </g>
-      {/* Braço esquerdo (segura prancheta) */}
-      <ellipse cx="20" cy="124" rx="9" ry="16" fill="url(#vgSkin)" transform="rotate(-20 20 124)" />
-      {/* Prancheta */}
-      <rect x="6" y="130" width="20" height="26" rx="3" fill="#E8EAF6" stroke="#9FA8DA" strokeWidth="1.5" />
-      <rect x="10" y="128" width="12" height="4" rx="2" fill="#9FA8DA" />
-      <line x1="10" y1="138" x2="22" y2="138" stroke="#9FA8DA" strokeWidth="1.2" />
-      <line x1="10" y1="142" x2="22" y2="142" stroke="#9FA8DA" strokeWidth="1.2" />
-      <line x1="10" y1="146" x2="18" y2="146" stroke="#9FA8DA" strokeWidth="1.2" />
+      {/* Corpo arredondado */}
+      <ellipse cx="40" cy="52" rx="22" ry="18" fill="url(#vitaBg)" />
 
-      {/* ── ESTETOSCÓPIO ── */}
-      <path d="M48 104 Q40 108 38 116 Q36 124 40 128" stroke="#37474F" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-      <path d="M72 104 Q80 108 82 116 Q84 124 80 128" stroke="#37474F" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-      <path d="M40 128 Q60 136 80 128" stroke="#37474F" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-      <circle cx="60" cy="136" r="4" fill="#546E7A" />
-      <circle cx="60" cy="136" r="2" fill="#90A4AE" />
+      {/* Cabeça */}
+      <circle cx="40" cy="30" r="22" fill="url(#vitaFace)" />
 
-      {/* ── PESCOÇO ── */}
-      <rect x="51" y="88" width="18" height="16" rx="6" fill="url(#vgSkin)" />
+      {/* Touca médica */}
+      <path d="M19 26 Q20 10 40 10 Q60 10 61 26 Z" fill="url(#vitaBg)" />
+      <rect x="28" y="10" width="24" height="4" rx="2" fill="white" opacity="0.8" />
+      {/* Cruz na touca */}
+      <rect x="37" y="7" width="6" height="14" rx="2" fill="white" opacity="0.9" />
+      <rect x="33" y="11" width="14" height="6" rx="2" fill="white" opacity="0.9" />
 
-      {/* ── CABEÇA ── */}
-      <ellipse cx="60" cy="68" rx="32" ry="34" fill="url(#vgSkin)" />
+      {/* Olhos */}
+      <ellipse cx="32" cy="30" rx="4" ry="4.5" fill="#1A237E" />
+      <ellipse cx="48" cy="30" rx="4" ry="4.5" fill="#1A237E" />
+      {/* Brilho nos olhos */}
+      <circle cx="33.5" cy="28.5" r="1.5" fill="white" />
+      <circle cx="49.5" cy="28.5" r="1.5" fill="white" />
 
-      {/* ── CABELO — coque ── */}
-      {/* Cabelo base */}
-      <path d="M28 58 Q26 34 60 34 Q94 34 92 58 Q92 44 60 44 Q28 44 28 58 Z" fill="url(#vgHair)" />
-      {/* Franja */}
-      <path d="M30 56 Q32 44 60 42 Q88 44 90 56" fill="url(#vgHair)" />
-      {/* Coque no topo */}
-      <ellipse cx="60" cy="36" rx="14" ry="10" fill="url(#vgHair)" />
-      <ellipse cx="60" cy="30" rx="10" ry="8" fill="url(#vgHair)" />
-      {/* Mechas laterais */}
-      <path d="M28 64 Q24 72 26 82" stroke="url(#vgHair)" strokeWidth="8" strokeLinecap="round" fill="none" />
-      <path d="M92 64 Q96 72 94 82" stroke="url(#vgHair)" strokeWidth="8" strokeLinecap="round" fill="none" />
-      {/* Presilha do coque */}
-      <ellipse cx="60" cy="28" rx="6" ry="3" fill="#E53935" opacity="0.85" />
-
-      {/* ── TOUCA / TIARA COM CRUZ ── */}
-      <rect x="38" y="40" width="44" height="12" rx="6" fill="white" opacity="0.95" />
-      <rect x="57" y="36" width="6" height="20" rx="3" fill="#E53935" />
-      <rect x="51" y="42" width="18" height="6" rx="3" fill="#E53935" />
-
-      {/* ── ROSTO ── */}
       {/* Sobrancelhas */}
-      <path d="M42 58 Q48 55 52 58" stroke="#5D4037" strokeWidth="2" strokeLinecap="round" fill="none" />
-      <path d="M68 58 Q72 55 78 58" stroke="#5D4037" strokeWidth="2" strokeLinecap="round" fill="none" />
-
-      {/* Olhos com piscar */}
-      <ellipse cx="47" cy="65" rx="6" ry="6.5" fill="white" />
-      <ellipse cx="73" cy="65" rx="6" ry="6.5" fill="white" />
-      <ellipse cx="47" cy="65.5" rx="4" ry="4.5" fill="#1565C0" />
-      <ellipse cx="73" cy="65.5" rx="4" ry="4.5" fill="#1565C0" />
-      <circle cx="48.5" cy="63.5" r="1.8" fill="white" />
-      <circle cx="74.5" cy="63.5" r="1.8" fill="white" />
-      <ellipse cx="47" cy="65.5" rx="2" ry="2.2" fill="#0D47A1" />
-      <ellipse cx="73" cy="65.5" rx="2" ry="2.2" fill="#0D47A1" />
-
-      {/* Pestanas superiores */}
-      <path d="M41 61 Q44 59 47 60" stroke="#3E2723" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-      <path d="M67 61 Q70 59 73 60" stroke="#3E2723" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-
-      {/* Piscar animado */}
-      {animate && (
-        <>
-          <ellipse cx="47" cy="65" rx="6" ry="6.5" fill="url(#vgSkin)">
-            <animate attributeName="ry" values="6.5;0.5;6.5;6.5;6.5" dur="4s" repeatCount="indefinite" />
-          </ellipse>
-          <ellipse cx="73" cy="65" rx="6" ry="6.5" fill="url(#vgSkin)">
-            <animate attributeName="ry" values="6.5;0.5;6.5;6.5;6.5" dur="4s" repeatCount="indefinite" />
-          </ellipse>
-        </>
-      )}
-
-      {/* Nariz */}
-      <path d="M58 72 Q60 76 62 72" stroke="#D4956A" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <path d="M28 24 Q32 22 36 24" stroke="#5D4037" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <path d="M44 24 Q48 22 52 24" stroke="#5D4037" strokeWidth="1.5" strokeLinecap="round" fill="none" />
 
       {/* Sorriso */}
-      <path d="M47 80 Q60 90 73 80" stroke="#C0392B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      <path d="M32 37 Q40 44 48 37" stroke="#E64A19" strokeWidth="2" strokeLinecap="round" fill="none" />
 
       {/* Bochechas */}
-      <ellipse cx="38" cy="74" rx="7" ry="4.5" fill="#F48FB1" opacity="0.38" />
-      <ellipse cx="82" cy="74" rx="7" ry="4.5" fill="#F48FB1" opacity="0.38" />
+      <ellipse cx="27" cy="36" rx="5" ry="3" fill="#FFAB91" opacity="0.5" />
+      <ellipse cx="53" cy="36" rx="5" ry="3" fill="#FFAB91" opacity="0.5" />
 
-      {/* ── PERNAS / SAPATOS ── */}
-      <rect x="38" y="150" width="16" height="10" rx="4" fill="#BBDEFB" />
-      <rect x="66" y="150" width="16" height="10" rx="4" fill="#BBDEFB" />
-      <rect x="36" y="156" width="20" height="6" rx="3" fill="#1565C0" />
-      <rect x="64" y="156" width="20" height="6" rx="3" fill="#1565C0" />
+      {/* Braços */}
+      <ellipse cx="20" cy="55" rx="5" ry="9" fill="url(#vitaBg)" transform="rotate(-20 20 55)" />
+      <ellipse cx="60" cy="55" rx="5" ry="9" fill="url(#vitaBg)" transform="rotate(20 60 55)" />
 
-      {/* ── RESPIRAÇÃO leve no corpo ── */}
+      {/* Estetoscópio */}
+      <path d="M34 48 Q30 52 30 58 Q30 64 36 64" stroke="#37474F" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <circle cx="36" cy="64" r="2.5" fill="#37474F" />
+
+      {/* Pulso animado */}
       {animate && (
-        <animateTransform
-          attributeName="transform"
-          type="translate"
-          values="0 0; 0 -1.5; 0 0"
-          dur="3s"
-          repeatCount="indefinite"
-          additive="sum"
-        />
+        <g>
+          <circle cx="40" cy="80" r="3" fill="rgba(14,120,210,0.3)">
+            <animate attributeName="r" values="3;12;3" dur="2s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite" />
+          </circle>
+        </g>
       )}
     </svg>
   );
