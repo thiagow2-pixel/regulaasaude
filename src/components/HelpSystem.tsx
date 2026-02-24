@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Send, Loader2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
+import { X, Send, Loader2, Mic, MicOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const VITA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/vita-chat`;
@@ -68,54 +68,6 @@ interface HelpSystemProps {
   context?: string;
 }
 
-/* ── TTS Helper ── */
-function stripEmojis(text: string): string {
-  return text
-    .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F1E0}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-}
-
-function pickFemaleVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
-  const ptBrVoices = voices.filter(v => v.lang === 'pt-BR');
-  const ptVoices = ptBrVoices.length > 0 ? ptBrVoices : voices.filter(v => v.lang.startsWith('pt'));
-
-  // Priority: Google português do Brasil (most natural female voice)
-  const google = ptVoices.find(v => v.name.toLowerCase().includes('google') && v.lang === 'pt-BR');
-  if (google) return google;
-
-  // Fallback: any female-sounding pt-BR voice
-  const femaleKeywords = ['female', 'feminino', 'luciana', 'francisca', 'vitória', 'maria'];
-  const female = ptVoices.find(v => femaleKeywords.some(k => v.name.toLowerCase().includes(k)));
-  if (female) return female;
-
-  return ptVoices[0] || null;
-}
-
-function speakText(text: string, onEnd?: () => void) {
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-
-  const cleanText = stripEmojis(text);
-  if (!cleanText) { onEnd?.(); return; }
-
-  const utterance = new SpeechSynthesisUtterance(cleanText);
-  utterance.lang = 'pt-BR';
-  utterance.rate = 1.25;
-  utterance.pitch = 1.05;
-
-  const voice = pickFemaleVoice();
-  if (voice) utterance.voice = voice;
-
-  if (onEnd) utterance.onend = onEnd;
-  window.speechSynthesis.speak(utterance);
-}
-
-function stopSpeaking() {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-}
-
 /* ── STT Helper (Web Speech API) ── */
 function createRecognition(): any | null {
   const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -128,7 +80,7 @@ function createRecognition(): any | null {
 }
 
 /* ── Bolha de mensagem ── */
-function MessageBubble({ msg, onSpeak, isSpeaking }: { msg: Message; onSpeak?: () => void; isSpeaking?: boolean }) {
+function MessageBubble({ msg }: { msg: Message }) {
   const isUser = msg.role === 'user';
   return (
     <div className={cn('flex gap-2 mb-3', isUser ? 'flex-row-reverse' : 'flex-row')}>
@@ -137,28 +89,16 @@ function MessageBubble({ msg, onSpeak, isSpeaking }: { msg: Message; onSpeak?: (
           <VitaMascot size={28} />
         </div>
       )}
-      <div className="flex flex-col gap-1 max-w-[78%]">
-        <div
-          className={cn(
-            'px-3 py-2 rounded-2xl text-sm leading-relaxed',
-            isUser
-              ? 'text-white rounded-br-none'
-              : 'bg-muted text-foreground rounded-bl-none'
-          )}
-          style={isUser ? { background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' } : {}}
-        >
-          {msg.content}
-        </div>
-        {!isUser && msg.content && onSpeak && (
-          <button
-            onClick={onSpeak}
-            className="self-start ml-1 p-1 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-            aria-label={isSpeaking ? 'Parar leitura' : 'Ouvir resposta'}
-            title={isSpeaking ? 'Parar leitura' : 'Ouvir resposta'}
-          >
-            {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          </button>
+      <div
+        className={cn(
+          'max-w-[78%] px-3 py-2 rounded-2xl text-sm leading-relaxed',
+          isUser
+            ? 'text-white rounded-br-none'
+            : 'bg-muted text-foreground rounded-bl-none'
         )}
+        style={isUser ? { background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' } : {}}
+      >
+        {msg.content}
       </div>
     </div>
   );
@@ -171,19 +111,15 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [presented, setPresented] = useState(false);
-  const [autoSpeak, setAutoSpeak] = useState(true);
-  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
-  const lastAssistantLenRef = useRef(0);
 
   const isPortal = context === 'portal';
   const subtitle = isPortal ? 'Portal da Transparência' : 'Assistente RegulaSaúde';
   const placeholder = isPortal ? 'Dúvidas sobre o portal...' : 'Pergunte à Vita...';
 
-  const hasTTS = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const hasSTT = typeof window !== 'undefined' && (('SpeechRecognition' in window) || ('webkitSpeechRecognition' in window));
 
   /* Auto scroll */
@@ -204,70 +140,12 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
     }
   }, [open]);
 
-  /* Cleanup speech on unmount/close */
+  /* Cleanup STT on unmount */
   useEffect(() => {
     return () => {
-      stopSpeaking();
       recognitionRef.current?.abort();
     };
   }, []);
-
-  useEffect(() => {
-    if (!open) {
-      stopSpeaking();
-      setSpeakingIdx(null);
-    }
-  }, [open]);
-
-  /* Load voices (some browsers load async) */
-  useEffect(() => {
-    if (hasTTS) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-    }
-  }, [hasTTS]);
-
-  /* Auto-speak when new assistant message completes */
-  useEffect(() => {
-    if (!autoSpeak || !hasTTS || loading) return;
-    const lastMsg = messages[messages.length - 1];
-    if (lastMsg?.role === 'assistant' && lastMsg.content && messages.length > lastAssistantLenRef.current) {
-      lastAssistantLenRef.current = messages.length;
-
-      // Portal: don't auto-speak individual consultation results
-      if (isPortal && containsIndividualData(lastMsg.content)) return;
-
-      const idx = messages.length - 1;
-      setSpeakingIdx(idx);
-      speakText(lastMsg.content, () => setSpeakingIdx(null));
-    }
-  }, [loading, messages, autoSpeak, hasTTS, isPortal]);
-
-  function containsIndividualData(text: string): boolean {
-    // Detect if response contains individual patient data (CPF, protocol, position)
-    const patterns = [/cpf/i, /protocolo\s*:?\s*REG-/i, /posição\s*:?\s*\d+/i, /data de nascimento/i];
-    return patterns.some(p => p.test(text));
-  }
-
-  function handleSpeak(idx: number) {
-    if (speakingIdx === idx) {
-      stopSpeaking();
-      setSpeakingIdx(null);
-      return;
-    }
-    const msg = messages[idx];
-    if (!msg || msg.role !== 'assistant') return;
-
-    if (isPortal && containsIndividualData(msg.content)) {
-      // Don't speak individual data on portal
-      speakText('Por segurança, não posso ler em voz alta dados de consulta individual.', () => setSpeakingIdx(null));
-      setSpeakingIdx(idx);
-      return;
-    }
-
-    setSpeakingIdx(idx);
-    speakText(msg.content, () => setSpeakingIdx(null));
-  }
 
   function toggleListening() {
     if (listening) {
@@ -429,16 +307,6 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              {hasTTS && (
-                <button
-                  onClick={() => { setAutoSpeak(a => !a); if (autoSpeak) stopSpeaking(); }}
-                  className="p-1 rounded-full hover:bg-white/20 transition-colors text-white"
-                  aria-label={autoSpeak ? 'Desativar leitura automática' : 'Ativar leitura automática'}
-                  title={autoSpeak ? 'Voz ativa' : 'Voz desativada'}
-                >
-                  {autoSpeak ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                </button>
-              )}
               <button
                 onClick={() => setOpen(false)}
                 className="p-1 rounded-full hover:bg-white/20 transition-colors text-white"
@@ -458,12 +326,7 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
               </div>
             )}
             {messages.map((msg, i) => (
-              <MessageBubble
-                key={i}
-                msg={msg}
-                onSpeak={msg.role === 'assistant' && hasTTS ? () => handleSpeak(i) : undefined}
-                isSpeaking={speakingIdx === i}
-              />
+              <MessageBubble key={i} msg={msg} />
             ))}
             {loading && messages[messages.length - 1]?.role !== 'assistant' && (
               <div className="flex items-center gap-2 mb-3">
