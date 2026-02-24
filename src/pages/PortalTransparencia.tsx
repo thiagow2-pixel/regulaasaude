@@ -505,15 +505,18 @@ export default function PortalTransparencia() {
 
                   {resultados !== null && (
                     <div className="space-y-3">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-primary" />
-                        <p className="text-sm font-semibold text-foreground">
-                          Paciente: <span className="text-primary">{nomePaciente}</span>
-                          {' · '}
-                          {resultados.length === 0
-                            ? 'Nenhuma solicitação encontrada.'
-                            : `${resultados.length} solicitação(ões) encontrada(s):`}
-                        </p>
+                      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <Users className="w-5 h-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="text-lg font-bold text-foreground">{nomePaciente}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {resultados.length === 0
+                              ? 'Nenhuma solicitação encontrada.'
+                              : `${resultados.length} solicitação(ões) encontrada(s)`}
+                          </p>
+                        </div>
                       </div>
                       {resultados.length > 0 && (
                         <Table>
