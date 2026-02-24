@@ -236,6 +236,119 @@ export type Database = {
         }
         Relationships: []
       }
+      credenciais_governamentais: {
+        Row: {
+          ambiente: string
+          api_key: string | null
+          api_secret: string | null
+          certificado_base64: string | null
+          certificado_nome: string | null
+          certificado_validade: string | null
+          created_at: string
+          id: string
+          municipio_id: string
+          nome_sistema: string
+          observacoes: string | null
+          status_integracao: string
+          tipo_sistema: string
+          ultima_verificacao: string | null
+          updated_at: string
+          url_endpoint: string | null
+        }
+        Insert: {
+          ambiente?: string
+          api_key?: string | null
+          api_secret?: string | null
+          certificado_base64?: string | null
+          certificado_nome?: string | null
+          certificado_validade?: string | null
+          created_at?: string
+          id?: string
+          municipio_id: string
+          nome_sistema: string
+          observacoes?: string | null
+          status_integracao?: string
+          tipo_sistema?: string
+          ultima_verificacao?: string | null
+          updated_at?: string
+          url_endpoint?: string | null
+        }
+        Update: {
+          ambiente?: string
+          api_key?: string | null
+          api_secret?: string | null
+          certificado_base64?: string | null
+          certificado_nome?: string | null
+          certificado_validade?: string | null
+          created_at?: string
+          id?: string
+          municipio_id?: string
+          nome_sistema?: string
+          observacoes?: string | null
+          status_integracao?: string
+          tipo_sistema?: string
+          ultima_verificacao?: string | null
+          updated_at?: string
+          url_endpoint?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credenciais_governamentais_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credenciais_logs: {
+        Row: {
+          created_at: string
+          credencial_id: string
+          detalhes: Json | null
+          id: string
+          mensagem: string | null
+          municipio_id: string
+          status: string
+          tipo: string
+        }
+        Insert: {
+          created_at?: string
+          credencial_id: string
+          detalhes?: Json | null
+          id?: string
+          mensagem?: string | null
+          municipio_id: string
+          status?: string
+          tipo?: string
+        }
+        Update: {
+          created_at?: string
+          credencial_id?: string
+          detalhes?: Json | null
+          id?: string
+          mensagem?: string | null
+          municipio_id?: string
+          status?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credenciais_logs_credencial_id_fkey"
+            columns: ["credencial_id"]
+            isOneToOne: false
+            referencedRelation: "credenciais_governamentais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credenciais_logs_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dispensacoes: {
         Row: {
           created_at: string | null

@@ -12,8 +12,9 @@ import { useToast } from '@/hooks/use-toast';
 import {
   RefreshCw, CheckCircle2, Clock, AlertTriangle, Database, Wifi,
   ArrowRight, Settings, Send, Download, Activity, Link2, FileWarning,
-  Info, Shield, Loader2, Calendar, BarChart3
+  Info, Shield, Loader2, Calendar, BarChart3, Key
 } from 'lucide-react';
+import CredenciaisGovernamentais from '@/components/esus/CredenciaisGovernamentais';
 
 interface ESUSConfig {
   id?: string;
@@ -254,6 +255,7 @@ export default function ESUS() {
           <TabsTrigger value="fila" className="gap-1.5"><Activity className="w-3.5 h-3.5" />Fila para e-SUS</TabsTrigger>
           <TabsTrigger value="config" className="gap-1.5"><Settings className="w-3.5 h-3.5" />Configuração</TabsTrigger>
           <TabsTrigger value="logs" className="gap-1.5"><BarChart3 className="w-3.5 h-3.5" />Histórico de Sincronização</TabsTrigger>
+          <TabsTrigger value="credenciais" className="gap-1.5"><Key className="w-3.5 h-3.5" />Credenciais Gov.</TabsTrigger>
         </TabsList>
 
         {/* Aba: Fila para e-SUS */}
@@ -551,6 +553,11 @@ export default function ESUS() {
               </Table>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Aba: Credenciais Governamentais */}
+        <TabsContent value="credenciais" className="mt-4">
+          <CredenciaisGovernamentais />
         </TabsContent>
       </Tabs>
     </div>
