@@ -386,7 +386,7 @@ export default function Login() {
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
-                  <Activity className="w-4 h-4 animate-spin" /> Verificando...
+                  <Activity className="w-4 h-4" style={{ animation: 'heartbeat 1s ease-in-out infinite' }} /> Verificando...
                 </span>
               ) : 'Entrar no Sistema'}
             </button>
