@@ -216,7 +216,7 @@ export default function Login() {
         {/* Background image – gestão de saúde */}
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${doctorBg})`, opacity: 0.45 }}
+          style={{ backgroundImage: `url(${doctorBg})`, opacity: 0.7 }}
         />
 
         {/* Animated particles */}
@@ -362,18 +362,32 @@ export default function Login() {
               </div>
             </div>
 
-            <Button
+            <button
               type="submit"
-              className="w-full h-11 text-sm font-semibold"
-              style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' }}
               disabled={loading}
+              className="w-full h-11 text-sm font-semibold text-white rounded-md transition-all duration-300 relative overflow-hidden group disabled:opacity-60"
+              style={{
+                background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
+                backgroundSize: '200% 200%',
+                backgroundPosition: '0% 50%',
+              }}
+              onMouseEnter={e => {
+                (e.currentTarget as HTMLButtonElement).style.backgroundPosition = '100% 50%';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 20px hsla(var(--primary), 0.4)';
+                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)';
+              }}
+              onMouseLeave={e => {
+                (e.currentTarget as HTMLButtonElement).style.backgroundPosition = '0% 50%';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
+                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
+              }}
             >
               {loading ? (
-                <span className="flex items-center gap-2">
+                <span className="flex items-center justify-center gap-2">
                   <Activity className="w-4 h-4 animate-pulse" /> Verificando...
                 </span>
               ) : 'Entrar no Sistema'}
-            </Button>
+            </button>
           </form>
 
           {/* Security badge */}
