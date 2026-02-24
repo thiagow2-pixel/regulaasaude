@@ -208,7 +208,7 @@ export default function Dashboard() {
   const totalFila = stats.fila_urgente + stats.fila_prioritario + stats.fila_eletivo;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Welcome */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
