@@ -100,8 +100,8 @@ function speakText(text: string, onEnd?: () => void) {
 
   const utterance = new SpeechSynthesisUtterance(cleanText);
   utterance.lang = 'pt-BR';
-  utterance.rate = 0.95;
-  utterance.pitch = 1.15;
+  utterance.rate = 1.08;
+  utterance.pitch = 1.05;
 
   const voice = pickFemaleVoice();
   if (voice) utterance.voice = voice;
