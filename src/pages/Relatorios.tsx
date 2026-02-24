@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   FileBarChart, Users, ClipboardList, Syringe, Pill, Package,
@@ -48,23 +49,40 @@ function downloadCSV(filename: string, headers: string[], rows: string[][]) {
 }
 
 async function downloadPDF(title: string, headers: string[], rows: string[][]) {
-  const jsPDFModule = await import('jspdf');
-  const jsPDF = jsPDFModule.default || jsPDFModule.jsPDF;
-  await import('jspdf-autotable');
-  const doc = new jsPDF({ orientation: headers.length > 5 ? 'landscape' : 'portrait' });
-  doc.setFontSize(16);
-  doc.text(title, 14, 18);
-  doc.setFontSize(9);
-  doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, 25);
-  (doc as any).autoTable({
-    head: [headers],
-    body: rows,
-    startY: 30,
-    styles: { fontSize: 7, cellPadding: 2 },
-    headStyles: { fillColor: [59, 130, 246], textColor: 255 },
-    margin: { left: 10, right: 10 },
-  });
-  doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
+  try {
+    const { jsPDF } = await import('jspdf');
+    const autoTableModule = await import('jspdf-autotable');
+    const doc = new jsPDF({ orientation: headers.length > 5 ? 'landscape' : 'portrait' });
+    doc.setFontSize(16);
+    doc.text(title, 14, 18);
+    doc.setFontSize(9);
+    doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, 25);
+    
+    // Apply autoTable
+    if (typeof (doc as any).autoTable === 'function') {
+      (doc as any).autoTable({
+        head: [headers],
+        body: rows,
+        startY: 30,
+        styles: { fontSize: 7, cellPadding: 2 },
+        headStyles: { fillColor: [59, 130, 246], textColor: 255 },
+        margin: { left: 10, right: 10 },
+      });
+    } else if (autoTableModule.default) {
+      autoTableModule.default(doc, {
+        head: [headers],
+        body: rows,
+        startY: 30,
+        styles: { fontSize: 7, cellPadding: 2 },
+        headStyles: { fillColor: [59, 130, 246], textColor: 255 },
+        margin: { left: 10, right: 10 },
+      });
+    }
+    doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
+  } catch (err) {
+    console.error('Erro ao gerar PDF:', err);
+    alert('Erro ao gerar PDF. Tente novamente.');
+  }
 }
 
 export default function Relatorios() {
@@ -75,6 +93,10 @@ export default function Relatorios() {
   const [dataFim, setDataFim] = useState('');
   const [previewData, setPreviewData] = useState<{ headers: string[]; rows: string[][] } | null>(null);
   const [generating, setGenerating] = useState(false);
+  // Filtros específicos de solicitações
+  const [filtroStatus, setFiltroStatus] = useState<string>('todos');
+  const [filtroPrioridade, setFiltroPrioridade] = useState<string>('todos');
+  const [filtroRetorno, setFiltroRetorno] = useState<string>('todos');
 
   // Buscar permissões do usuário
   const { data: modulosPermitidos } = useQuery({
@@ -149,16 +171,22 @@ export default function Relatorios() {
           p.telefone ?? '', p.cidade ?? '', p.bairro ?? '', getPostoNome(p.posto_id),
         ]);
       } else if (selectedReport === 'solicitacoes') {
-        headers = ['Protocolo', 'Paciente', 'Procedimento', 'Prioridade', 'Status', 'Data Solicitação', 'Agendamento', 'Posto Origem'];
+        headers = ['Protocolo', 'Paciente', 'Procedimento', 'Prioridade', 'Status', 'Retorno', 'Data Solicitação', 'Agendamento', 'Posto Origem'];
         let q = supabase.from('solicitacoes')
-          .select('protocolo, prioridade, status, data_solicitacao, data_agendamento, posto_origem_id, pacientes(nome), procedimentos(descricao)')
+          .select('protocolo, prioridade, status, retorno, data_solicitacao, data_agendamento, posto_origem_id, pacientes(nome), procedimentos(descricao)')
           .order('data_solicitacao', { ascending: false }).limit(1000);
         if (dataInicio) q = q.gte('data_solicitacao', dataInicio);
         if (dataFim) q = q.lte('data_solicitacao', dataFim + 'T23:59:59');
+        if (filtroStatus === 'na_fila') q = q.in('status', ['pendente', 'em_analise'] as any);
+        else if (filtroStatus !== 'todos') q = q.eq('status', filtroStatus as any);
+        if (filtroPrioridade !== 'todos') q = q.eq('prioridade', filtroPrioridade as any);
+        if (filtroRetorno === 'sim') q = q.eq('retorno', true);
+        else if (filtroRetorno === 'nao') q = q.eq('retorno', false);
         const { data } = await q;
         rows = (data ?? []).map((s: any) => [
           s.protocolo ?? '', s.pacientes?.nome ?? '', s.procedimentos?.descricao ?? '',
-          s.prioridade, s.status, fmtDate(s.data_solicitacao) ?? '', fmtDate(s.data_agendamento) ?? '',
+          s.prioridade, s.status, s.retorno ? 'Sim' : 'Não',
+          fmtDate(s.data_solicitacao) ?? '', fmtDate(s.data_agendamento) ?? '',
           getPostoNome(s.posto_origem_id),
         ]);
       } else if (selectedReport === 'vacinas') {
@@ -290,6 +318,49 @@ export default function Relatorios() {
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
                       <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
+                    </div>
+                  </div>
+                )}
+
+                {/* Filtros específicos de Solicitações */}
+                {selectedReport === 'solicitacoes' && (
+                  <div className="flex items-end gap-3 flex-wrap">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Status</Label>
+                      <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+                        <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todos">Todos</SelectItem>
+                          <SelectItem value="na_fila">Na Fila (Pendente/Análise)</SelectItem>
+                          <SelectItem value="agendada">Agendada</SelectItem>
+                          <SelectItem value="realizada">Realizada</SelectItem>
+                          <SelectItem value="cancelada">Cancelada</SelectItem>
+                          <SelectItem value="negada">Negada</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Prioridade</Label>
+                      <Select value={filtroPrioridade} onValueChange={setFiltroPrioridade}>
+                        <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todos">Todas</SelectItem>
+                          <SelectItem value="urgente">Urgente</SelectItem>
+                          <SelectItem value="prioritario">Prioritário</SelectItem>
+                          <SelectItem value="eletivo">Eletivo</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Retorno</Label>
+                      <Select value={filtroRetorno} onValueChange={setFiltroRetorno}>
+                        <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todos">Todos</SelectItem>
+                          <SelectItem value="sim">Somente retornos</SelectItem>
+                          <SelectItem value="nao">Somente novos</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 )}
