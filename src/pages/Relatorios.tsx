@@ -163,14 +163,35 @@ export default function Relatorios() {
       let rows: string[][] = [];
 
       if (selectedReport === 'pacientes') {
-        headers = ['Nome', 'CPF', 'CNS', 'Nascimento', 'Sexo', 'Telefone', 'Cidade', 'Bairro', 'Posto de Saúde'];
+        headers = ['Nome', 'CPF', 'CNS', 'Nascimento', 'Idade', 'Sexo', 'Telefone', 'Cidade', 'Bairro', 'Posto de Saúde'];
         const { data } = await supabase.from('pacientes')
           .select('nome, cpf, cns, data_nascimento, sexo, telefone, cidade, bairro, posto_id')
           .eq('ativo', true).order('nome').limit(1000);
-        rows = (data ?? []).map(p => [
-          p.nome, p.cpf ?? '', p.cns ?? '', fmtDate(p.data_nascimento) ?? '', p.sexo ?? '',
-          p.telefone ?? '', p.cidade ?? '', p.bairro ?? '', getPostoNome(p.posto_id),
-        ]);
+        const calcIdadePac = (dn: string | null) => {
+          if (!dn) return null;
+          const hoje = new Date();
+          const nasc = new Date(dn);
+          let idade = hoje.getFullYear() - nasc.getFullYear();
+          if (hoje.getMonth() < nasc.getMonth() || (hoje.getMonth() === nasc.getMonth() && hoje.getDate() < nasc.getDate())) idade--;
+          return idade;
+        };
+        const faixaOkPac = (dn: string | null) => {
+          if (filtroIdade === 'todos') return true;
+          const idade = calcIdadePac(dn);
+          if (idade === null) return false;
+          if (filtroIdade === 'crianca') return idade <= 11;
+          if (filtroIdade === 'jovem_adulto') return idade >= 12 && idade <= 59;
+          if (filtroIdade === 'idoso') return idade >= 60;
+          return true;
+        };
+        rows = (data ?? []).filter(p => faixaOkPac(p.data_nascimento)).map(p => {
+          const idade = calcIdadePac(p.data_nascimento);
+          return [
+            p.nome, p.cpf ?? '', p.cns ?? '', fmtDate(p.data_nascimento) ?? '',
+            idade !== null ? `${idade} anos` : '', p.sexo ?? '',
+            p.telefone ?? '', p.cidade ?? '', p.bairro ?? '', getPostoNome(p.posto_id),
+          ];
+        });
       } else if (selectedReport === 'solicitacoes') {
         headers = ['Protocolo', 'Paciente', 'Idade', 'Procedimento', 'Prioridade', 'Status', 'Retorno', 'Data Solicitação', 'Agendamento', 'Posto Origem'];
         let q = supabase.from('solicitacoes')
@@ -340,6 +361,24 @@ export default function Relatorios() {
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
                       <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
+                    </div>
+                  </div>
+                )}
+
+                {/* Filtro de faixa etária para Pacientes */}
+                {selectedReport === 'pacientes' && (
+                  <div className="flex items-end gap-3 flex-wrap">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Faixa Etária</Label>
+                      <Select value={filtroIdade} onValueChange={setFiltroIdade}>
+                        <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todos">Todas</SelectItem>
+                          <SelectItem value="crianca">Criança (0-11)</SelectItem>
+                          <SelectItem value="jovem_adulto">Jovem/Adulto (12-59)</SelectItem>
+                          <SelectItem value="idoso">Idoso (60+)</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 )}
