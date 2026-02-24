@@ -97,6 +97,7 @@ export default function Relatorios() {
   const [filtroStatus, setFiltroStatus] = useState<string>('todos');
   const [filtroPrioridade, setFiltroPrioridade] = useState<string>('todos');
   const [filtroRetorno, setFiltroRetorno] = useState<string>('todos');
+  const [filtroIdade, setFiltroIdade] = useState<string>('todos');
 
   // Buscar permissões do usuário
   const { data: modulosPermitidos } = useQuery({
@@ -171,9 +172,9 @@ export default function Relatorios() {
           p.telefone ?? '', p.cidade ?? '', p.bairro ?? '', getPostoNome(p.posto_id),
         ]);
       } else if (selectedReport === 'solicitacoes') {
-        headers = ['Protocolo', 'Paciente', 'Procedimento', 'Prioridade', 'Status', 'Retorno', 'Data Solicitação', 'Agendamento', 'Posto Origem'];
+        headers = ['Protocolo', 'Paciente', 'Idade', 'Procedimento', 'Prioridade', 'Status', 'Retorno', 'Data Solicitação', 'Agendamento', 'Posto Origem'];
         let q = supabase.from('solicitacoes')
-          .select('protocolo, prioridade, status, retorno, data_solicitacao, data_agendamento, posto_origem_id, pacientes(nome), procedimentos(descricao)')
+          .select('protocolo, prioridade, status, retorno, data_solicitacao, data_agendamento, posto_origem_id, pacientes(nome, data_nascimento), procedimentos(descricao)')
           .order('data_solicitacao', { ascending: false }).limit(1000);
         if (dataInicio) q = q.gte('data_solicitacao', dataInicio);
         if (dataFim) q = q.lte('data_solicitacao', dataFim + 'T23:59:59');
@@ -183,12 +184,33 @@ export default function Relatorios() {
         if (filtroRetorno === 'sim') q = q.eq('retorno', true);
         else if (filtroRetorno === 'nao') q = q.eq('retorno', false);
         const { data } = await q;
-        rows = (data ?? []).map((s: any) => [
-          s.protocolo ?? '', s.pacientes?.nome ?? '', s.procedimentos?.descricao ?? '',
-          s.prioridade, s.status, s.retorno ? 'Sim' : 'Não',
-          fmtDate(s.data_solicitacao) ?? '', fmtDate(s.data_agendamento) ?? '',
-          getPostoNome(s.posto_origem_id),
-        ]);
+        const calcIdade = (dn: string | null) => {
+          if (!dn) return null;
+          const hoje = new Date();
+          const nasc = new Date(dn);
+          let idade = hoje.getFullYear() - nasc.getFullYear();
+          if (hoje.getMonth() < nasc.getMonth() || (hoje.getMonth() === nasc.getMonth() && hoje.getDate() < nasc.getDate())) idade--;
+          return idade;
+        };
+        const faixaOk = (dn: string | null) => {
+          if (filtroIdade === 'todos') return true;
+          const idade = calcIdade(dn);
+          if (idade === null) return filtroIdade === 'todos';
+          if (filtroIdade === 'crianca') return idade <= 11;
+          if (filtroIdade === 'jovem_adulto') return idade >= 12 && idade <= 59;
+          if (filtroIdade === 'idoso') return idade >= 60;
+          return true;
+        };
+        rows = (data ?? []).filter((s: any) => faixaOk(s.pacientes?.data_nascimento)).map((s: any) => {
+          const idade = calcIdade(s.pacientes?.data_nascimento);
+          return [
+            s.protocolo ?? '', s.pacientes?.nome ?? '', idade !== null ? `${idade} anos` : '',
+            s.procedimentos?.descricao ?? '',
+            s.prioridade, s.status, s.retorno ? 'Sim' : 'Não',
+            fmtDate(s.data_solicitacao) ?? '', fmtDate(s.data_agendamento) ?? '',
+            getPostoNome(s.posto_origem_id),
+          ];
+        });
       } else if (selectedReport === 'vacinas') {
         headers = ['Paciente', 'Vacina', 'Dose', 'Data Aplicação', 'Posto', 'Observações'];
         let q = supabase.from('aplicacoes_vacinacao')
@@ -359,6 +381,18 @@ export default function Relatorios() {
                           <SelectItem value="todos">Todos</SelectItem>
                           <SelectItem value="sim">Somente retornos</SelectItem>
                           <SelectItem value="nao">Somente novos</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Faixa Etária</Label>
+                      <Select value={filtroIdade} onValueChange={setFiltroIdade}>
+                        <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todos">Todas</SelectItem>
+                          <SelectItem value="crianca">Criança (0-11)</SelectItem>
+                          <SelectItem value="jovem_adulto">Jovem/Adulto (12-59)</SelectItem>
+                          <SelectItem value="idoso">Idoso (60+)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
