@@ -5,14 +5,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
-  FileBarChart, Users, ClipboardList, ListOrdered, Syringe, Pill, Package,
+  FileBarChart, Users, ClipboardList, Syringe, Pill, Package,
   Download, FileText, Loader2, Calendar
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
+import { useQuery } from '@tanstack/react-query';
 
 type ReportKey = 'pacientes' | 'solicitacoes' | 'vacinas' | 'dispensacoes' | 'transferencias';
 
@@ -24,32 +24,34 @@ interface ReportDef {
   color: string;
   bg: string;
   hasDateFilter: boolean;
+  modulos: string[]; // módulos do sistema que liberam este relatório
 }
 
 const REPORTS: ReportDef[] = [
-  { key: 'pacientes', titulo: 'Pacientes Ativos', descricao: 'Lista completa de pacientes cadastrados', icon: Users, color: 'text-primary', bg: 'bg-primary/10', hasDateFilter: false },
-  { key: 'solicitacoes', titulo: 'Solicitações de Regulação', descricao: 'Solicitações com status, prioridade e procedimento', icon: ClipboardList, color: 'text-orange-500', bg: 'bg-orange-50', hasDateFilter: true },
-  { key: 'vacinas', titulo: 'Aplicações de Vacinas', descricao: 'Histórico de vacinação por período', icon: Syringe, color: 'text-green-500', bg: 'bg-green-50', hasDateFilter: true },
-  { key: 'dispensacoes', titulo: 'Dispensações Farmácia', descricao: 'Medicamentos dispensados por período', icon: Pill, color: 'text-purple-500', bg: 'bg-purple-50', hasDateFilter: true },
-  { key: 'transferencias', titulo: 'Transferências', descricao: 'Transferências entre postos por status', icon: Package, color: 'text-yellow-600', bg: 'bg-yellow-50', hasDateFilter: true },
+  { key: 'pacientes', titulo: 'Pacientes Ativos', descricao: 'Lista completa de pacientes cadastrados', icon: Users, color: 'text-primary', bg: 'bg-primary/10', hasDateFilter: false, modulos: ['pacientes'] },
+  { key: 'solicitacoes', titulo: 'Solicitações de Regulação', descricao: 'Solicitações com status, prioridade e procedimento', icon: ClipboardList, color: 'text-orange-500', bg: 'bg-orange-50', hasDateFilter: true, modulos: ['solicitacoes', 'fila_regulacao'] },
+  { key: 'vacinas', titulo: 'Aplicações de Vacinas', descricao: 'Histórico de vacinação por período', icon: Syringe, color: 'text-green-500', bg: 'bg-green-50', hasDateFilter: true, modulos: ['vacinacao'] },
+  { key: 'dispensacoes', titulo: 'Dispensações Farmácia', descricao: 'Medicamentos dispensados por período', icon: Pill, color: 'text-purple-500', bg: 'bg-purple-50', hasDateFilter: true, modulos: ['farmacia'] },
+  { key: 'transferencias', titulo: 'Transferências', descricao: 'Transferências entre postos por status', icon: Package, color: 'text-yellow-600', bg: 'bg-yellow-50', hasDateFilter: true, modulos: ['transferencias'] },
 ];
-
-interface Resumo { pacientes: number; solicitacoes: number; vacinas: number; dispensacoes: number; transferencias: number; }
 
 function downloadCSV(filename: string, headers: string[], rows: string[][]) {
   const bom = '\uFEFF';
-  const csv = bom + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+  const csv = bom + [headers.join(';'), ...rows.map(r => r.map(c => `"${(c ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 async function downloadPDF(title: string, headers: string[], rows: string[][]) {
-  const { default: jsPDF } = await import('jspdf');
+  const jsPDFModule = await import('jspdf');
+  const jsPDF = jsPDFModule.default || jsPDFModule.jsPDF;
   await import('jspdf-autotable');
-  const doc = new jsPDF({ orientation: rows[0]?.length > 5 ? 'landscape' : 'portrait' });
+  const doc = new jsPDF({ orientation: headers.length > 5 ? 'landscape' : 'portrait' });
   doc.setFontSize(16);
   doc.text(title, 14, 18);
   doc.setFontSize(9);
@@ -58,41 +60,75 @@ async function downloadPDF(title: string, headers: string[], rows: string[][]) {
     head: [headers],
     body: rows,
     startY: 30,
-    styles: { fontSize: 8, cellPadding: 2 },
+    styles: { fontSize: 7, cellPadding: 2 },
     headStyles: { fillColor: [59, 130, 246], textColor: 255 },
+    margin: { left: 10, right: 10 },
   });
   doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
 }
 
 export default function Relatorios() {
-  const { profile } = useAuth();
+  const { profile, isAdmin, isEnfermeiro, user } = useAuth();
   const { toast } = useToast();
-  const [resumo, setResumo] = useState<Resumo>({ pacientes: 0, solicitacoes: 0, vacinas: 0, dispensacoes: 0, transferencias: 0 });
-  const [loading, setLoading] = useState(true);
   const [selectedReport, setSelectedReport] = useState<ReportKey | null>(null);
   const [dataInicio, setDataInicio] = useState('');
   const [dataFim, setDataFim] = useState('');
   const [previewData, setPreviewData] = useState<{ headers: string[]; rows: string[][] } | null>(null);
   const [generating, setGenerating] = useState(false);
 
-  useEffect(() => {
-    const fetch = async () => {
-      setLoading(true);
-      const [pac, sol, vac, disp, trans] = await Promise.all([
-        supabase.from('pacientes').select('id', { count: 'exact', head: true }).eq('ativo', true),
-        supabase.from('solicitacoes').select('id', { count: 'exact', head: true }),
-        supabase.from('aplicacoes_vacinacao').select('id', { count: 'exact', head: true }),
-        supabase.from('dispensacoes').select('id', { count: 'exact', head: true }),
-        supabase.from('transferencias').select('id', { count: 'exact', head: true }),
-      ]);
-      setResumo({
-        pacientes: pac.count ?? 0, solicitacoes: sol.count ?? 0,
-        vacinas: vac.count ?? 0, dispensacoes: disp.count ?? 0, transferencias: trans.count ?? 0,
-      });
-      setLoading(false);
-    };
-    fetch();
-  }, []);
+  // Buscar permissões do usuário
+  const { data: modulosPermitidos } = useQuery({
+    queryKey: ['permissoes-relatorios', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      if (isAdmin) return [] as string[]; // admin vê tudo
+      const { data } = await supabase
+        .from('permissoes_usuario')
+        .select('modulos')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      return data?.modulos ?? [];
+    },
+    enabled: !!user,
+  });
+
+  // Buscar postos para nomes
+  const { data: postos } = useQuery({
+    queryKey: ['postos-nomes'],
+    queryFn: async () => {
+      const { data } = await supabase.from('postos_saude').select('id, nome');
+      return new Map((data ?? []).map(p => [p.id, p.nome]));
+    },
+  });
+
+  const isReportAllowed = (r: ReportDef) => {
+    if (isAdmin) return true;
+    if (modulosPermitidos === null || modulosPermitidos === undefined) return false;
+    return r.modulos.some(m => modulosPermitidos.includes(m));
+  };
+
+  const allowedReports = REPORTS.filter(isReportAllowed);
+
+  // Resumo de contagens
+  const { data: resumo, isLoading: loadingResumo } = useQuery({
+    queryKey: ['relatorio-resumo', allowedReports.map(r => r.key).join(',')],
+    queryFn: async () => {
+      const result: Record<ReportKey, number> = { pacientes: 0, solicitacoes: 0, vacinas: 0, dispensacoes: 0, transferencias: 0 };
+      const promises: (() => Promise<void>)[] = [];
+      for (const r of allowedReports) {
+        if (r.key === 'pacientes') promises.push(async () => { const res = await supabase.from('pacientes').select('id', { count: 'exact', head: true }).eq('ativo', true); result.pacientes = res.count ?? 0; });
+        if (r.key === 'solicitacoes') promises.push(async () => { const res = await supabase.from('solicitacoes').select('id', { count: 'exact', head: true }); result.solicitacoes = res.count ?? 0; });
+        if (r.key === 'vacinas') promises.push(async () => { const res = await supabase.from('aplicacoes_vacinacao').select('id', { count: 'exact', head: true }); result.vacinas = res.count ?? 0; });
+        if (r.key === 'dispensacoes') promises.push(async () => { const res = await supabase.from('dispensacoes').select('id', { count: 'exact', head: true }); result.dispensacoes = res.count ?? 0; });
+        if (r.key === 'transferencias') promises.push(async () => { const res = await supabase.from('transferencias').select('id', { count: 'exact', head: true }); result.transferencias = res.count ?? 0; });
+      }
+      await Promise.all(promises.map(fn => fn()));
+      return result;
+    },
+    enabled: allowedReports.length > 0,
+  });
+
+  const getPostoNome = (id: string | null) => (id && postos?.get(id)) || '';
 
   const gerarRelatorio = async () => {
     if (!selectedReport) return;
@@ -104,17 +140,18 @@ export default function Relatorios() {
       let rows: string[][] = [];
 
       if (selectedReport === 'pacientes') {
-        headers = ['Nome', 'CPF', 'CNS', 'Nascimento', 'Sexo', 'Telefone', 'Cidade', 'Bairro'];
-        const { data } = await supabase.from('pacientes').select('nome, cpf, cns, data_nascimento, sexo, telefone, cidade, bairro')
+        headers = ['Nome', 'CPF', 'CNS', 'Nascimento', 'Sexo', 'Telefone', 'Cidade', 'Bairro', 'Posto de Saúde'];
+        const { data } = await supabase.from('pacientes')
+          .select('nome, cpf, cns, data_nascimento, sexo, telefone, cidade, bairro, posto_id')
           .eq('ativo', true).order('nome').limit(1000);
         rows = (data ?? []).map(p => [
           p.nome, p.cpf ?? '', p.cns ?? '', fmtDate(p.data_nascimento) ?? '', p.sexo ?? '',
-          p.telefone ?? '', p.cidade ?? '', p.bairro ?? '',
+          p.telefone ?? '', p.cidade ?? '', p.bairro ?? '', getPostoNome(p.posto_id),
         ]);
       } else if (selectedReport === 'solicitacoes') {
-        headers = ['Protocolo', 'Paciente', 'Procedimento', 'Prioridade', 'Status', 'Data Solicitação', 'Agendamento'];
+        headers = ['Protocolo', 'Paciente', 'Procedimento', 'Prioridade', 'Status', 'Data Solicitação', 'Agendamento', 'Posto Origem'];
         let q = supabase.from('solicitacoes')
-          .select('protocolo, prioridade, status, data_solicitacao, data_agendamento, pacientes(nome), procedimentos(descricao)')
+          .select('protocolo, prioridade, status, data_solicitacao, data_agendamento, posto_origem_id, pacientes(nome), procedimentos(descricao)')
           .order('data_solicitacao', { ascending: false }).limit(1000);
         if (dataInicio) q = q.gte('data_solicitacao', dataInicio);
         if (dataFim) q = q.lte('data_solicitacao', dataFim + 'T23:59:59');
@@ -122,30 +159,31 @@ export default function Relatorios() {
         rows = (data ?? []).map((s: any) => [
           s.protocolo ?? '', s.pacientes?.nome ?? '', s.procedimentos?.descricao ?? '',
           s.prioridade, s.status, fmtDate(s.data_solicitacao) ?? '', fmtDate(s.data_agendamento) ?? '',
+          getPostoNome(s.posto_origem_id),
         ]);
       } else if (selectedReport === 'vacinas') {
-        headers = ['Paciente', 'Vacina', 'Dose', 'Data Aplicação', 'Observações'];
+        headers = ['Paciente', 'Vacina', 'Dose', 'Data Aplicação', 'Posto', 'Observações'];
         let q = supabase.from('aplicacoes_vacinacao')
-          .select('dose, data_aplicacao, observacoes, pacientes(nome), vacinas(nome)')
+          .select('dose, data_aplicacao, observacoes, posto_id, pacientes(nome), vacinas(nome)')
           .order('data_aplicacao', { ascending: false }).limit(1000);
         if (dataInicio) q = q.gte('data_aplicacao', dataInicio);
         if (dataFim) q = q.lte('data_aplicacao', dataFim + 'T23:59:59');
         const { data } = await q;
         rows = (data ?? []).map((v: any) => [
           v.pacientes?.nome ?? '', v.vacinas?.nome ?? '', v.dose ?? '',
-          fmtDate(v.data_aplicacao) ?? '', v.observacoes ?? '',
+          fmtDate(v.data_aplicacao) ?? '', getPostoNome(v.posto_id), v.observacoes ?? '',
         ]);
       } else if (selectedReport === 'dispensacoes') {
-        headers = ['Paciente', 'Medicamento', 'Quantidade', 'Data Dispensação', 'Observações'];
+        headers = ['Paciente', 'Medicamento', 'Quantidade', 'Data Dispensação', 'Posto', 'Observações'];
         let q = supabase.from('dispensacoes')
-          .select('quantidade, data_dispensacao, observacoes, pacientes(nome), medicamentos(nome)')
+          .select('quantidade, data_dispensacao, observacoes, posto_id, pacientes(nome), medicamentos(nome)')
           .order('data_dispensacao', { ascending: false }).limit(1000);
         if (dataInicio) q = q.gte('data_dispensacao', dataInicio);
         if (dataFim) q = q.lte('data_dispensacao', dataFim + 'T23:59:59');
         const { data } = await q;
         rows = (data ?? []).map((d: any) => [
           d.pacientes?.nome ?? '', d.medicamentos?.nome ?? '', String(d.quantidade),
-          fmtDate(d.data_dispensacao) ?? '', d.observacoes ?? '',
+          fmtDate(d.data_dispensacao) ?? '', getPostoNome(d.posto_id), d.observacoes ?? '',
         ]);
       } else if (selectedReport === 'transferencias') {
         headers = ['Paciente', 'Posto Origem', 'Posto Destino', 'Motivo', 'Status', 'Data'];
@@ -170,6 +208,14 @@ export default function Relatorios() {
 
   const report = REPORTS.find(r => r.key === selectedReport);
 
+  if (modulosPermitidos === undefined || modulosPermitidos === null && !isAdmin) {
+    return (
+      <div className="p-6 flex items-center justify-center min-h-[40vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 space-y-6">
       <div>
@@ -177,122 +223,139 @@ export default function Relatorios() {
           <FileBarChart className="w-6 h-6 text-primary" />Relatórios
         </h1>
         <p className="text-muted-foreground mt-1">Exporte dados consolidados em CSV ou PDF</p>
+        {isEnfermeiro && (
+          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+            <Users className="w-3 h-3" />Os dados são filtrados para o seu posto de saúde.
+          </p>
+        )}
       </div>
 
-      {/* Resumo */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        {REPORTS.map(r => {
-          const Icon = r.icon;
-          const val = resumo[r.key];
-          return (
-            <button
-              key={r.key}
-              onClick={() => { setSelectedReport(r.key); setPreviewData(null); }}
-              className={`text-left rounded-xl border-2 p-4 transition-all ${
-                selectedReport === r.key
-                  ? 'border-primary bg-primary/5 shadow-md'
-                  : 'border-border bg-card hover:border-primary/40'
-              }`}
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <div className={`p-1.5 rounded-lg ${r.bg}`}><Icon className={`w-4 h-4 ${r.color}`} /></div>
-                <span className={`text-xl font-bold ${r.color}`}>{loading ? '—' : val.toLocaleString('pt-BR')}</span>
-              </div>
-              <p className="text-xs font-semibold text-foreground">{r.titulo}</p>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Filtros e ações */}
-      {selectedReport && (
+      {allowedReports.length === 0 ? (
         <Card className="shadow-card border-border">
-          <CardContent className="p-5 space-y-4">
-            <div className="flex items-center gap-3 flex-wrap">
-              {(() => { const Icon = report!.icon; return (
-                <div className={`p-2 rounded-lg ${report!.bg}`}>
-                  <Icon className={`w-5 h-5 ${report!.color}`} />
-                </div>
-              ); })()}
-              <div className="flex-1 min-w-[200px]">
-                <p className="font-semibold text-foreground">{report!.titulo}</p>
-                <p className="text-xs text-muted-foreground">{report!.descricao}</p>
-              </div>
-            </div>
-
-            {report!.hasDateFilter && (
-              <div className="flex items-end gap-3 flex-wrap">
-                <div className="space-y-1">
-                  <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Início</Label>
-                  <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="w-40" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
-                  <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
-                </div>
-              </div>
-            )}
-
-            <div className="flex gap-2 flex-wrap">
-              <Button onClick={gerarRelatorio} disabled={generating} className="gap-2">
-                {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileBarChart className="w-4 h-4" />}
-                Gerar Relatório
-              </Button>
-              {previewData && previewData.rows.length > 0 && (
-                <>
-                  <Button variant="outline" onClick={() => downloadCSV(`${report!.titulo}.csv`, previewData.headers, previewData.rows)} className="gap-2">
-                    <Download className="w-4 h-4" />CSV
-                  </Button>
-                  <Button variant="outline" onClick={() => downloadPDF(report!.titulo, previewData.headers, previewData.rows)} className="gap-2">
-                    <FileText className="w-4 h-4" />PDF
-                  </Button>
-                </>
-              )}
-            </div>
+          <CardContent className="p-8 text-center text-muted-foreground">
+            <FileBarChart className="w-10 h-10 mx-auto mb-3 opacity-40" />
+            <p className="font-semibold">Nenhum relatório disponível</p>
+            <p className="text-sm mt-1">Você não tem permissão para acessar relatórios. Solicite ao administrador.</p>
           </CardContent>
         </Card>
-      )}
+      ) : (
+        <>
+          {/* Resumo */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            {allowedReports.map(r => {
+              const Icon = r.icon;
+              const val = resumo?.[r.key] ?? 0;
+              return (
+                <button
+                  key={r.key}
+                  onClick={() => { setSelectedReport(r.key); setPreviewData(null); }}
+                  className={`text-left rounded-xl border-2 p-4 transition-all ${
+                    selectedReport === r.key
+                      ? 'border-primary bg-primary/5 shadow-md'
+                      : 'border-border bg-card hover:border-primary/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className={`p-1.5 rounded-lg ${r.bg}`}><Icon className={`w-4 h-4 ${r.color}`} /></div>
+                    <span className={`text-xl font-bold ${r.color}`}>{loadingResumo ? '—' : val.toLocaleString('pt-BR')}</span>
+                  </div>
+                  <p className="text-xs font-semibold text-foreground">{r.titulo}</p>
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Preview */}
-      {previewData && (
-        <Card className="shadow-card border-border">
-          <CardContent className="p-0">
-            <div className="px-5 py-3 border-b border-border flex items-center justify-between">
-              <p className="text-sm font-semibold text-foreground">
-                Pré-visualização · {previewData.rows.length} registro(s)
-              </p>
-            </div>
-            <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40">
-                    {previewData.headers.map(h => <TableHead key={h}>{h}</TableHead>)}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {previewData.rows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={previewData.headers.length} className="text-center py-8 text-muted-foreground">
-                        Nenhum registro encontrado para os filtros selecionados.
-                      </TableCell>
-                    </TableRow>
-                  ) : previewData.rows.slice(0, 100).map((row, i) => (
-                    <TableRow key={i} className="hover:bg-muted/30">
-                      {row.map((cell, j) => (
-                        <TableCell key={j} className="text-sm">{cell}</TableCell>
+          {/* Filtros e ações */}
+          {selectedReport && report && (
+            <Card className="shadow-card border-border">
+              <CardContent className="p-5 space-y-4">
+                <div className="flex items-center gap-3 flex-wrap">
+                  {(() => { const Icon = report.icon; return (
+                    <div className={`p-2 rounded-lg ${report.bg}`}>
+                      <Icon className={`w-5 h-5 ${report.color}`} />
+                    </div>
+                  ); })()}
+                  <div className="flex-1 min-w-[200px]">
+                    <p className="font-semibold text-foreground">{report.titulo}</p>
+                    <p className="text-xs text-muted-foreground">{report.descricao}</p>
+                  </div>
+                </div>
+
+                {report.hasDateFilter && (
+                  <div className="flex items-end gap-3 flex-wrap">
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Início</Label>
+                      <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="w-40" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
+                      <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2 flex-wrap">
+                  <Button onClick={gerarRelatorio} disabled={generating} className="gap-2">
+                    {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileBarChart className="w-4 h-4" />}
+                    Gerar Relatório
+                  </Button>
+                  {previewData && previewData.rows.length > 0 && (
+                    <>
+                      <Button variant="outline" onClick={() => downloadCSV(`${report.titulo}.csv`, previewData.headers, previewData.rows)} className="gap-2">
+                        <Download className="w-4 h-4" />CSV
+                      </Button>
+                      <Button variant="outline" onClick={() => downloadPDF(report.titulo, previewData.headers, previewData.rows)} className="gap-2">
+                        <FileText className="w-4 h-4" />PDF
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Preview */}
+          {previewData && (
+            <Card className="shadow-card border-border">
+              <CardContent className="p-0">
+                <div className="px-5 py-3 border-b border-border">
+                  <p className="text-sm font-semibold text-foreground">
+                    Pré-visualização · {previewData.rows.length} registro(s)
+                  </p>
+                </div>
+                <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40">
+                        {previewData.headers.map(h => <TableHead key={h}>{h}</TableHead>)}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {previewData.rows.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={previewData.headers.length} className="text-center py-8 text-muted-foreground">
+                            Nenhum registro encontrado para os filtros selecionados.
+                          </TableCell>
+                        </TableRow>
+                      ) : previewData.rows.slice(0, 100).map((row, i) => (
+                        <TableRow key={i} className="hover:bg-muted/30">
+                          {row.map((cell, j) => (
+                            <TableCell key={j} className="text-sm">{cell}</TableCell>
+                          ))}
+                        </TableRow>
                       ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            {previewData.rows.length > 100 && (
-              <div className="px-5 py-2 border-t border-border">
-                <p className="text-xs text-muted-foreground">Mostrando 100 de {previewData.rows.length} registros. Exporte para ver todos.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    </TableBody>
+                  </Table>
+                </div>
+                {previewData.rows.length > 100 && (
+                  <div className="px-5 py-2 border-t border-border">
+                    <p className="text-xs text-muted-foreground">Mostrando 100 de {previewData.rows.length} registros. Exporte para ver todos.</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </>
       )}
     </div>
   );
