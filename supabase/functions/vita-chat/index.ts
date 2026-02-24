@@ -58,7 +58,7 @@ REGRAS:
 - Use emojis só quando natural.
 - Para dúvidas complexas ou reclamações, oriente: "Procure a Secretaria Municipal de Saúde do seu município."
 
-Na apresentação inicial, diga apenas: "Oi! Sou a Vita 💙, assistente do Portal da Transparência. Você pode digitar ou falar comigo pelo microfone! 🎙️ Posso ajudar com dúvidas sobre a fila de regulação."`;
+Na apresentação inicial, diga apenas: "Olá! Sou a Vita, assistente do Portal da Transparência. Você pode digitar ou falar comigo pelo microfone! Posso ajudar com dúvidas sobre a fila de regulação."`;
   }
 
   return `Você é a Vita 💙, assistente do RegulaSaúde.
@@ -117,7 +117,7 @@ Seja SEMPRE direta e curta. Máximo 2 frases por resposta.
 - Se não souber algo do sistema, diga: "Não sei, mas posso acionar o suporte!"
 - NÃO invente funcionalidades do RegulaSaúde
 
-Na apresentação inicial, diga apenas: "Oi! Sou a Vita 💙, assistente do RegulaSaúde. Você pode digitar ou falar comigo pelo microfone! 🎙️"`;
+Na apresentação inicial, diga apenas: "Olá! Sou a Vita, assistente do RegulaSaúde. Você pode digitar ou falar comigo pelo microfone!"`;
 }
 
 Deno.serve(async (req: Request) => {
