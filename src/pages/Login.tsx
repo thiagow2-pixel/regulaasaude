@@ -365,21 +365,23 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 text-sm font-semibold text-white rounded-md transition-all duration-300 relative overflow-hidden group disabled:opacity-60"
+              className="w-full h-11 text-sm font-semibold text-white rounded-md relative overflow-hidden disabled:opacity-60"
               style={{
-                background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
-                backgroundSize: '200% 200%',
-                backgroundPosition: '0% 50%',
+                background: 'linear-gradient(135deg, hsl(210, 85%, 35%), hsl(158, 55%, 38%))',
+                transition: 'box-shadow 0.3s, transform 0.3s',
               }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundPosition = '100% 50%';
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 20px hsla(var(--primary), 0.4)';
-                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)';
+              onMouseMove={e => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                e.currentTarget.style.background = `radial-gradient(circle at ${x}% ${y}%, hsl(158, 55%, 45%), hsl(210, 85%, 35%) 70%)`;
+                e.currentTarget.style.boxShadow = '0 4px 20px hsla(210, 85%, 35%, 0.4)';
+                e.currentTarget.style.transform = 'translateY(-1px)';
               }}
               onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundPosition = '0% 50%';
-                (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
-                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
+                e.currentTarget.style.background = 'linear-gradient(135deg, hsl(210, 85%, 35%), hsl(158, 55%, 38%))';
+                e.currentTarget.style.boxShadow = 'none';
+                e.currentTarget.style.transform = 'translateY(0)';
               }}
             >
               {loading ? (
