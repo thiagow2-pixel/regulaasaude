@@ -8,7 +8,7 @@ import {
   Users, ClipboardList, ListOrdered, ArrowLeftRight,
   Syringe, Pill, Package, AlertTriangle, TrendingUp,
   Clock, CheckCircle2, XCircle, Activity, MapPin,
-  Calendar, RefreshCw, Shield
+  Calendar, RefreshCw, Shield, Building2
 } from 'lucide-react';
 
 interface DashboardStats {
@@ -61,10 +61,11 @@ function greeting() {
 }
 
 export default function Dashboard() {
-  const { profile, user, isAdmin } = useAuth();
+  const { profile, user, isAdmin, isMaster } = useAuth();
   const [stats, setStats] = useState<DashboardStats>(emptyStats);
   const [loading, setLoading] = useState(true);
   const [modulosPermitidos, setModulosPermitidos] = useState<string[] | null>(null);
+  const [municipios, setMunicipios] = useState<{ id: string; nome: string; estado: string; codigo_ibge: string; ativo: boolean; plano: string | null }[]>([]);
 
   // Carrega permissões
   useEffect(() => {
@@ -81,10 +82,18 @@ export default function Dashboard() {
       .then(({ data }) => setModulosPermitidos(data?.modulos ?? []));
   }, [user, profile, isAdmin]);
 
+  // Carrega municípios para master
+  useEffect(() => {
+    if (!isMaster) return;
+    supabase.from('municipios').select('id, nome, estado, codigo_ibge, ativo, plano').order('nome')
+      .then(({ data }) => setMunicipios(data ?? []));
+  }, [isMaster]);
+
   // Carrega estatísticas
   useEffect(() => {
-    if (!profile?.municipio_id || modulosPermitidos === null) return;
-
+    if (modulosPermitidos === null) return;
+    if (isMaster) { setLoading(false); return; } // master não tem municipio_id
+    if (!profile?.municipio_id) return;
     const allowed = (modulo: string) => isAdmin || modulosPermitidos.includes(modulo);
     const hoje = new Date().toISOString().split('T')[0];
     const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
@@ -215,6 +224,96 @@ export default function Dashboard() {
           {profile?.role?.replace('_', ' ') ?? 'Operacional'}
         </Badge>
       </div>
+
+      {/* Master Dashboard — Municípios */}
+      {isMaster && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Card className="shadow-card border-border">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total de Municípios</p>
+                    <p className="text-3xl font-bold text-foreground mt-1">{municipios.length}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-primary/10">
+                    <Building2 className="w-6 h-6 text-primary" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="shadow-card border-border">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Municípios Ativos</p>
+                    <p className="text-3xl font-bold text-foreground mt-1">{municipios.filter(m => m.ativo).length}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-secondary/10">
+                    <CheckCircle2 className="w-6 h-6 text-secondary" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="shadow-card border-border">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Municípios Inativos</p>
+                    <p className="text-3xl font-bold text-foreground mt-1">{municipios.filter(m => !m.ativo).length}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-destructive/10">
+                    <XCircle className="w-6 h-6 text-destructive" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="shadow-card border-border">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-primary" />
+                  Municípios Cadastrados
+                </CardTitle>
+                <Link to="/master">
+                  <Badge variant="outline" className="cursor-pointer hover:bg-accent">
+                    Gerenciar →
+                  </Badge>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {municipios.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-6">Nenhum município cadastrado ainda.</p>
+              ) : (
+                <div className="space-y-2">
+                  {municipios.map(m => (
+                    <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-primary/10">
+                          <MapPin className="w-4 h-4 text-primary" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{m.nome}</p>
+                          <p className="text-xs text-muted-foreground">{m.estado} · IBGE: {m.codigo_ibge}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs capitalize">{m.plano ?? 'básico'}</Badge>
+                        <Badge variant={m.ativo ? 'default' : 'destructive'} className="text-xs">
+                          {m.ativo ? 'Ativo' : 'Inativo'}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Main Stats — só exibe os módulos permitidos */}
       {(allowed('pacientes') || allowed('solicitacoes') || allowed('fila_regulacao') || allowed('transferencias')) && (
