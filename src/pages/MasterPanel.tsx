@@ -18,10 +18,12 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
   Building2, Plus, MoreVertical, Edit, UserPlus, Power, PowerOff,
-  Shield, Users, MapPin, CheckCircle2, XCircle, Search, RefreshCw
+  Shield, Users, MapPin, CheckCircle2, XCircle, Search, RefreshCw,
+  History, Eye, User, Calendar, Database
 } from 'lucide-react';
 
 interface Municipio {
@@ -59,6 +61,70 @@ const PLANOS = [
   { value: 'enterprise', label: 'Enterprise' },
 ];
 
+/* ── Audit log types and helpers ── */
+interface AuditLog {
+  id: string;
+  acao: string;
+  tabela: string | null;
+  registro_id: string | null;
+  dados_anteriores: Record<string, unknown> | null;
+  dados_novos: Record<string, unknown> | null;
+  created_at: string | null;
+  ip_address: string | null;
+  usuario_id: string | null;
+  municipio_id: string | null;
+  usuario?: { nome: string; email: string } | null;
+  municipio?: { nome: string } | null;
+}
+
+const ACAO_BADGE: Record<string, string> = {
+  INSERT: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
+  UPDATE: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+  DELETE: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+};
+const ACAO_LABEL: Record<string, string> = { INSERT: 'Criação', UPDATE: 'Alteração', DELETE: 'Exclusão' };
+
+const TABELA_LABEL: Record<string, string> = {
+  pacientes: '👤 Pacientes', solicitacoes: '📋 Solicitações', viagens: '🚌 Viagens',
+  viagem_passageiros: '🚌 Passageiros', dispensacoes: '💊 Dispensação',
+  medicamentos: '💊 Medicamentos', aplicacoes_vacinacao: '💉 Vacinação',
+  vacinas: '💉 Vacinas', campanhas_vacinacao: '💉 Campanhas',
+  transferencias: '🔄 Transferências', fila_regulacao: '📊 Fila de Regulação',
+  postos_saude: '🏥 Postos de Saúde', unidades_saude: '🏥 Unidades de Saúde',
+  veiculos: '🚗 Veículos', produtos_almoxarifado: '📦 Almoxarifado – Produtos',
+  movimentacoes_almoxarifado: '📦 Almoxarifado – Mov.', notificacoes_epidemiologicas: '🦠 Vigilância',
+  profiles: '👥 Perfis', municipios: '🏛️ Municípios', permissoes_usuario: '🔒 Permissões',
+};
+
+function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null; novo: Record<string, unknown> | null }) {
+  if (!anterior && !novo) return null;
+  const keys = Array.from(new Set([...Object.keys(anterior ?? {}), ...Object.keys(novo ?? {})])).filter(k => !['municipio_id', 'id', 'created_at', 'updated_at'].includes(k));
+  const changed = keys.filter(k => JSON.stringify((anterior ?? {})[k]) !== JSON.stringify((novo ?? {})[k]));
+
+  if (!anterior || !novo) {
+    return <pre className="bg-muted p-3 rounded-md text-xs overflow-auto max-h-64 leading-relaxed">{JSON.stringify(novo ?? anterior, null, 2)}</pre>;
+  }
+  if (changed.length === 0) return <p className="text-xs text-muted-foreground">Nenhuma alteração detectada.</p>;
+
+  return (
+    <div className="space-y-2">
+      {changed.map(k => (
+        <div key={k} className="rounded-md border border-border overflow-hidden text-xs">
+          <div className="bg-muted px-3 py-1 font-mono font-semibold text-muted-foreground">{k}</div>
+          <div className="grid grid-cols-2 divide-x divide-border">
+            <div className="px-3 py-2 bg-red-50 dark:bg-red-950/20">
+              <span className="text-red-600 dark:text-red-400">{String((anterior ?? {})[k] ?? '—')}</span>
+            </div>
+            <div className="px-3 py-2 bg-green-50 dark:bg-green-950/20">
+              <span className="text-green-600 dark:text-green-400">{String((novo ?? {})[k] ?? '—')}</span>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function MasterPanel() {
   const { } = useAuth();
   const { toast } = useToast();
@@ -80,6 +146,16 @@ export default function MasterPanel() {
     nome: '', email: '', password: '', municipio_id: ''
   });
 
+  // Audit state
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditFiltroAcao, setAuditFiltroAcao] = useState('all');
+  const [auditFiltroTabela, setAuditFiltroTabela] = useState('all');
+  const [auditFiltroMunicipio, setAuditFiltroMunicipio] = useState('all');
+  const [auditDetalhe, setAuditDetalhe] = useState<AuditLog | null>(null);
+  const [activeTab, setActiveTab] = useState('municipios');
+
   const fetchMunicipios = async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -90,8 +166,35 @@ export default function MasterPanel() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchMunicipios(); }, []);
+  const fetchAuditLogs = async () => {
+    setAuditLoading(true);
+    let q = supabase
+      .from('audit_logs')
+      .select('*, usuario:profiles(nome,email), municipio:municipios(nome)')
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    if (auditFiltroAcao !== 'all') q = q.eq('acao', auditFiltroAcao);
+    if (auditFiltroTabela !== 'all') q = q.eq('tabela', auditFiltroTabela);
+    if (auditFiltroMunicipio !== 'all') q = q.eq('municipio_id', auditFiltroMunicipio);
+    const { data } = await q;
+    if (data) setAuditLogs(data as AuditLog[]);
+    setAuditLoading(false);
+  };
 
+  useEffect(() => { fetchMunicipios(); }, []);
+  useEffect(() => { if (activeTab === 'auditoria') fetchAuditLogs(); }, [activeTab, auditFiltroAcao, auditFiltroTabela, auditFiltroMunicipio]);
+
+  const auditFiltered = auditLogs.filter(l => {
+    const texto = auditSearch.toLowerCase();
+    return (
+      (l.tabela ?? '').toLowerCase().includes(texto) ||
+      (l.acao ?? '').toLowerCase().includes(texto) ||
+      (l.usuario?.nome ?? '').toLowerCase().includes(texto) ||
+      (l.usuario?.email ?? '').toLowerCase().includes(texto) ||
+      (l.municipio?.nome ?? '').toLowerCase().includes(texto) ||
+      (l.registro_id ?? '').toLowerCase().includes(texto)
+    );
+  });
   const municipiosFiltrados = municipios.filter(m =>
     m.nome.toLowerCase().includes(search.toLowerCase()) ||
     m.estado.toLowerCase().includes(search.toLowerCase()) ||
@@ -224,13 +327,26 @@ export default function MasterPanel() {
             <Shield className="w-6 h-6 text-primary" />
             Painel Master SaaS
           </h1>
-          <p className="text-muted-foreground mt-1">Gerencie municípios e seus administradores</p>
+          <p className="text-muted-foreground mt-1">Gerencie municípios, administradores e acompanhe toda a auditoria</p>
         </div>
-        <Button onClick={abrirCriarMunicipio} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Novo Município
-        </Button>
       </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="mb-4">
+          <TabsTrigger value="municipios" className="gap-1.5">
+            <Building2 className="w-4 h-4" /> Municípios
+          </TabsTrigger>
+          <TabsTrigger value="auditoria" className="gap-1.5">
+            <History className="w-4 h-4" /> Auditoria Global
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="municipios" className="space-y-6">
+          <div className="flex justify-end">
+            <Button onClick={abrirCriarMunicipio} className="gap-2">
+              <Plus className="w-4 h-4" /> Novo Município
+            </Button>
+          </div>
 
       {/* Totalizadores */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -363,6 +479,102 @@ export default function MasterPanel() {
           </Table>
         </CardContent>
       </Card>
+        </TabsContent>
+
+        {/* ── ABA: AUDITORIA GLOBAL ── */}
+        <TabsContent value="auditoria" className="space-y-4">
+          <Card className="shadow-card border-border">
+            <CardHeader className="pb-4">
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="relative flex-1 min-w-[200px] max-w-sm">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input placeholder="Buscar por usuário, módulo, município..." value={auditSearch} onChange={e => setAuditSearch(e.target.value)} className="pl-9" />
+                </div>
+                <Select value={auditFiltroMunicipio} onValueChange={setAuditFiltroMunicipio}>
+                  <SelectTrigger className="w-52"><SelectValue placeholder="Município" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os municípios</SelectItem>
+                    {municipios.map(m => <SelectItem key={m.id} value={m.id}>🏛️ {m.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={auditFiltroAcao} onValueChange={setAuditFiltroAcao}>
+                  <SelectTrigger className="w-44"><SelectValue placeholder="Ação" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas as ações</SelectItem>
+                    <SelectItem value="INSERT">✅ Criação</SelectItem>
+                    <SelectItem value="UPDATE">✏️ Alteração</SelectItem>
+                    <SelectItem value="DELETE">🗑️ Exclusão</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={auditFiltroTabela} onValueChange={setAuditFiltroTabela}>
+                  <SelectTrigger className="w-56"><SelectValue placeholder="Módulo" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os módulos</SelectItem>
+                    {Object.entries(TABELA_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" size="sm" onClick={fetchAuditLogs} className="gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5" /> Atualizar
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="text-xs text-muted-foreground px-4 pb-2">{auditFiltered.length} registros encontrados</div>
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40">
+                    <TableHead className="w-40"><Calendar className="w-3.5 h-3.5 inline mr-1" />Data/Hora</TableHead>
+                    <TableHead><User className="w-3.5 h-3.5 inline mr-1" />Usuário</TableHead>
+                    <TableHead><Building2 className="w-3.5 h-3.5 inline mr-1" />Município</TableHead>
+                    <TableHead>Ação</TableHead>
+                    <TableHead><Database className="w-3.5 h-3.5 inline mr-1" />Módulo</TableHead>
+                    <TableHead>Registro</TableHead>
+                    <TableHead className="text-right w-16">Ver</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {auditLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-14 text-muted-foreground">
+                        <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2" />Carregando logs...
+                      </TableCell>
+                    </TableRow>
+                  ) : auditFiltered.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-14 text-muted-foreground">Nenhum log encontrado.</TableCell>
+                    </TableRow>
+                  ) : auditFiltered.map(log => (
+                    <TableRow key={log.id} className="hover:bg-muted/30 transition-colors">
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {log.created_at ? new Date(log.created_at).toLocaleString('pt-BR') : '—'}
+                      </TableCell>
+                      <TableCell>
+                        <p className="text-sm font-medium">{log.usuario?.nome ?? 'Sistema'}</p>
+                        <p className="text-xs text-muted-foreground">{log.usuario?.email ?? '—'}</p>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        <Badge variant="outline" className="text-xs">{log.municipio?.nome ?? '—'}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${ACAO_BADGE[log.acao] ?? 'bg-muted text-muted-foreground'}`}>
+                          {ACAO_LABEL[log.acao] ?? log.acao}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-sm">{TABELA_LABEL[log.tabela ?? ''] ?? log.tabela ?? '—'}</TableCell>
+                      <TableCell className="text-xs font-mono text-muted-foreground max-w-[120px] truncate">{log.registro_id?.slice(0, 8) ?? '—'}</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setAuditDetalhe(log)}>
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Dialog: Município */}
       <Dialog open={dialogMunicipio} onOpenChange={setDialogMunicipio}>
@@ -376,55 +588,32 @@ export default function MasterPanel() {
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
               <Label>Nome do Município *</Label>
-              <Input
-                placeholder="Ex: Ribeirão Preto"
-                value={formMun.nome}
-                onChange={e => setFormMun(f => ({ ...f, nome: e.target.value }))}
-              />
+              <Input placeholder="Ex: Ribeirão Preto" value={formMun.nome} onChange={e => setFormMun(f => ({ ...f, nome: e.target.value }))} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Estado *</Label>
                 <Select value={formMun.estado} onValueChange={v => setFormMun(f => ({ ...f, estado: v }))}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="UF" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ESTADOS.map(uf => (
-                      <SelectItem key={uf} value={uf}>{uf}</SelectItem>
-                    ))}
-                  </SelectContent>
+                  <SelectTrigger><SelectValue placeholder="UF" /></SelectTrigger>
+                  <SelectContent>{ESTADOS.map(uf => <SelectItem key={uf} value={uf}>{uf}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
                 <Label>Código IBGE *</Label>
-                <Input
-                  placeholder="Ex: 3543402"
-                  value={formMun.codigo_ibge}
-                  onChange={e => setFormMun(f => ({ ...f, codigo_ibge: e.target.value }))}
-                  maxLength={7}
-                />
+                <Input placeholder="Ex: 3543402" value={formMun.codigo_ibge} onChange={e => setFormMun(f => ({ ...f, codigo_ibge: e.target.value }))} maxLength={7} />
               </div>
             </div>
             <div className="space-y-1.5">
               <Label>Plano</Label>
               <Select value={formMun.plano} onValueChange={v => setFormMun(f => ({ ...f, plano: v }))}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PLANOS.map(p => (
-                    <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                  ))}
-                </SelectContent>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{PLANOS.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogMunicipio(false)}>Cancelar</Button>
-            <Button onClick={salvarMunicipio} disabled={saving}>
-              {saving ? 'Salvando...' : editando ? 'Salvar Alterações' : 'Criar Município'}
-            </Button>
+            <Button onClick={salvarMunicipio} disabled={saving}>{saving ? 'Salvando...' : editando ? 'Salvar Alterações' : 'Criar Município'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -441,47 +630,99 @@ export default function MasterPanel() {
           <div className="space-y-4 py-2">
             <div className="p-3 rounded-lg bg-muted/50 text-sm text-muted-foreground flex items-center gap-2">
               <Building2 className="w-4 h-4 flex-shrink-0" />
-              <span>
-                Município: <strong className="text-foreground">
-                  {municipios.find(m => m.id === formAdmin.municipio_id)?.nome ?? '—'}
-                </strong>
-              </span>
+              <span>Município: <strong className="text-foreground">{municipios.find(m => m.id === formAdmin.municipio_id)?.nome ?? '—'}</strong></span>
             </div>
             <div className="space-y-1.5">
               <Label>Nome Completo *</Label>
-              <Input
-                placeholder="Ex: João Silva"
-                value={formAdmin.nome}
-                onChange={e => setFormAdmin(f => ({ ...f, nome: e.target.value }))}
-              />
+              <Input placeholder="Ex: João Silva" value={formAdmin.nome} onChange={e => setFormAdmin(f => ({ ...f, nome: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label>E-mail *</Label>
-              <Input
-                type="email"
-                placeholder="admin@municipio.gov.br"
-                value={formAdmin.email}
-                onChange={e => setFormAdmin(f => ({ ...f, email: e.target.value }))}
-              />
+              <Input type="email" placeholder="admin@municipio.gov.br" value={formAdmin.email} onChange={e => setFormAdmin(f => ({ ...f, email: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label>Senha Inicial *</Label>
-              <Input
-                type="password"
-                placeholder="Mínimo 8 caracteres"
-                value={formAdmin.password}
-                onChange={e => setFormAdmin(f => ({ ...f, password: e.target.value }))}
-                minLength={8}
-              />
+              <Input type="password" placeholder="Mínimo 8 caracteres" value={formAdmin.password} onChange={e => setFormAdmin(f => ({ ...f, password: e.target.value }))} minLength={8} />
               <p className="text-xs text-muted-foreground">O administrador poderá alterar a senha no primeiro acesso.</p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogAdmin(false)}>Cancelar</Button>
-            <Button onClick={criarAdmin} disabled={saving}>
-              {saving ? 'Criando...' : 'Criar Administrador'}
-            </Button>
+            <Button onClick={criarAdmin} disabled={saving}>{saving ? 'Criando...' : 'Criar Administrador'}</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Detalhe Auditoria */}
+      <Dialog open={!!auditDetalhe} onOpenChange={() => setAuditDetalhe(null)}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5 text-primary" />
+              Detalhes do Registro de Auditoria
+            </DialogTitle>
+          </DialogHeader>
+          {auditDetalhe && (
+            <div className="space-y-5 text-sm">
+              <div className="grid grid-cols-2 gap-4 bg-muted/40 rounded-lg p-4">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Ação</p>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${ACAO_BADGE[auditDetalhe.acao] ?? 'bg-muted text-muted-foreground'}`}>
+                    {ACAO_LABEL[auditDetalhe.acao] ?? auditDetalhe.acao}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Módulo</p>
+                  <p className="font-medium">{TABELA_LABEL[auditDetalhe.tabela ?? ''] ?? auditDetalhe.tabela ?? '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Usuário</p>
+                  <p className="font-medium">{auditDetalhe.usuario?.nome ?? 'Sistema'}</p>
+                  <p className="text-xs text-muted-foreground">{auditDetalhe.usuario?.email ?? '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Município</p>
+                  <p className="font-medium">{auditDetalhe.municipio?.nome ?? '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Data/Hora</p>
+                  <p className="font-medium">{auditDetalhe.created_at ? new Date(auditDetalhe.created_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' }) : '—'}</p>
+                </div>
+                {auditDetalhe.ip_address && (
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-0.5">IP</p>
+                    <p className="font-mono text-xs">{auditDetalhe.ip_address}</p>
+                  </div>
+                )}
+                {auditDetalhe.registro_id && (
+                  <div className="col-span-2">
+                    <p className="text-xs text-muted-foreground mb-0.5">ID do Registro</p>
+                    <p className="font-mono text-xs bg-muted px-2 py-1 rounded">{auditDetalhe.registro_id}</p>
+                  </div>
+                )}
+              </div>
+
+              {auditDetalhe.acao === 'UPDATE' ? (
+                <div>
+                  <div className="flex items-center gap-4 mb-2">
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Campos alterados</p>
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-200 dark:bg-red-900 inline-block" />Antes</span>
+                      <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-200 dark:bg-green-900 inline-block" />Depois</span>
+                    </div>
+                  </div>
+                  <DiffView anterior={auditDetalhe.dados_anteriores} novo={auditDetalhe.dados_novos} />
+                </div>
+              ) : (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1 font-semibold uppercase tracking-wide">
+                    {auditDetalhe.acao === 'INSERT' ? 'Dados criados' : 'Dados excluídos'}
+                  </p>
+                  <DiffView anterior={auditDetalhe.dados_anteriores} novo={auditDetalhe.dados_novos} />
+                </div>
+              )}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
