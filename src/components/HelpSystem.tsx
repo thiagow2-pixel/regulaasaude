@@ -78,16 +78,18 @@ function stripEmojis(text: string): string {
 
 function pickFemaleVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
-  // Prefer pt-BR female voices by common naming patterns
-  const femaleKeywords = ['female', 'feminino', 'mulher', 'woman', 'luciana', 'francisca', 'vitória', 'maria', 'google brasileiro'];
   const ptBrVoices = voices.filter(v => v.lang === 'pt-BR');
   const ptVoices = ptBrVoices.length > 0 ? ptBrVoices : voices.filter(v => v.lang.startsWith('pt'));
 
-  // Try to find female voice
+  // Priority: Google português do Brasil (most natural female voice)
+  const google = ptVoices.find(v => v.name.toLowerCase().includes('google') && v.lang === 'pt-BR');
+  if (google) return google;
+
+  // Fallback: any female-sounding pt-BR voice
+  const femaleKeywords = ['female', 'feminino', 'luciana', 'francisca', 'vitória', 'maria'];
   const female = ptVoices.find(v => femaleKeywords.some(k => v.name.toLowerCase().includes(k)));
   if (female) return female;
 
-  // On most systems the first pt-BR voice is female (Google, Microsoft)
   return ptVoices[0] || null;
 }
 
