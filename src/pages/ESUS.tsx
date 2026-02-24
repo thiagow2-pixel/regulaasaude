@@ -51,7 +51,7 @@ const COMPETENCIA_ATUAL = () => {
 };
 
 export default function ESUS() {
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const { toast } = useToast();
   const [config, setConfig] = useState<ESUSConfig>({
     url_servidor: '',
@@ -377,12 +377,18 @@ export default function ESUS() {
                   <div className="flex items-center justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
                 ) : (
                   <>
+                    {!isAdmin && (
+                      <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md px-3 py-2 text-xs text-amber-700 dark:text-amber-400 mb-2">
+                        🔒 Somente administradores podem alterar estas configurações. Você está visualizando a configuração do seu município.
+                      </div>
+                    )}
                     <div className="space-y-1.5">
                       <Label>URL do Servidor e-SUS *</Label>
                       <Input
                         placeholder="https://esus.municipio.gov.br/api"
                         value={config.url_servidor}
                         onChange={e => setConfig(c => ({ ...c, url_servidor: e.target.value }))}
+                        disabled={!isAdmin}
                       />
                       <p className="text-xs text-muted-foreground">Endpoint da API e-SUS PEC ou SISREG do município/estado</p>
                     </div>
@@ -393,6 +399,7 @@ export default function ESUS() {
                         placeholder="Token Bearer gerado no e-SUS"
                         value={config.token_acesso}
                         onChange={e => setConfig(c => ({ ...c, token_acesso: e.target.value }))}
+                        disabled={!isAdmin}
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
@@ -402,6 +409,7 @@ export default function ESUS() {
                           placeholder="0000000"
                           value={config.cnes_padrao}
                           onChange={e => setConfig(c => ({ ...c, cnes_padrao: e.target.value }))}
+                          disabled={!isAdmin}
                         />
                         <p className="text-xs text-muted-foreground">CNES da unidade reguladora</p>
                       </div>
@@ -411,24 +419,28 @@ export default function ESUS() {
                           placeholder="202502"
                           value={config.competencia_atual}
                           onChange={e => setConfig(c => ({ ...c, competencia_atual: e.target.value }))}
+                          disabled={!isAdmin}
                         />
                       </div>
                     </div>
                     <div className="flex items-center gap-3 pt-2 border-t border-border">
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className={`flex items-center gap-2 ${isAdmin ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
                         <input
                           type="checkbox"
                           className="w-4 h-4 rounded"
                           checked={config.ativo}
                           onChange={e => setConfig(c => ({ ...c, ativo: e.target.checked }))}
+                          disabled={!isAdmin}
                         />
                         <span className="text-sm font-medium">Ativar sincronização automática</span>
                       </label>
                     </div>
-                    <Button onClick={salvarConfig} disabled={savingConfig} className="w-full gap-2">
-                      {savingConfig ? <Loader2 className="w-4 h-4 animate-spin" /> : <Settings className="w-4 h-4" />}
-                      {savingConfig ? 'Salvando...' : 'Salvar Configuração'}
-                    </Button>
+                    {isAdmin && (
+                      <Button onClick={salvarConfig} disabled={savingConfig} className="w-full gap-2">
+                        {savingConfig ? <Loader2 className="w-4 h-4 animate-spin" /> : <Settings className="w-4 h-4" />}
+                        {savingConfig ? 'Salvando...' : 'Salvar Configuração'}
+                      </Button>
+                    )}
                     {config.ultima_sincronizacao && (
                       <p className="text-xs text-muted-foreground text-center">
                         <Calendar className="w-3.5 h-3.5 inline mr-1" />
