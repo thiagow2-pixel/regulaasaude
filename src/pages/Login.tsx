@@ -7,6 +7,49 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Lock, Mail, Activity, Heart } from 'lucide-react';
 import loginBg from '@/assets/login-health-bg.jpg';
+import doctorBg from '@/assets/doctor-bg.jpg';
+
+/* ── Animated gradient background for right panel ── */
+function AnimatedGradientBg() {
+  return (
+    <div className="absolute inset-0 overflow-hidden -z-10">
+      <div
+        className="absolute inset-0"
+        style={{
+          background: 'linear-gradient(135deg, hsl(210 20% 98%) 0%, hsl(210 30% 94%) 30%, hsl(210 20% 98%) 60%, hsl(200 25% 95%) 100%)',
+        }}
+      />
+      <div
+        className="absolute w-[600px] h-[600px] rounded-full opacity-30 blur-3xl"
+        style={{
+          background: 'radial-gradient(circle, hsl(210 85% 85%), transparent 70%)',
+          top: '-10%',
+          right: '-15%',
+          animation: 'floatBlob1 8s ease-in-out infinite',
+        }}
+      />
+      <div
+        className="absolute w-[500px] h-[500px] rounded-full opacity-20 blur-3xl"
+        style={{
+          background: 'radial-gradient(circle, hsl(158 55% 80%), transparent 70%)',
+          bottom: '-10%',
+          left: '-10%',
+          animation: 'floatBlob2 10s ease-in-out infinite',
+        }}
+      />
+      <div
+        className="absolute w-[300px] h-[300px] rounded-full opacity-15 blur-2xl"
+        style={{
+          background: 'radial-gradient(circle, hsl(210 60% 80%), transparent 70%)',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          animation: 'floatBlob3 12s ease-in-out infinite',
+        }}
+      />
+    </div>
+  );
+}
 
 /* ── Floating particles canvas ── */
 function ParticlesCanvas() {
@@ -173,7 +216,13 @@ export default function Login() {
         {/* Background image with overlay */}
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${loginBg})`, opacity: 0.35 }}
+          style={{ backgroundImage: `url(${loginBg})`, opacity: 0.25 }}
+        />
+
+        {/* Doctor image */}
+        <div
+          className="absolute inset-0 bg-contain bg-center bg-no-repeat"
+          style={{ backgroundImage: `url(${doctorBg})`, opacity: 0.3, backgroundPosition: 'center 60%' }}
         />
 
         {/* Animated particles */}
@@ -246,7 +295,8 @@ export default function Login() {
       </div>
 
       {/* ── RIGHT PANEL ── */}
-      <div className="flex-1 flex flex-col items-center justify-center bg-background px-6 py-10">
+      <div className="flex-1 flex flex-col items-center justify-center px-6 py-10 relative">
+        <AnimatedGradientBg />
         {/* Mobile logo */}
         <div className="lg:hidden flex flex-col items-center mb-8">
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3"
