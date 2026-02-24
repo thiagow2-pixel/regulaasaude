@@ -27,6 +27,8 @@ interface ConsultaIndividual {
   status: string;
   data_solicitacao: string;
   data_agendamento: string | null;
+  procedimento: string;
+  posicao_fila: number | null;
 }
 
 interface Municipio { id: string; nome: string; estado: string; codigo_ibge: string; }
@@ -65,6 +67,7 @@ export default function PortalTransparencia() {
   const [dataNasc, setDataNasc] = useState('');
   const [consultando, setConsultando] = useState(false);
   const [resultados, setResultados] = useState<ConsultaIndividual[] | null>(null);
+  const [nomePaciente, setNomePaciente] = useState('');
   const [erroConsulta, setErroConsulta] = useState('');
   const [tentativas, setTentativas] = useState(0);
   const [bloqueado, setBloqueado] = useState(false);
@@ -158,6 +161,7 @@ export default function PortalTransparencia() {
     setConsultando(true);
     setErroConsulta('');
     setResultados(null);
+    setNomePaciente('');
 
     // Log LGPD
     const cpfHash = btoa(cpfLimpo).slice(0, 20);
@@ -167,7 +171,7 @@ export default function PortalTransparencia() {
     const cpfFormatado = formatarCPF(cpf);
     const { data: pacientes } = await supabase
       .from('pacientes')
-      .select('id, data_nascimento, cpf')
+      .select('id, nome, data_nascimento, cpf')
       .eq('municipio_id', municipio.id)
       .eq('ativo', true)
       .or(`cpf.eq.${cpfLimpo},cpf.eq.${cpfFormatado}`);
@@ -187,14 +191,43 @@ export default function PortalTransparencia() {
       return;
     }
 
+    setNomePaciente(paciente.nome);
+
+    // Buscar solicitações do paciente com procedimento
     const { data: sols } = await supabase
       .from('solicitacoes')
-      .select('protocolo, prioridade, status, data_solicitacao, data_agendamento')
+      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, procedimentos(descricao)')
       .eq('paciente_id', paciente.id)
       .order('created_at', { ascending: false })
       .limit(20);
 
-    setResultados((sols ?? []) as ConsultaIndividual[]);
+    // Para cada solicitação pendente/em_analise, calcular posição na fila do procedimento
+    const solsComPosicao: ConsultaIndividual[] = [];
+    for (const sol of (sols ?? []) as any[]) {
+      let posicao: number | null = null;
+      if (['pendente', 'em_analise'].includes(sol.status) && sol.procedimento_id) {
+        // Contar quantas solicitações do mesmo procedimento foram criadas antes
+        const { count } = await supabase
+          .from('solicitacoes')
+          .select('id', { count: 'exact', head: true })
+          .eq('municipio_id', municipio.id)
+          .eq('procedimento_id', sol.procedimento_id)
+          .in('status', ['pendente', 'em_analise'])
+          .lte('data_solicitacao', sol.data_solicitacao);
+        posicao = count ?? null;
+      }
+      solsComPosicao.push({
+        protocolo: sol.protocolo,
+        prioridade: sol.prioridade,
+        status: sol.status,
+        data_solicitacao: sol.data_solicitacao,
+        data_agendamento: sol.data_agendamento,
+        procedimento: sol.procedimentos?.descricao ?? '—',
+        posicao_fila: posicao,
+      });
+    }
+
+    setResultados(solsComPosicao);
     setTentativas(0);
     setConsultando(false);
   };
@@ -475,6 +508,8 @@ export default function PortalTransparencia() {
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-primary" />
                         <p className="text-sm font-semibold text-foreground">
+                          Paciente: <span className="text-primary">{nomePaciente}</span>
+                          {' · '}
                           {resultados.length === 0
                             ? 'Nenhuma solicitação encontrada.'
                             : `${resultados.length} solicitação(ões) encontrada(s):`}
@@ -485,9 +520,11 @@ export default function PortalTransparencia() {
                           <TableHeader>
                             <TableRow className="bg-muted/40">
                               <TableHead>Protocolo</TableHead>
+                              <TableHead>Procedimento</TableHead>
+                              <TableHead>Posição na Fila</TableHead>
                               <TableHead>Prioridade</TableHead>
                               <TableHead>Status</TableHead>
-                              <TableHead>Data Solicitação</TableHead>
+                              <TableHead>Solicitação</TableHead>
                               <TableHead>Agendamento</TableHead>
                             </TableRow>
                           </TableHeader>
@@ -498,6 +535,12 @@ export default function PortalTransparencia() {
                               return (
                                 <TableRow key={i} className="hover:bg-muted/30">
                                   <TableCell className="font-mono text-sm font-medium text-primary">{r.protocolo ?? '—'}</TableCell>
+                                  <TableCell className="text-sm text-foreground">{r.procedimento}</TableCell>
+                                  <TableCell className="text-center">
+                                    {r.posicao_fila != null
+                                      ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">#{r.posicao_fila}</span>
+                                      : <span className="text-xs text-muted-foreground">—</span>}
+                                  </TableCell>
                                   <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
                                   <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
                                   <TableCell className="text-sm text-muted-foreground">{fmtDate(r.data_solicitacao)}</TableCell>
