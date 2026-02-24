@@ -75,10 +75,13 @@ function formatCNS(cns: string | null) {
 const emptyForm = {
   nome: '', cns: '', cpf: '', data_nascimento: '', sexo: '' as '' | 'M' | 'F' | 'I',
   telefone: '', email: '', nome_mae: '', endereco: '', bairro: '', cep: '', cidade: '', estado: '',
+  posto_id: '' as string,
 };
 
+interface PostoSaude { id: string; nome: string; }
+
 export default function Pacientes() {
-  const { profile } = useAuth();
+  const { profile, isEnfermeiro } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -89,6 +92,15 @@ export default function Pacientes() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [filterAtivo, setFilterAtivo] = useState<'todos' | 'ativo' | 'inativo'>('ativo');
+
+  // Postos de saúde para seleção
+  const { data: postos } = useQuery({
+    queryKey: ['postos-saude-select'],
+    queryFn: async () => {
+      const { data } = await supabase.from('postos_saude').select('id, nome').eq('ativo', true).order('nome');
+      return (data ?? []) as PostoSaude[];
+    },
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ['pacientes', search, page, filterAtivo],
@@ -122,6 +134,7 @@ export default function Pacientes() {
         cidade: values.cidade || null,
         estado: values.estado || null,
         municipio_id: profile!.municipio_id!,
+        posto_id: isEnfermeiro ? (profile!.posto_id ?? null) : (values.posto_id || null),
       };
       if (values.id) {
         const { error } = await supabase.from('pacientes').update(payload).eq('id', values.id);
@@ -162,6 +175,7 @@ export default function Pacientes() {
         nome_mae: pac.nome_mae ?? '', endereco: pac.endereco ?? '',
         bairro: pac.bairro ?? '', cep: pac.cep ?? '',
         cidade: pac.cidade ?? '', estado: pac.estado ?? '',
+        posto_id: pac.posto_id ?? '',
       });
     } else {
       setEditing(null);
@@ -394,6 +408,32 @@ export default function Pacientes() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Posto de Saúde */}
+            <div className="space-y-1 pt-2 border-t border-border">
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Unidade de Saúde</h3>
+              {isEnfermeiro ? (
+                <div className="flex items-center gap-2 py-2">
+                  <UserCheck className="w-4 h-4 text-primary" />
+                  <span className="text-sm font-medium">
+                    {postos?.find(p => p.id === profile?.posto_id)?.nome ?? 'Seu posto de saúde'}
+                  </span>
+                  <span className="text-xs text-muted-foreground">(vinculado automaticamente)</span>
+                </div>
+              ) : (
+                <div>
+                  <Label htmlFor="posto_id">Posto de Saúde</Label>
+                  <Select value={form.posto_id} onValueChange={v => setForm(f => ({ ...f, posto_id: v }))}>
+                    <SelectTrigger id="posto_id"><SelectValue placeholder="Selecione o posto..." /></SelectTrigger>
+                    <SelectContent>
+                      {postos?.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
 
             <DialogFooter className="pt-2">
