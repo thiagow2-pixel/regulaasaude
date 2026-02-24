@@ -3,12 +3,13 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useTheme } from 'next-themes';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Stethoscope, ClipboardList, ListOrdered,
   ArrowLeftRight, MapPin, Calendar, Syringe, Pill, Package, AlertTriangle,
   Building2, RefreshCw, FileBarChart, History, Settings, Shield,
-  ChevronLeft, Menu, LogOut, User, Bell, Sun, Moon
+  ChevronLeft, Menu, LogOut, User, Bell, Sun, Moon, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -23,9 +24,7 @@ interface NavItem {
   label: string;
   icon: React.ElementType;
   path: string;
-  /** Roles que podem ver este item independentemente de permissoes_usuario */
   roles?: string[];
-  /** Chave do módulo na tabela permissoes_usuario (se null = sempre visível para admins) */
   modulo?: string;
 }
 
@@ -86,33 +85,22 @@ const navGroups: NavGroup[] = [
   }
 ];
 
-interface SidebarProps {
+interface SidebarContentProps {
   collapsed: boolean;
   onToggle: () => void;
   modulosPermitidos: string[] | null;
+  onNavigate?: () => void;
 }
 
-function Sidebar({ collapsed, onToggle, modulosPermitidos }: SidebarProps) {
+function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: SidebarContentProps) {
   const { profile, signOut } = useAuth();
   const location = useLocation();
-
   const isAdmin = profile?.role === 'master_saas' || profile?.role === 'admin_municipal';
 
-  /**
-   * Decide se um item do menu deve ser exibido:
-   * 1. Se tem `roles` definido, verifica o papel do usuário
-   * 2. Se o usuário é admin/master, vê tudo (exceto itens restritos por roles)
-   * 3. Se o item tem `modulo`, verifica se está em modulosPermitidos
-   * 4. Itens sem `modulo` são sempre visíveis
-   */
   const isAllowed = (item: NavItem): boolean => {
-    // Verifica restrição de papel (role)
     if (item.roles) return item.roles.includes(profile?.role ?? '');
-    // Admins e masters veem tudo que não é restrito por role
     if (isAdmin) return true;
-    // Se não tem chave de módulo, é sempre visível (ex: Dashboard, Configurações)
     if (!item.modulo) return true;
-    // Se ainda não carregou permissões, oculta para evitar flash
     if (modulosPermitidos === null) return false;
     return modulosPermitidos.includes(item.modulo);
   };
@@ -122,18 +110,7 @@ function Sidebar({ collapsed, onToggle, modulosPermitidos }: SidebarProps) {
     : 'US';
 
   return (
-    <aside
-      className={cn(
-        'fixed top-0 left-0 h-full z-40 flex flex-col transition-all duration-300 ease-in-out',
-        'border-r border-sidebar-border'
-      )}
-      style={{
-        width: collapsed ? '64px' : '260px',
-        backgroundColor: 'hsl(var(--sidebar-background))',
-        color: 'hsl(var(--sidebar-foreground))',
-      }}
-      aria-label="Menu de navegação"
-    >
+    <>
       {/* Logo */}
       <div className={cn(
         'flex items-center h-16 px-4 border-b border-sidebar-border flex-shrink-0',
@@ -190,6 +167,7 @@ function Sidebar({ collapsed, onToggle, modulosPermitidos }: SidebarProps) {
                       <TooltipTrigger asChild>
                         <NavLink
                           to={item.path}
+                          onClick={onNavigate}
                           aria-label={item.label}
                           aria-current={active ? 'page' : undefined}
                           className={cn(
@@ -210,6 +188,7 @@ function Sidebar({ collapsed, onToggle, modulosPermitidos }: SidebarProps) {
                   <NavLink
                     key={item.path}
                     to={item.path}
+                    onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
@@ -270,7 +249,7 @@ function Sidebar({ collapsed, onToggle, modulosPermitidos }: SidebarProps) {
           </Tooltip>
         )}
       </div>
-    </aside>
+    </>
   );
 }
 
@@ -298,12 +277,19 @@ function ThemeToggle() {
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [modulosPermitidos, setModulosPermitidos] = useState<string[] | null>(null);
   const { profile, signOut, user } = useAuth();
+  const isMobile = useIsMobile();
+  const location = useLocation();
+
+  // Close mobile sidebar on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!user || !profile) return;
-    // Admins e masters têm acesso total, não precisam consultar permissoes_usuario
     if (profile.role === 'master_saas' || profile.role === 'admin_municipal') {
       setModulosPermitidos([]);
       return;
@@ -322,25 +308,72 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background">
-      {/* Skip to main content — acessibilidade */}
       <a href="#main-content" className="skip-link">Ir para o conteúdo principal</a>
 
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} modulosPermitidos={modulosPermitidos} />
+      {/* Mobile overlay */}
+      {isMobile && mobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 transition-opacity"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar — desktop: fixed, mobile: drawer */}
+      {!isMobile && (
+        <aside
+          className="fixed top-0 left-0 h-full z-40 flex flex-col transition-all duration-300 ease-in-out border-r border-sidebar-border"
+          style={{
+            width: collapsed ? '64px' : '260px',
+            backgroundColor: 'hsl(var(--sidebar-background))',
+            color: 'hsl(var(--sidebar-foreground))',
+          }}
+          aria-label="Menu de navegação"
+        >
+          <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} modulosPermitidos={modulosPermitidos} />
+        </aside>
+      )}
+
+      {isMobile && (
+        <aside
+          className={cn(
+            'fixed top-0 left-0 h-full z-50 flex flex-col transition-transform duration-300 ease-in-out border-r border-sidebar-border w-[280px]',
+            mobileOpen ? 'translate-x-0' : '-translate-x-full'
+          )}
+          style={{
+            backgroundColor: 'hsl(var(--sidebar-background))',
+            color: 'hsl(var(--sidebar-foreground))',
+          }}
+          aria-label="Menu de navegação"
+        >
+          {/* Mobile close button */}
+          <div className="absolute top-3 right-3 z-10">
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
+              aria-label="Fechar menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <SidebarContent collapsed={false} onToggle={() => setMobileOpen(false)} modulosPermitidos={modulosPermitidos} onNavigate={() => setMobileOpen(false)} />
+        </aside>
+      )}
 
       <div
         className="flex-1 flex flex-col min-h-screen transition-all duration-300"
-        style={{ marginLeft: collapsed ? '64px' : '260px' }}
+        style={{ marginLeft: isMobile ? 0 : (collapsed ? '64px' : '260px') }}
       >
         {/* Header */}
         <header
-          className="h-16 border-b border-border bg-card flex items-center px-6 gap-3 flex-shrink-0 sticky top-0 z-30 shadow-card"
+          className="h-14 md:h-16 border-b border-border bg-card flex items-center px-3 md:px-6 gap-2 md:gap-3 flex-shrink-0 sticky top-0 z-30 shadow-card"
           role="banner"
         >
-          {collapsed && (
+          {(isMobile || collapsed) && (
             <button
-              onClick={() => setCollapsed(false)}
+              onClick={() => isMobile ? setMobileOpen(true) : setCollapsed(false)}
               className="p-1.5 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              aria-label="Expandir menu"
+              aria-label={isMobile ? 'Abrir menu' : 'Expandir menu'}
             >
               <Menu className="w-5 h-5 text-muted-foreground" />
             </button>
@@ -394,7 +427,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Sistema de Ajuda flutuante */}
       <HelpSystem />
     </div>
   );
