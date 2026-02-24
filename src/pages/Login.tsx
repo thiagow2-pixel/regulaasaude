@@ -213,16 +213,10 @@ export default function Login() {
         className="hidden lg:flex lg:w-[55%] relative flex-col items-center justify-center overflow-hidden"
         style={{ background: 'linear-gradient(135deg, #0a1628 0%, #0d2845 40%, #0f3460 70%, #0a2038 100%)' }}
       >
-        {/* Background image with overlay */}
+        {/* Background image – gestão de saúde */}
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${loginBg})`, opacity: 0.25 }}
-        />
-
-        {/* Doctor image */}
-        <div
-          className="absolute inset-0 bg-contain bg-center bg-no-repeat"
-          style={{ backgroundImage: `url(${doctorBg})`, opacity: 0.3, backgroundPosition: 'center 60%' }}
+          style={{ backgroundImage: `url(${doctorBg})`, opacity: 0.45 }}
         />
 
         {/* Animated particles */}
