@@ -12,6 +12,7 @@ import {
   Eye, Lock, FileText, Info, Loader2, MapPin, XCircle
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+import { HelpSystem } from '@/components/HelpSystem';
 
 interface FilaAgrupada {
   procedimento: string;
@@ -568,6 +569,7 @@ export default function PortalTransparencia() {
           <p className="mt-1">Código IBGE: <span className="font-mono">{municipio?.codigo_ibge}</span> · Dados protegidos pela LGPD (Lei nº 13.709/2018)</p>
         </div>
       </main>
+      <HelpSystem context="portal" />
     </div>
   );
 }
