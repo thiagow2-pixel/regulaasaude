@@ -10,8 +10,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Users, UserPlus, MoreVertical, Edit, Power, PowerOff, Key, Shield, Search, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
+import { Users, UserPlus, MoreVertical, Edit, Power, PowerOff, Key, Shield, Search, RefreshCw, CheckCircle2, XCircle, Stethoscope } from 'lucide-react';
 
 interface UsuarioMunicipio {
   id: string;
@@ -43,9 +44,15 @@ const MODULOS_DISPONIVEIS = [
 const ROLE_LABEL: Record<string, string> = {
   admin_municipal: 'Admin Municipal',
   operacional: 'Operacional',
+  enfermeiro: 'Enfermeiro(a)',
   posto_saude: 'Posto de Saúde',
   unidade: 'Unidade',
 };
+
+const ROLES_CRIAVEIS = [
+  { id: 'operacional', label: 'Operacional', desc: 'Acesso completo aos módulos permitidos' },
+  { id: 'enfermeiro', label: 'Enfermeiro(a)', desc: 'Visualiza pacientes do seu posto, sem agendar na fila' },
+];
 
 export default function Usuarios() {
   const { profile } = useAuth();
@@ -61,8 +68,9 @@ export default function Usuarios() {
   const [usuarioSelecionado, setUsuarioSelecionado] = useState<UsuarioMunicipio | null>(null);
 
   // Form criar
-  const [form, setForm] = useState({ nome: '', email: '', modulos: [] as string[] });
+  const [form, setForm] = useState({ nome: '', email: '', role: 'operacional', posto_id: '' });
   const [modulosSelecionados, setModulosSelecionados] = useState<string[]>([]);
+  const [postos, setPostos] = useState<{ id: string; nome: string }[]>([]);
 
   const fetchUsuarios = async () => {
     if (!profile?.municipio_id) return;
@@ -96,12 +104,21 @@ export default function Usuarios() {
     u.email.toLowerCase().includes(search.toLowerCase())
   );
 
+  useEffect(() => {
+    if (!profile?.municipio_id) return;
+    supabase.from('postos_saude').select('id, nome').eq('municipio_id', profile.municipio_id).eq('ativo', true).order('nome')
+      .then(({ data }) => { if (data) setPostos(data); });
+  }, [profile?.municipio_id]);
+
   const criarUsuario = async () => {
     if (!form.nome || !form.email) {
       toast({ title: 'Preencha nome e e-mail', variant: 'destructive' }); return;
     }
     if (modulosSelecionados.length === 0) {
       toast({ title: 'Selecione pelo menos um módulo', variant: 'destructive' }); return;
+    }
+    if (form.role === 'enfermeiro' && !form.posto_id) {
+      toast({ title: 'Selecione o posto de saúde para o enfermeiro', variant: 'destructive' }); return;
     }
     setSaving(true);
     try {
@@ -121,9 +138,10 @@ export default function Usuarios() {
           email: form.email,
           password: '123456',
           nome: form.nome,
-          role: 'operacional',
+          role: form.role,
           municipio_id: profile?.municipio_id,
           primeiro_acesso: true,
+          posto_id: form.role === 'enfermeiro' ? form.posto_id : null,
         }),
       });
 
@@ -143,7 +161,7 @@ export default function Usuarios() {
 
       toast({ title: 'Usuário criado!', description: `${form.email} — senha padrão: 123456` });
       setDialogCriar(false);
-      setForm({ nome: '', email: '', modulos: [] });
+      setForm({ nome: '', email: '', role: 'operacional', posto_id: '' });
       setModulosSelecionados([]);
       fetchUsuarios();
     } catch (e) {
@@ -221,7 +239,7 @@ export default function Usuarios() {
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">Gerencie os usuários e permissões de acesso ao sistema</p>
         </div>
-        <Button onClick={() => { setForm({ nome: '', email: '', modulos: [] }); setModulosSelecionados([]); setDialogCriar(true); }} className="gap-2">
+        <Button onClick={() => { setForm({ nome: '', email: '', role: 'operacional', posto_id: '' }); setModulosSelecionados([]); setDialogCriar(true); }} className="gap-2">
           <UserPlus className="w-4 h-4" />Novo Usuário
         </Button>
       </div>
@@ -360,6 +378,45 @@ export default function Usuarios() {
                 <Input type="email" placeholder="email@prefeitura.gov.br" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
               </div>
             </div>
+
+            {/* Perfil do usuário */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold">Perfil do Usuário *</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {ROLES_CRIAVEIS.map(r => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, role: r.id, posto_id: r.id !== 'enfermeiro' ? '' : f.posto_id }))}
+                    className={`p-3 rounded-lg border text-left transition-colors ${form.role === r.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted'}`}
+                  >
+                    <p className="text-sm font-medium flex items-center gap-1.5">
+                      {r.id === 'enfermeiro' && <Stethoscope className="w-3.5 h-3.5" />}
+                      {r.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{r.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Posto de saúde (enfermeiro) */}
+            {form.role === 'enfermeiro' && (
+              <div className="space-y-1.5">
+                <Label>Posto de Saúde *</Label>
+                <Select value={form.posto_id} onValueChange={v => setForm(f => ({ ...f, posto_id: v }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o posto de saúde" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {postos.map(p => (
+                      <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">O enfermeiro só verá pacientes vinculados a este posto</p>
+              </div>
+            )}
 
             <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
               🔑 A senha inicial será <strong>123456</strong>. O usuário deverá alterá-la no primeiro acesso.
