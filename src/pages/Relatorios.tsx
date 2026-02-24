@@ -36,9 +36,48 @@ const REPORTS: ReportDef[] = [
   { key: 'transferencias', titulo: 'Transferências', descricao: 'Transferências entre postos por status', icon: Package, color: 'text-yellow-600', bg: 'bg-yellow-50', hasDateFilter: true, modulos: ['transferencias'] },
 ];
 
-function downloadCSV(filename: string, headers: string[], rows: string[][]) {
+interface CabecalhoConfig {
+  nome_prefeitura?: string | null;
+  endereco?: string | null;
+  telefone?: string | null;
+  email?: string | null;
+  cnpj?: string | null;
+  logo_url?: string | null;
+  info_adicional?: string | null;
+}
+
+function buildFilterText(filters: Record<string, string>) {
+  const labels: Record<string, string> = {
+    status: 'Status', prioridade: 'Prioridade', retorno: 'Retorno',
+    faixa_etaria: 'Faixa Etária', data_inicio: 'Data Início', data_fim: 'Data Fim',
+  };
+  const parts = Object.entries(filters)
+    .filter(([, v]) => v && v !== 'todos')
+    .map(([k, v]) => `${labels[k] || k}: ${v}`);
+  return parts.length > 0 ? parts.join(' | ') : '';
+}
+
+function downloadCSV(filename: string, headers: string[], rows: string[][], cabecalho?: CabecalhoConfig | null, userName?: string, filterText?: string) {
   const bom = '\uFEFF';
-  const csv = bom + [headers.join(';'), ...rows.map(r => r.map(c => `"${(c ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
+  const metaLines: string[] = [];
+  if (cabecalho?.nome_prefeitura) metaLines.push(cabecalho.nome_prefeitura);
+  if (cabecalho?.endereco) metaLines.push(cabecalho.endereco);
+  if (cabecalho?.cnpj) metaLines.push(`CNPJ: ${cabecalho.cnpj}`);
+  if (cabecalho?.telefone) metaLines.push(`Tel: ${cabecalho.telefone}`);
+  if (cabecalho?.email) metaLines.push(`Email: ${cabecalho.email}`);
+  if (cabecalho?.info_adicional) metaLines.push(cabecalho.info_adicional);
+  metaLines.push('');
+  metaLines.push(`Relatório: ${filename.replace('.csv', '')}`);
+  metaLines.push(`Gerado por: ${userName ?? 'Usuário'} em ${new Date().toLocaleString('pt-BR')}`);
+  if (filterText) metaLines.push(`Filtros: ${filterText}`);
+  metaLines.push('');
+
+  const csvContent = [
+    ...metaLines.map(l => `"${l}"`),
+    headers.join(';'),
+    ...rows.map(r => r.map(c => `"${(c ?? '').replace(/"/g, '""')}"`).join(';')),
+  ].join('\n');
+  const csv = bom + csvContent;
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -48,36 +87,103 @@ function downloadCSV(filename: string, headers: string[], rows: string[][]) {
   document.body.removeChild(link);
 }
 
-async function downloadPDF(title: string, headers: string[], rows: string[][]) {
+async function downloadPDF(title: string, headers: string[], rows: string[][], cabecalho?: CabecalhoConfig | null, userName?: string, filterText?: string) {
   try {
     const { jsPDF } = await import('jspdf');
     const autoTableModule = await import('jspdf-autotable');
     const doc = new jsPDF({ orientation: headers.length > 5 ? 'landscape' : 'portrait' });
-    doc.setFontSize(16);
-    doc.text(title, 14, 18);
-    doc.setFontSize(9);
-    doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, 25);
-    
-    // Apply autoTable
-    if (typeof (doc as any).autoTable === 'function') {
-      (doc as any).autoTable({
+    const pageWidth = doc.internal.pageSize.getWidth();
+    let y = 12;
+
+    // Logo
+    if (cabecalho?.logo_url) {
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject();
+          img.src = cabecalho.logo_url!;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        const imgData = canvas.toDataURL('image/png');
+        const logoH = 18;
+        const logoW = (img.width / img.height) * logoH;
+        doc.addImage(imgData, 'PNG', 14, y, logoW, logoH);
+        y += logoH + 3;
+      } catch { /* logo não carregou, continua sem */ }
+    }
+
+    // Dados da prefeitura
+    if (cabecalho?.nome_prefeitura) {
+      doc.setFontSize(13);
+      doc.setFont(undefined as any, 'bold');
+      doc.text(cabecalho.nome_prefeitura, pageWidth / 2, y, { align: 'center' });
+      y += 5;
+    }
+    doc.setFont(undefined as any, 'normal');
+    doc.setFontSize(8);
+    const infoLines: string[] = [];
+    if (cabecalho?.endereco) infoLines.push(cabecalho.endereco);
+    const contactParts: string[] = [];
+    if (cabecalho?.cnpj) contactParts.push(`CNPJ: ${cabecalho.cnpj}`);
+    if (cabecalho?.telefone) contactParts.push(`Tel: ${cabecalho.telefone}`);
+    if (cabecalho?.email) contactParts.push(cabecalho.email);
+    if (contactParts.length) infoLines.push(contactParts.join(' · '));
+    if (cabecalho?.info_adicional) infoLines.push(cabecalho.info_adicional);
+    for (const line of infoLines) {
+      doc.text(line, pageWidth / 2, y, { align: 'center' });
+      y += 4;
+    }
+
+    // Linha separadora
+    y += 2;
+    doc.setDrawColor(59, 130, 246);
+    doc.setLineWidth(0.5);
+    doc.line(14, y, pageWidth - 14, y);
+    y += 5;
+
+    // Título do relatório
+    doc.setFontSize(14);
+    doc.setFont(undefined as any, 'bold');
+    doc.text(title, 14, y);
+    y += 5;
+
+    // Gerado por
+    doc.setFontSize(8);
+    doc.setFont(undefined as any, 'normal');
+    doc.text(`Gerado por: ${userName ?? 'Usuário'} · ${new Date().toLocaleString('pt-BR')}`, 14, y);
+    y += 4;
+
+    // Filtros aplicados
+    if (filterText) {
+      doc.text(`Filtros: ${filterText}`, 14, y);
+      y += 4;
+    }
+    y += 2;
+
+    // Tabela
+    const autoTableFn = typeof (doc as any).autoTable === 'function'
+      ? (opts: any) => (doc as any).autoTable(opts)
+      : autoTableModule.default
+        ? (opts: any) => autoTableModule.default(doc, opts)
+        : null;
+
+    if (autoTableFn) {
+      autoTableFn({
         head: [headers],
         body: rows,
-        startY: 30,
-        styles: { fontSize: 7, cellPadding: 2 },
-        headStyles: { fillColor: [59, 130, 246], textColor: 255 },
-        margin: { left: 10, right: 10 },
-      });
-    } else if (autoTableModule.default) {
-      autoTableModule.default(doc, {
-        head: [headers],
-        body: rows,
-        startY: 30,
+        startY: y,
         styles: { fontSize: 7, cellPadding: 2 },
         headStyles: { fillColor: [59, 130, 246], textColor: 255 },
         margin: { left: 10, right: 10 },
       });
     }
+
     doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
   } catch (err) {
     console.error('Erro ao gerar PDF:', err);
@@ -121,6 +227,15 @@ export default function Relatorios() {
     queryFn: async () => {
       const { data } = await supabase.from('postos_saude').select('id, nome');
       return new Map((data ?? []).map(p => [p.id, p.nome]));
+    },
+  });
+
+  // Buscar config de cabeçalho
+  const { data: cabecalho } = useQuery({
+    queryKey: ['config-cabecalho'],
+    queryFn: async () => {
+      const { data } = await supabase.from('config_cabecalho').select('*').maybeSingle();
+      return data as CabecalhoConfig | null;
     },
   });
 
@@ -443,16 +558,32 @@ export default function Relatorios() {
                     {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileBarChart className="w-4 h-4" />}
                     Gerar Relatório
                   </Button>
-                  {previewData && previewData.rows.length > 0 && (
-                    <>
-                      <Button variant="outline" onClick={() => downloadCSV(`${report.titulo}.csv`, previewData.headers, previewData.rows)} className="gap-2">
-                        <Download className="w-4 h-4" />CSV
-                      </Button>
-                      <Button variant="outline" onClick={() => downloadPDF(report.titulo, previewData.headers, previewData.rows)} className="gap-2">
-                        <FileText className="w-4 h-4" />PDF
-                      </Button>
-                    </>
-                  )}
+                  {previewData && previewData.rows.length > 0 && (() => {
+                    const activeFilters: Record<string, string> = {};
+                    if (dataInicio) activeFilters.data_inicio = dataInicio;
+                    if (dataFim) activeFilters.data_fim = dataFim;
+                    if (selectedReport === 'solicitacoes') {
+                      if (filtroStatus !== 'todos') activeFilters.status = filtroStatus === 'na_fila' ? 'Na Fila' : filtroStatus;
+                      if (filtroPrioridade !== 'todos') activeFilters.prioridade = filtroPrioridade;
+                      if (filtroRetorno !== 'todos') activeFilters.retorno = filtroRetorno === 'sim' ? 'Retornos' : 'Novos';
+                    }
+                    if (filtroIdade !== 'todos') {
+                      const faixaLabels: Record<string, string> = { crianca: 'Criança (0-11)', jovem_adulto: 'Jovem/Adulto (12-59)', idoso: 'Idoso (60+)' };
+                      activeFilters.faixa_etaria = faixaLabels[filtroIdade] || filtroIdade;
+                    }
+                    const ft = buildFilterText(activeFilters);
+                    const userName = profile?.nome ?? 'Usuário';
+                    return (
+                      <>
+                        <Button variant="outline" onClick={() => downloadCSV(`${report.titulo}.csv`, previewData.headers, previewData.rows, cabecalho, userName, ft)} className="gap-2">
+                          <Download className="w-4 h-4" />CSV
+                        </Button>
+                        <Button variant="outline" onClick={() => downloadPDF(report.titulo, previewData.headers, previewData.rows, cabecalho, userName, ft)} className="gap-2">
+                          <FileText className="w-4 h-4" />PDF
+                        </Button>
+                      </>
+                    );
+                  })()}
                 </div>
               </CardContent>
             </Card>

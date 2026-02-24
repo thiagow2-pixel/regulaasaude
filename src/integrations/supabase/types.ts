@@ -194,6 +194,48 @@ export type Database = {
           },
         ]
       }
+      config_cabecalho: {
+        Row: {
+          cnpj: string | null
+          created_at: string | null
+          email: string | null
+          endereco: string | null
+          id: string
+          info_adicional: string | null
+          logo_url: string | null
+          municipio_id: string
+          nome_prefeitura: string | null
+          telefone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          cnpj?: string | null
+          created_at?: string | null
+          email?: string | null
+          endereco?: string | null
+          id?: string
+          info_adicional?: string | null
+          logo_url?: string | null
+          municipio_id: string
+          nome_prefeitura?: string | null
+          telefone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          cnpj?: string | null
+          created_at?: string | null
+          email?: string | null
+          endereco?: string | null
+          id?: string
+          info_adicional?: string | null
+          logo_url?: string | null
+          municipio_id?: string
+          nome_prefeitura?: string | null
+          telefone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       dispensacoes: {
         Row: {
           created_at: string | null
