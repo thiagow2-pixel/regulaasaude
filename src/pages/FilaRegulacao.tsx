@@ -122,9 +122,18 @@ export default function FilaRegulacao() {
   });
 
   // ── Helpers ──
-  const urgentes = solsPendentes?.filter(s => s.prioridade === 'urgente').length ?? 0;
-  const prioritarios = solsPendentes?.filter(s => s.prioridade === 'prioritario').length ?? 0;
-  const eletivos = solsPendentes?.filter(s => s.prioridade === 'eletivo').length ?? 0;
+  // Para enfermeiros, filtrar apenas solicitações de pacientes do seu posto
+  const pacienteIds = new Set(pacientes?.map(p => p.id) ?? []);
+  const filteredPendentes = isEnfermeiro
+    ? solsPendentes?.filter(s => pacienteIds.has(s.paciente_id))
+    : solsPendentes;
+  const filteredAgendadas = isEnfermeiro
+    ? solsAgendadas?.filter(s => pacienteIds.has(s.paciente_id))
+    : solsAgendadas;
+
+  const urgentes = filteredPendentes?.filter(s => s.prioridade === 'urgente').length ?? 0;
+  const prioritarios = filteredPendentes?.filter(s => s.prioridade === 'prioritario').length ?? 0;
+  const eletivos = filteredPendentes?.filter(s => s.prioridade === 'eletivo').length ?? 0;
 
   const tempoEspera = (data: string | null) => {
     if (!data) return '—';
@@ -156,8 +165,8 @@ export default function FilaRegulacao() {
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             {filterView === 'fila'
-              ? `${solsPendentes?.length ?? 0} solicitações aguardando regulação`
-              : `${solsAgendadas?.length ?? 0} solicitações agendadas`}
+              ? `${filteredPendentes?.length ?? 0} solicitações aguardando regulação`
+              : `${filteredAgendadas?.length ?? 0} solicitações agendadas`}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -173,9 +182,9 @@ export default function FilaRegulacao() {
               className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 ${filterView === 'agendadas' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
             >
               <CalendarDays className="w-4 h-4" /> Agendadas
-              {(solsAgendadas?.length ?? 0) > 0 && (
+              {(filteredAgendadas?.length ?? 0) > 0 && (
                 <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${filterView === 'agendadas' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
-                  {solsAgendadas?.length}
+                  {filteredAgendadas?.length}
                 </span>
               )}
             </button>
@@ -221,7 +230,7 @@ export default function FilaRegulacao() {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-primary">Agendadas</p>
-              <p className="text-3xl font-bold text-primary">{solsAgendadas?.length ?? 0}</p>
+              <p className="text-3xl font-bold text-primary">{filteredAgendadas?.length ?? 0}</p>
             </div>
             <CalendarDays className="w-8 h-8 text-primary opacity-50" />
           </CardContent>
@@ -253,7 +262,7 @@ export default function FilaRegulacao() {
                       ))}
                     </TableRow>
                   ))
-                ) : solsPendentes?.length === 0 ? (
+                ) : filteredPendentes?.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-16 text-muted-foreground">
                       <ListOrdered className="w-12 h-12 mx-auto mb-3 opacity-25" />
@@ -262,7 +271,7 @@ export default function FilaRegulacao() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  solsPendentes?.map((sol, idx) => {
+                  filteredPendentes?.map((sol, idx) => {
                     const pConf = prioridadeConfig[sol.prioridade];
                     return (
                       <TableRow
@@ -326,7 +335,7 @@ export default function FilaRegulacao() {
                       ))}
                     </TableRow>
                   ))
-                ) : solsAgendadas?.length === 0 ? (
+                ) : filteredAgendadas?.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
                       <CalendarDays className="w-12 h-12 mx-auto mb-3 opacity-25" />
@@ -335,7 +344,7 @@ export default function FilaRegulacao() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  solsAgendadas?.map(sol => {
+                  filteredAgendadas?.map(sol => {
                     const pConf = prioridadeConfig[sol.prioridade];
                     const pode = podeRealizar(sol);
                     const agStr = sol.data_agendamento ? sol.data_agendamento.split('T')[0] : null;
