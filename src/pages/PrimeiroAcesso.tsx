@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Lock, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 
 export default function PrimeiroAcesso() {
-  const { refreshProfile, signOut } = useAuth();
+  const { profile, refreshProfile, signOut } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [form, setForm] = useState({ nova: '', confirmar: '' });
   const [saving, setSaving] = useState(false);
@@ -37,6 +39,7 @@ export default function PrimeiroAcesso() {
 
       toast({ title: 'Senha definida com sucesso! 🎉', description: 'Bem-vindo ao RegulaSaúde!' });
       await refreshProfile();
+      navigate('/dashboard', { replace: true });
     } catch (e) {
       toast({ title: 'Erro ao definir senha', description: e instanceof Error ? e.message : 'Tente novamente', variant: 'destructive' });
     } finally {
