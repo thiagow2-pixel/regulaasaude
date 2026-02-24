@@ -64,6 +64,10 @@ interface Message {
   content: string;
 }
 
+interface HelpSystemProps {
+  context?: string; // "portal" para Portal da Transparência
+}
+
 /* ── Bolha de mensagem ── */
 function MessageBubble({ msg }: { msg: Message }) {
   const isUser = msg.role === 'user';
@@ -90,7 +94,7 @@ function MessageBubble({ msg }: { msg: Message }) {
 }
 
 /* ── Componente principal ── */
-export function HelpSystem() {
+export function HelpSystem({ context }: HelpSystemProps = {}) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -98,6 +102,10 @@ export function HelpSystem() {
   const [presented, setPresented] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const isPortal = context === 'portal';
+  const subtitle = isPortal ? 'Portal da Transparência' : 'Assistente RegulaSaúde';
+  const placeholder = isPortal ? 'Dúvidas sobre o portal...' : 'Pergunte à Vita...';
 
   /* Auto scroll */
   useEffect(() => {
@@ -130,7 +138,7 @@ export function HelpSystem() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: history, context }),
       });
 
       if (!resp.ok || !resp.body) {
@@ -248,7 +256,7 @@ export function HelpSystem() {
               <p className="font-bold text-white text-sm">Vita</p>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" />
-                <p className="text-white/80 text-xs">Assistente RegulaSaúde</p>
+                <p className="text-white/80 text-xs">{subtitle}</p>
               </div>
             </div>
             <button
@@ -292,7 +300,7 @@ export function HelpSystem() {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend()}
-              placeholder="Pergunte à Vita..."
+              placeholder={placeholder}
               disabled={loading}
               className="flex-1 text-sm bg-muted border-0 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-primary transition-all placeholder:text-muted-foreground text-foreground"
               aria-label="Digite sua pergunta"
