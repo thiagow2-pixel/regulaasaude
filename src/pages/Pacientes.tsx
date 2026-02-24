@@ -22,6 +22,17 @@ import {
   ChevronLeft, ChevronRight, Phone, Calendar, UserCheck
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+
+// Mask helpers — display only, values are stripped before save
+const maskCPF = (v: string) => v.replace(/\D/g, '').slice(0, 11)
+  .replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+const maskPhone = (v: string) => {
+  const d = v.replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 10) return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2');
+  return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+};
+const maskCEP = (v: string) => v.replace(/\D/g, '').slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
+const maskCNS = (v: string) => v.replace(/\D/g, '').slice(0, 15).replace(/(\d{3})(\d{4})(\d{4})(\d{0,4})/, '$1 $2 $3 $4').trim();
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -125,7 +136,7 @@ export default function Pacientes() {
         cpf: values.cpf?.replace(/\D/g, '') || null,
         data_nascimento: values.data_nascimento || null,
         sexo: (values.sexo || null) as 'M' | 'F' | 'I' | null,
-        telefone: values.telefone || null,
+        telefone: values.telefone?.replace(/\D/g, '') || null,
         email: values.email || null,
         nome_mae: values.nome_mae || null,
         endereco: values.endereco || null,
@@ -354,11 +365,11 @@ export default function Pacientes() {
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <Label htmlFor="cns">CNS</Label>
-                    <Input id="cns" placeholder="000 0000 0000 0000" value={form.cns} onChange={e => setForm(f => ({ ...f, cns: e.target.value }))} />
+                    <Input id="cns" placeholder="000 0000 0000 0000" value={maskCNS(form.cns)} onChange={e => setForm(f => ({ ...f, cns: e.target.value }))} />
                   </div>
                   <div>
                     <Label htmlFor="cpf">CPF</Label>
-                    <Input id="cpf" placeholder="000.000.000-00" value={form.cpf} onChange={e => setForm(f => ({ ...f, cpf: e.target.value }))} />
+                    <Input id="cpf" placeholder="000.000.000-00" value={maskCPF(form.cpf)} onChange={e => setForm(f => ({ ...f, cpf: e.target.value }))} />
                   </div>
                   <div>
                     <Label htmlFor="sexo">Sexo</Label>
@@ -375,7 +386,7 @@ export default function Pacientes() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label htmlFor="telefone">Telefone</Label>
-                    <Input id="telefone" placeholder="(00) 00000-0000" value={form.telefone} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} />
+                    <Input id="telefone" placeholder="(00) 00000-0000" value={maskPhone(form.telefone)} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} />
                   </div>
                   <div>
                     <Label htmlFor="email">E-mail</Label>
@@ -404,7 +415,7 @@ export default function Pacientes() {
                   </div>
                   <div>
                     <Label htmlFor="cep">CEP</Label>
-                    <Input id="cep" placeholder="00000-000" value={form.cep} onChange={e => setForm(f => ({ ...f, cep: e.target.value }))} />
+                    <Input id="cep" placeholder="00000-000" value={maskCEP(form.cep)} onChange={e => setForm(f => ({ ...f, cep: e.target.value }))} />
                   </div>
                 </div>
               </div>
