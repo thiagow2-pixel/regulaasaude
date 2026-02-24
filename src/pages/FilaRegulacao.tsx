@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -49,6 +50,7 @@ function todayBrasilia(): string {
 }
 
 export default function FilaRegulacao() {
+  const { isEnfermeiro } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
@@ -371,7 +373,9 @@ export default function FilaRegulacao() {
                           </div>
                         </TableCell>
                         <TableCell className="text-center">
-                          {pode ? (
+                          {isEnfermeiro ? (
+                            <span className="text-xs text-muted-foreground">Somente visualização</span>
+                          ) : pode ? (
                             <Button
                               size="sm"
                               variant="default"

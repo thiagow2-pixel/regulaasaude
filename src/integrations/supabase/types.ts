@@ -1512,6 +1512,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin_municipal: { Args: never; Returns: boolean }
+      is_enfermeiro: { Args: never; Returns: boolean }
       is_health_professional: { Args: never; Returns: boolean }
       is_master_user: { Args: never; Returns: boolean }
       is_posto_saude_user: { Args: never; Returns: boolean }
@@ -1541,6 +1542,7 @@ export type Database = {
         | "operacional"
         | "posto_saude"
         | "unidade"
+        | "enfermeiro"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1694,6 +1696,7 @@ export const Constants = {
         "operacional",
         "posto_saude",
         "unidade",
+        "enfermeiro",
       ],
     },
   },

@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } }
     );
 
-    const { email, password, nome, role, municipio_id, primeiro_acesso } = await req.json();
+    const { email, password, nome, role, municipio_id, primeiro_acesso, posto_id } = await req.json();
 
     if (!email || !password || !nome || !role) {
       return new Response(
@@ -33,15 +33,13 @@ Deno.serve(async (req) => {
     let userId: string;
 
     if (existingUser) {
-      // Atualizar senha e confirmar email do usuário existente
-      const { data: updatedUser, error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+      const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
         existingUser.id,
         { password, email_confirm: true, user_metadata: { nome, role, municipio_id: municipio_id ?? null } }
       );
       if (updateError) throw updateError;
       userId = existingUser.id;
     } else {
-      // Criar novo usuário
       const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email,
         password,
@@ -59,6 +57,7 @@ Deno.serve(async (req) => {
       email,
       role,
       municipio_id: municipio_id ?? null,
+      posto_id: posto_id ?? null,
       primeiro_acesso: primeiro_acesso === true ? true : false,
     });
     if (profileError) {
@@ -71,6 +70,7 @@ Deno.serve(async (req) => {
       user_id: userId,
       role,
       municipio_id: municipio_id ?? null,
+      posto_id: posto_id ?? null,
     });
 
     if (roleError) {

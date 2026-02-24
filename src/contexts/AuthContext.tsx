@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
-export type UserRole = 'master_saas' | 'admin_municipal' | 'operacional' | 'posto_saude' | 'unidade';
+export type UserRole = 'master_saas' | 'admin_municipal' | 'operacional' | 'posto_saude' | 'unidade' | 'enfermeiro';
 
 export interface UserProfile {
   id: string;
@@ -31,6 +31,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isProfissional: boolean;
   isPostoSaude: boolean;
+  isEnfermeiro: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -92,14 +93,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isMaster = profile?.role === 'master_saas';
   const isAdmin = profile?.role === 'admin_municipal' || isMaster;
-  const isProfissional = ['master_saas', 'admin_municipal', 'operacional', 'unidade'].includes(profile?.role ?? '');
+  const isProfissional = ['master_saas', 'admin_municipal', 'operacional', 'unidade', 'enfermeiro'].includes(profile?.role ?? '');
   const isPostoSaude = profile?.role === 'posto_saude';
+  const isEnfermeiro = profile?.role === 'enfermeiro';
 
   return (
     <AuthContext.Provider value={{
       user, session, profile, loading,
       signIn, signOut, refreshProfile,
-      isMaster, isAdmin, isProfissional, isPostoSaude
+      isMaster, isAdmin, isProfissional, isPostoSaude, isEnfermeiro
     }}>
       {children}
     </AuthContext.Provider>
