@@ -560,8 +560,8 @@ export default function Relatorios() {
                   </Button>
                   {previewData && previewData.rows.length > 0 && (() => {
                     const activeFilters: Record<string, string> = {};
-                    if (dataInicio) activeFilters.data_inicio = dataInicio;
-                    if (dataFim) activeFilters.data_fim = dataFim;
+                    if (dataInicio) activeFilters.data_inicio = fmtDate(dataInicio);
+                    if (dataFim) activeFilters.data_fim = fmtDate(dataFim);
                     if (selectedReport === 'solicitacoes') {
                       if (filtroStatus !== 'todos') activeFilters.status = filtroStatus === 'na_fila' ? 'Na Fila' : filtroStatus;
                       if (filtroPrioridade !== 'todos') activeFilters.prioridade = filtroPrioridade;
