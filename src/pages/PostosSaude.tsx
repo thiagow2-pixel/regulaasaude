@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
   Building2, Plus, Search, MoreVertical, Edit, Power, PowerOff,
-  CheckCircle2, XCircle, RefreshCw, Users, Shield, Loader2,
+  CheckCircle2, XCircle, RefreshCw, Loader2,
   Stethoscope, Link, Unlink
 } from 'lucide-react';
 
