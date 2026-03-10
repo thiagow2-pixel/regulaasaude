@@ -58,10 +58,6 @@ export default function PostosSaude() {
   const [loadingEnfermeiros, setLoadingEnfermeiros] = useState(false);
   const [savingEnfermeiro, setSavingEnfermeiro] = useState<string | null>(null);
 
-  // Novo usuário
-  const [novoUsuario, setNovoUsuario] = useState({ nome: '', email: '', senha: '', tipo: 'posto_saude' as 'posto_saude' | 'enfermeiro' });
-  const [criandoUsuario, setCriandoUsuario] = useState(false);
-  const [dialogUsuario, setDialogUsuario] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
