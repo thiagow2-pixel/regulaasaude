@@ -287,9 +287,9 @@ export default function FilaRegulacao() {
                             <Hash className="w-3 h-3" />{sol.protocolo ?? '—'}
                           </div>
                         </TableCell>
-                        <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                        <TableCell className="font-medium">{getPacienteName(sol)}</TableCell>
                         <TableCell className="text-xs max-w-[180px]">
-                          <span className="truncate block">{getProcLabel(sol.procedimento_id)}</span>
+                          <span className="truncate block">{getProcLabel(sol)}</span>
                         </TableCell>
                         <TableCell>
                           <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${pConf.className}`}>
