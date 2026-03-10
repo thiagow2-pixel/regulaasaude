@@ -34,7 +34,7 @@ export default function PostosSaude() {
   const [editando, setEditando] = useState<Posto | null>(null);
   const [form, setForm] = useState({ nome: '', cnes: '', endereco: '', telefone: '', email: '', responsavel: '' });
 
-  // Enfermeiros vinculados ao posto
+  const [selectedPosto, setSelectedPosto] = useState<Posto | null>(null);
 
   // Enfermeiros
   const [enfermeiros, setEnfermeiros] = useState<Enfermeiro[]>([]);
