@@ -238,7 +238,7 @@ export default function PostosSaude() {
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="h-8 w-8 p-0"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => abrir(item)}><Edit className="w-4 h-4 mr-2" />Editar</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => fetchUsuariosPosto(item)}><Users className="w-4 h-4 mr-2" />Gerenciar Usuários</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => fetchUsuariosPosto(item)}><Stethoscope className="w-4 h-4 mr-2" />Gerenciar Enfermeiros</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => toggleAtivo(item)}>{item.ativo !== false ? <PowerOff className="w-4 h-4 mr-2" /> : <Power className="w-4 h-4 mr-2" />}{item.ativo !== false ? 'Desativar' : 'Ativar'}</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
