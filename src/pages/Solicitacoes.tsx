@@ -343,6 +343,110 @@ export default function Solicitacoes() {
     return p ? `${p.codigo} — ${p.descricao}` : null;
   };
 
+  // ── Excel Import Handlers ──
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const data = evt.target?.result;
+      const wb = XLSX.read(data, { type: 'binary' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+      setImportData(json);
+      setShowImport(true);
+    };
+    reader.readAsBinaryString(file);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleImportConfirm = async () => {
+    if (!profile?.municipio_id || importData.length === 0) return;
+    setImporting(true);
+    try {
+      // Map Excel columns to solicitacao fields
+      // Common e-SUS columns: Nome do Paciente, CNS, Procedimento, CID, Prioridade, etc.
+      const rows: Array<{
+        paciente_id: string;
+        municipio_id: string;
+        solicitante_id: string;
+        cid10: string | null;
+        hipotese_diagnostica: string | null;
+        observacoes: string | null;
+        procedimento_id: string | null;
+        prioridade: Prioridade;
+        retorno: boolean;
+      }> = [];
+
+      for (const row of importData) {
+        // Try to find patient by CNS or name
+        const cns = row['CNS'] || row['cns'] || row['Cartão SUS'] || row['CartaoSUS'] || '';
+        const nome = row['Nome'] || row['nome'] || row['Nome do Paciente'] || row['NOME'] || row['Paciente'] || '';
+        const cid = row['CID'] || row['CID10'] || row['cid10'] || row['CID-10'] || '';
+        const hipotese = row['Diagnóstico'] || row['Hipótese'] || row['hipotese_diagnostica'] || row['Diagnostico'] || '';
+        const obs = row['Observações'] || row['Observacao'] || row['observacoes'] || row['OBS'] || '';
+        const prioridadeRaw = (row['Prioridade'] || row['prioridade'] || 'eletivo').toLowerCase();
+        const codProc = row['Procedimento'] || row['Código Procedimento'] || row['codigo_procedimento'] || row['Cod Procedimento'] || '';
+
+        // Find patient
+        let pacienteId = '';
+        if (cns) {
+          const found = pacientes?.find(p => p.cns === cns);
+          if (found) pacienteId = found.id;
+        }
+        if (!pacienteId && nome) {
+          const found = pacientes?.find(p => p.nome.toLowerCase().includes(nome.toLowerCase()));
+          if (found) pacienteId = found.id;
+        }
+        if (!pacienteId) continue; // Skip if patient not found
+
+        // Find procedure
+        let procId: string | null = null;
+        if (codProc && allProcedimentos) {
+          const found = allProcedimentos.find(p => p.codigo === codProc.trim());
+          if (found) procId = found.id;
+        }
+
+        // Map priority
+        let prioridade: Prioridade = 'eletivo';
+        if (prioridadeRaw.includes('urgente') || prioridadeRaw.includes('urgent')) prioridade = 'urgente';
+        else if (prioridadeRaw.includes('priorit')) prioridade = 'prioritario';
+
+        rows.push({
+          paciente_id: pacienteId,
+          municipio_id: profile.municipio_id!,
+          solicitante_id: profile.id,
+          cid10: cid || null,
+          hipotese_diagnostica: hipotese || null,
+          observacoes: obs || null,
+          procedimento_id: procId,
+          prioridade,
+          retorno: false,
+        });
+      }
+
+      if (rows.length === 0) {
+        toast({ title: 'Nenhum registro importado', description: 'Não foi possível associar pacientes do arquivo. Verifique se o CNS ou Nome está correto.', variant: 'destructive' });
+        setImporting(false);
+        return;
+      }
+
+      const { error } = await supabase.from('solicitacoes').insert(rows);
+      if (error) throw error;
+
+      queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
+      toast({ title: `${rows.length} solicitações importadas!`, description: `De ${importData.length} registros no arquivo, ${rows.length} foram importados com sucesso.` });
+      setShowImport(false);
+      setImportData([]);
+      setImportFileName('');
+    } catch (err: any) {
+      toast({ title: 'Erro na importação', description: err.message, variant: 'destructive' });
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const hasDuplicados = procItems.some(p => p.duplicado);
 
 
