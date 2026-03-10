@@ -251,68 +251,6 @@ export default function PostosSaude() {
           </Card>
         </TabsContent>
 
-        {selectedPosto && (
-          <TabsContent value="usuarios" className="mt-4">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-primary" />Usuários do Posto</h2>
-                <p className="text-sm text-muted-foreground">Gerencie quais módulos cada usuário pode acessar</p>
-              </div>
-              <Button onClick={() => { setNovoUsuario(u => ({ ...u, tipo: 'posto_saude' })); setDialogUsuario(true); }} className="gap-2" size="sm"><Plus className="w-4 h-4" />Novo Usuário</Button>
-            </div>
-
-            {loadingUsuarios ? (
-              <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin mr-2" />Carregando usuários...</div>
-            ) : usuarios.length === 0 ? (
-              <Card className="shadow-card border-border">
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                  <p>Nenhum usuário do tipo "Posto de Saúde" encontrado neste município.</p>
-                  <p className="text-xs mt-1">Clique em "Novo Usuário" para criar o primeiro.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {usuarios.map(u => (
-                  <Card key={u.id} className="shadow-card border-border">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold">{u.nome}</p>
-                          <p className="text-sm text-muted-foreground">{u.email}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {savingPermissoes === u.id && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
-                          <Badge variant={u.ativo !== false ? 'default' : 'secondary'} className="text-xs">
-                            {u.ativo !== false ? 'Ativo' : 'Inativo'}
-                          </Badge>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="flex items-center gap-1.5 mb-3">
-                        <Shield className="w-3.5 h-3.5 text-primary" />
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Módulos Permitidos</p>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                        {MODULOS_DISPONIVEIS.map(mod => (
-                          <label key={mod.key} className="flex items-center gap-2 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
-                            <Checkbox
-                              checked={u.modulos.includes(mod.key)}
-                              onCheckedChange={(checked) => toggleModulo(u.id, mod.key, !!checked)}
-                              disabled={savingPermissoes === u.id}
-                            />
-                            <span className="text-sm">{mod.label}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        )}
 
         {/* Aba Enfermeiros */}
         {selectedPosto && (
