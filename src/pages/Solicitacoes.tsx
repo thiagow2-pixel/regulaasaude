@@ -377,9 +377,9 @@ export default function Solicitacoes() {
         console.log('[Import] Total linhas:', cleaned.length);
         setImportData(cleaned);
       } else {
-        const wb = XLSX.read(rawData, { type: 'binary', cellDates: true });
+        const wb = XLSX.read(rawData, { type: 'binary' });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false, dateNF: 'dd"/"mm"/"yyyy' });
+        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false });
         const cleaned = json.map(row => {
           const obj: Record<string, string> = {};
           for (const [key, val] of Object.entries(row)) {
@@ -523,7 +523,9 @@ export default function Solicitacoes() {
         const cpf = cpfRaw.length === 11 ? cpfRaw : '';
         const cns = cnsRaw.length === 15 ? cnsRaw : '';
 
-        const dtNasc = parseDate(s(row['DT_NASCIMENTO'] || row['DATA_NASCIMENTO'] || row['dt_nascimento']));
+        const dtNascRaw = s(row['DT_NASCIMENTO'] || row['DATA_NASCIMENTO'] || row['dt_nascimento']);
+        const dtNasc = parseDate(dtNascRaw);
+        if (parsedList.length < 5) console.log(`[Import Debug] DT_NASCIMENTO raw="${dtNascRaw}" parsed="${dtNasc}"`);
         const nmMae = s(row['NO_MAE_PACIENTE']);
         const sexoR = s(row['SEXO_PACIENTE']).toUpperCase();
         const sexoVal = sexoR === 'F' ? 'F' : sexoR === 'M' ? 'M' : null;
