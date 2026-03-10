@@ -10,31 +10,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
+
 import { useToast } from '@/hooks/use-toast';
 import {
   Building2, Plus, Search, MoreVertical, Edit, Power, PowerOff,
-  CheckCircle2, XCircle, RefreshCw, Users, Shield, Loader2,
+  CheckCircle2, XCircle, RefreshCw, Loader2,
   Stethoscope, Link, Unlink
 } from 'lucide-react';
 
 interface Posto { id: string; nome: string; cnes: string | null; endereco: string | null; telefone: string | null; email: string | null; responsavel: string | null; ativo: boolean | null; }
-interface UsuarioPosto { id: string; nome: string; email: string; ativo: boolean | null; modulos: string[]; }
+
 interface Enfermeiro { id: string; nome: string; email: string; ativo: boolean | null; posto_id: string | null; }
 
-const MODULOS_DISPONIVEIS = [
-  { key: 'pacientes', label: 'Pacientes' },
-  { key: 'solicitacoes', label: 'Solicitações' },
-  { key: 'fila-regulacao', label: 'Fila de Regulação' },
-  { key: 'transferencias', label: 'Transferências' },
-  { key: 'transporte', label: 'Transporte' },
-  { key: 'viagens', label: 'Viagens' },
-  { key: 'vacinacao', label: 'Vacinação' },
-  { key: 'farmacia', label: 'Farmácia' },
-  { key: 'almoxarifado', label: 'Almoxarifado' },
-  { key: 'vigilancia', label: 'Vigilância Epidemiológica' },
-  { key: 'relatorios', label: 'Relatórios' },
-];
 
 export default function PostosSaude() {
   const { profile } = useAuth();
@@ -47,21 +34,13 @@ export default function PostosSaude() {
   const [editando, setEditando] = useState<Posto | null>(null);
   const [form, setForm] = useState({ nome: '', cnes: '', endereco: '', telefone: '', email: '', responsavel: '' });
 
-  // Gestão de usuários por posto
   const [selectedPosto, setSelectedPosto] = useState<Posto | null>(null);
-  const [usuarios, setUsuarios] = useState<UsuarioPosto[]>([]);
-  const [loadingUsuarios, setLoadingUsuarios] = useState(false);
-  const [savingPermissoes, setSavingPermissoes] = useState<string | null>(null);
 
   // Enfermeiros
   const [enfermeiros, setEnfermeiros] = useState<Enfermeiro[]>([]);
   const [loadingEnfermeiros, setLoadingEnfermeiros] = useState(false);
   const [savingEnfermeiro, setSavingEnfermeiro] = useState<string | null>(null);
 
-  // Novo usuário
-  const [novoUsuario, setNovoUsuario] = useState({ nome: '', email: '', senha: '', tipo: 'posto_saude' as 'posto_saude' | 'enfermeiro' });
-  const [criandoUsuario, setCriandoUsuario] = useState(false);
-  const [dialogUsuario, setDialogUsuario] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -72,33 +51,10 @@ export default function PostosSaude() {
 
   useEffect(() => { fetchAll(); }, []);
 
-  const fetchUsuariosPosto = async (posto: Posto) => {
+  const fetchEnfermeirosPosto = async (posto: Posto) => {
     setSelectedPosto(posto);
-    setLoadingUsuarios(true);
     setLoadingEnfermeiros(true);
 
-    // Busca perfis posto_saude
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, nome, email, ativo')
-      .eq('municipio_id', profile!.municipio_id!)
-      .eq('role', 'posto_saude');
-
-    if (profiles) {
-      const { data: permissoes } = await supabase
-        .from('permissoes_usuario')
-        .select('user_id, modulos')
-        .in('user_id', profiles.map(p => p.id));
-
-      setUsuarios(profiles.map(p => ({
-        ...p,
-        ativo: p.ativo,
-        modulos: permissoes?.find(pm => pm.user_id === p.id)?.modulos ?? [],
-      })));
-    }
-    setLoadingUsuarios(false);
-
-    // Busca enfermeiros do município
     const { data: enfs } = await supabase
       .from('profiles')
       .select('id, nome, email, ativo, posto_id')
@@ -132,27 +88,6 @@ export default function PostosSaude() {
     toast({ title: `Posto ${!p.ativo ? 'ativado' : 'desativado'}` }); fetchAll();
   };
 
-  const salvarPermissoes = async (userId: string, modulos: string[]) => {
-    setSavingPermissoes(userId);
-    const { error } = await supabase
-      .from('permissoes_usuario')
-      .upsert({ user_id: userId, municipio_id: profile!.municipio_id!, modulos }, { onConflict: 'user_id' });
-    if (error) toast({ title: 'Erro ao salvar permissões', variant: 'destructive' });
-    else {
-      toast({ title: 'Permissões atualizadas!' });
-      setUsuarios(prev => prev.map(u => u.id === userId ? { ...u, modulos } : u));
-    }
-    setSavingPermissoes(null);
-  };
-
-  const toggleModulo = (userId: string, moduloKey: string, checked: boolean) => {
-    const usuario = usuarios.find(u => u.id === userId);
-    if (!usuario) return;
-    const novosModulos = checked
-      ? [...usuario.modulos, moduloKey]
-      : usuario.modulos.filter(m => m !== moduloKey);
-    salvarPermissoes(userId, novosModulos);
-  };
 
   // Vincular/desvincular enfermeiro ao posto
   const toggleEnfermeiroPosto = async (enfId: string, vincular: boolean) => {
@@ -182,33 +117,6 @@ export default function PostosSaude() {
     setSavingEnfermeiro(null);
   };
 
-  const criarUsuarioPosto = async () => {
-    if (!novoUsuario.nome || !novoUsuario.email || !novoUsuario.senha) {
-      toast({ title: 'Preencha todos os campos', variant: 'destructive' });
-      return;
-    }
-    setCriandoUsuario(true);
-    try {
-      const res = await supabase.functions.invoke('criar-usuario', {
-        body: {
-          nome: novoUsuario.nome,
-          email: novoUsuario.email,
-          senha: novoUsuario.senha,
-          role: novoUsuario.tipo,
-          municipio_id: profile!.municipio_id!,
-          posto_id: novoUsuario.tipo === 'enfermeiro' && selectedPosto ? selectedPosto.id : null,
-        }
-      });
-      if (res.error) throw res.error;
-      toast({ title: 'Usuário criado!', description: `${novoUsuario.nome} pode fazer login agora.` });
-      setDialogUsuario(false);
-      setNovoUsuario({ nome: '', email: '', senha: '', tipo: 'posto_saude' });
-      if (selectedPosto) fetchUsuariosPosto(selectedPosto);
-    } catch (e: unknown) {
-      toast({ title: 'Erro ao criar usuário', description: (e as Error).message, variant: 'destructive' });
-    }
-    setCriandoUsuario(false);
-  };
 
   const enfermeirosVinculados = enfermeiros.filter(e => e.posto_id === selectedPosto?.id);
   const enfermeirosDisponiveis = enfermeiros.filter(e => !e.posto_id || e.posto_id === selectedPosto?.id);
@@ -234,17 +142,12 @@ export default function PostosSaude() {
       </div>
 
       <Tabs defaultValue="postos">
-        <TabsList>
+         <TabsList>
           <TabsTrigger value="postos">Postos Cadastrados</TabsTrigger>
           {selectedPosto && (
-            <>
-              <TabsTrigger value="usuarios" className="flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5" />Usuários — {selectedPosto.nome}
-              </TabsTrigger>
-              <TabsTrigger value="enfermeiros" className="flex items-center gap-1.5">
-                <Stethoscope className="w-3.5 h-3.5" />Enfermeiros — {selectedPosto.nome}
-              </TabsTrigger>
-            </>
+            <TabsTrigger value="enfermeiros" className="flex items-center gap-1.5">
+              <Stethoscope className="w-3.5 h-3.5" />Enfermeiros — {selectedPosto.nome}
+            </TabsTrigger>
           )}
         </TabsList>
 
@@ -274,7 +177,7 @@ export default function PostosSaude() {
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="h-8 w-8 p-0"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => abrir(item)}><Edit className="w-4 h-4 mr-2" />Editar</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => fetchUsuariosPosto(item)}><Users className="w-4 h-4 mr-2" />Gerenciar Usuários</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => fetchEnfermeirosPosto(item)}><Stethoscope className="w-4 h-4 mr-2" />Gerenciar Enfermeiros</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => toggleAtivo(item)}>{item.ativo !== false ? <PowerOff className="w-4 h-4 mr-2" /> : <Power className="w-4 h-4 mr-2" />}{item.ativo !== false ? 'Desativar' : 'Ativar'}</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -287,68 +190,6 @@ export default function PostosSaude() {
           </Card>
         </TabsContent>
 
-        {selectedPosto && (
-          <TabsContent value="usuarios" className="mt-4">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-primary" />Usuários do Posto</h2>
-                <p className="text-sm text-muted-foreground">Gerencie quais módulos cada usuário pode acessar</p>
-              </div>
-              <Button onClick={() => { setNovoUsuario(u => ({ ...u, tipo: 'posto_saude' })); setDialogUsuario(true); }} className="gap-2" size="sm"><Plus className="w-4 h-4" />Novo Usuário</Button>
-            </div>
-
-            {loadingUsuarios ? (
-              <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin mr-2" />Carregando usuários...</div>
-            ) : usuarios.length === 0 ? (
-              <Card className="shadow-card border-border">
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                  <p>Nenhum usuário do tipo "Posto de Saúde" encontrado neste município.</p>
-                  <p className="text-xs mt-1">Clique em "Novo Usuário" para criar o primeiro.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {usuarios.map(u => (
-                  <Card key={u.id} className="shadow-card border-border">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold">{u.nome}</p>
-                          <p className="text-sm text-muted-foreground">{u.email}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {savingPermissoes === u.id && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
-                          <Badge variant={u.ativo !== false ? 'default' : 'secondary'} className="text-xs">
-                            {u.ativo !== false ? 'Ativo' : 'Inativo'}
-                          </Badge>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="flex items-center gap-1.5 mb-3">
-                        <Shield className="w-3.5 h-3.5 text-primary" />
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Módulos Permitidos</p>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                        {MODULOS_DISPONIVEIS.map(mod => (
-                          <label key={mod.key} className="flex items-center gap-2 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
-                            <Checkbox
-                              checked={u.modulos.includes(mod.key)}
-                              onCheckedChange={(checked) => toggleModulo(u.id, mod.key, !!checked)}
-                              disabled={savingPermissoes === u.id}
-                            />
-                            <span className="text-sm">{mod.label}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        )}
 
         {/* Aba Enfermeiros */}
         {selectedPosto && (
@@ -358,7 +199,7 @@ export default function PostosSaude() {
                 <h2 className="font-semibold flex items-center gap-2"><Stethoscope className="w-4 h-4 text-primary" />Enfermeiros — {selectedPosto.nome}</h2>
                 <p className="text-sm text-muted-foreground">Vincule enfermeiros a este posto de saúde. Enfermeiros vinculados só veem pacientes e dados do posto.</p>
               </div>
-              <Button onClick={() => { setNovoUsuario(u => ({ ...u, tipo: 'enfermeiro' })); setDialogUsuario(true); }} className="gap-2" size="sm"><Plus className="w-4 h-4" />Novo Enfermeiro</Button>
+              
             </div>
 
             {loadingEnfermeiros ? (
@@ -480,29 +321,6 @@ export default function PostosSaude() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Novo Usuário / Enfermeiro */}
-      <Dialog open={dialogUsuario} onOpenChange={setDialogUsuario}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{novoUsuario.tipo === 'enfermeiro' ? 'Novo Enfermeiro' : 'Novo Usuário — Posto de Saúde'}</DialogTitle></DialogHeader>
-          <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">
-              {novoUsuario.tipo === 'enfermeiro'
-                ? <>Este usuário terá acesso de tipo <strong>enfermeiro</strong> e será vinculado automaticamente ao posto <strong>{selectedPosto?.nome}</strong>.</>
-                : <>Este usuário terá acesso de tipo <strong>posto_saude</strong> e você poderá definir quais módulos ele pode acessar após criar.</>
-              }
-            </p>
-            <div className="space-y-1.5"><Label>Nome Completo *</Label><Input value={novoUsuario.nome} onChange={e => setNovoUsuario(f => ({ ...f, nome: e.target.value }))} /></div>
-            <div className="space-y-1.5"><Label>E-mail *</Label><Input type="email" value={novoUsuario.email} onChange={e => setNovoUsuario(f => ({ ...f, email: e.target.value }))} /></div>
-            <div className="space-y-1.5"><Label>Senha Inicial *</Label><Input type="password" value={novoUsuario.senha} onChange={e => setNovoUsuario(f => ({ ...f, senha: e.target.value }))} placeholder="Mínimo 6 caracteres" /></div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogUsuario(false)}>Cancelar</Button>
-            <Button onClick={criarUsuarioPosto} disabled={criandoUsuario}>
-              {criandoUsuario ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Criando...</> : 'Criar'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
