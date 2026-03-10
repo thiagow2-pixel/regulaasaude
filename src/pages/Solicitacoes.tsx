@@ -350,14 +350,27 @@ export default function Solicitacoes() {
     setImportFileName(file.name);
     const reader = new FileReader();
     reader.onload = (evt) => {
-      const data = evt.target?.result;
-      const wb = XLSX.read(data, { type: 'binary' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
-      setImportData(json);
+      const rawData = evt.target?.result;
+      // e-SUS CSV uses semicolon delimiter - detect and handle
+      if (file.name.endsWith('.csv')) {
+        const text = rawData as string;
+        const wb = XLSX.read(text, { type: 'string', FS: ';' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+        setImportData(json);
+      } else {
+        const wb = XLSX.read(rawData, { type: 'binary' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+        setImportData(json);
+      }
       setShowImport(true);
     };
-    reader.readAsBinaryString(file);
+    if (file.name.endsWith('.csv')) {
+      reader.readAsText(file, 'UTF-8');
+    } else {
+      reader.readAsBinaryString(file);
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -365,8 +378,10 @@ export default function Solicitacoes() {
     if (!profile?.municipio_id || importData.length === 0) return;
     setImporting(true);
     try {
-      // Map Excel columns to solicitacao fields
-      // Common e-SUS columns: Nome do Paciente, CNS, Procedimento, CID, Prioridade, etc.
+      // Formato oficial e-SUS Captação de Filas (CSV com ;)
+      // Colunas: IDENTIFICADOR_LOCAL, DOCUMENTO_PACIENTE, DATA_SOLICITACAO, CNES_SOLICITANTE,
+      //          CNES_REGULADOR, CODIGO_SIGTAP, CBO, CID10, CODIGO_MODALIDADE_ASSISTENCIAL,
+      //          CODIGO_CARTER_SOLICITACAO, STATUS, DATA_AUTORIZACAO, DATA_EXECUCAO, CNES_EXECUTANTE
       const rows: Array<{
         paciente_id: string;
         municipio_id: string;
@@ -377,41 +392,79 @@ export default function Solicitacoes() {
         procedimento_id: string | null;
         prioridade: Prioridade;
         retorno: boolean;
+        cnes_solicitante: string | null;
+        cnes_executante: string | null;
+        data_solicitacao: string | null;
+        data_agendamento: string | null;
+        status: Status;
       }> = [];
 
       for (const row of importData) {
-        // Try to find patient by CNS or name
-        const cns = row['CNS'] || row['cns'] || row['Cartão SUS'] || row['CartaoSUS'] || '';
+        // Formato oficial e-SUS: DOCUMENTO_PACIENTE (CPF 11 dígitos ou CNS 15 dígitos)
+        const docPaciente = String(row['DOCUMENTO_PACIENTE'] || row['Documento Paciente'] || row['documento_paciente'] || row['CPF'] || row['CNS'] || row['cns'] || row['Cartão SUS'] || '').replace(/\D/g, '');
         const nome = row['Nome'] || row['nome'] || row['Nome do Paciente'] || row['NOME'] || row['Paciente'] || '';
-        const cid = row['CID'] || row['CID10'] || row['cid10'] || row['CID-10'] || '';
+        const cid = row['CID10'] || row['CID'] || row['cid10'] || row['CID-10'] || '';
+        const codigoSigtap = String(row['CODIGO_SIGTAP'] || row['Código SIGTAP'] || row['Procedimento'] || row['Código Procedimento'] || row['codigo_procedimento'] || '').replace(/\D/g, '');
+        const cnesSolicitante = String(row['CNES_SOLICITANTE'] || row['CNES Solicitante'] || '').replace(/\D/g, '') || null;
+        const cnesExecutante = String(row['CNES_EXECUTANTE'] || row['CNES Executante'] || '').replace(/\D/g, '') || null;
+        const dataSolicitacao = row['DATA_SOLICITACAO'] || row['Data Solicitação'] || row['data_solicitacao'] || '';
+        const dataAutorizacao = row['DATA_AUTORIZACAO'] || row['Data Autorização'] || '';
+        const dataExecucao = row['DATA_EXECUCAO'] || row['Data Execução'] || '';
+        const identificadorLocal = row['IDENTIFICADOR_LOCAL'] || row['Identificador Local'] || '';
         const hipotese = row['Diagnóstico'] || row['Hipótese'] || row['hipotese_diagnostica'] || row['Diagnostico'] || '';
-        const obs = row['Observações'] || row['Observacao'] || row['observacoes'] || row['OBS'] || '';
-        const prioridadeRaw = (row['Prioridade'] || row['prioridade'] || 'eletivo').toLowerCase();
-        const codProc = row['Procedimento'] || row['Código Procedimento'] || row['codigo_procedimento'] || row['Cod Procedimento'] || '';
 
-        // Find patient
+        // CODIGO_CARTER_SOLICITACAO: 1=eletivo, 2=urgência
+        const carater = String(row['CODIGO_CARTER_SOLICITACAO'] || row['Caráter'] || row['Prioridade'] || row['prioridade'] || '');
+        let prioridade: Prioridade = 'eletivo';
+        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgent')) {
+          prioridade = 'urgente';
+        } else if (carater.toLowerCase().includes('priorit')) {
+          prioridade = 'prioritario';
+        }
+
+        // STATUS: 1=PENDENTE, 2=AGENDADA, 3=CANCELADA, 4=NEGADA, 5=ATENDIDO, 6=FALTA, 7=DEVOLVIDO
+        const statusRaw = String(row['STATUS'] || row['status'] || '1');
+        let status: Status = 'pendente';
+        if (statusRaw === '2' || statusRaw.toLowerCase().includes('agendad')) status = 'agendada';
+        else if (statusRaw === '3' || statusRaw === '4' || statusRaw === '7' || statusRaw.toLowerCase().includes('cancel') || statusRaw.toLowerCase().includes('negad') || statusRaw.toLowerCase().includes('devolvid')) status = 'cancelada';
+        else if (statusRaw === '5' || statusRaw === '6' || statusRaw.toLowerCase().includes('atendid') || statusRaw.toLowerCase().includes('realiz')) status = 'realizada';
+
+        // Find patient by CPF (11 dígitos) or CNS (15 dígitos)
         let pacienteId = '';
-        if (cns) {
-          const found = pacientes?.find(p => p.cns === cns);
+        if (docPaciente.length === 15) {
+          const found = pacientes?.find(p => p.cns === docPaciente);
+          if (found) pacienteId = found.id;
+        }
+        if (!pacienteId && docPaciente.length === 11) {
+          // Search by CPF - need to check against full paciente data
+          const { data: pacByCpf } = await supabase.from('pacientes').select('id').eq('cpf', docPaciente).limit(1);
+          if (pacByCpf?.[0]) pacienteId = pacByCpf[0].id;
+        }
+        if (!pacienteId && docPaciente) {
+          const found = pacientes?.find(p => p.cns === docPaciente);
           if (found) pacienteId = found.id;
         }
         if (!pacienteId && nome) {
           const found = pacientes?.find(p => p.nome.toLowerCase().includes(nome.toLowerCase()));
           if (found) pacienteId = found.id;
         }
-        if (!pacienteId) continue; // Skip if patient not found
+        if (!pacienteId) continue;
 
-        // Find procedure
+        // Find procedure by SIGTAP code (10 dígitos)
         let procId: string | null = null;
-        if (codProc && allProcedimentos) {
-          const found = allProcedimentos.find(p => p.codigo === codProc.trim());
+        if (codigoSigtap && allProcedimentos) {
+          const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === codigoSigtap || p.codigo === codigoSigtap);
           if (found) procId = found.id;
         }
 
-        // Map priority
-        let prioridade: Prioridade = 'eletivo';
-        if (prioridadeRaw.includes('urgente') || prioridadeRaw.includes('urgent')) prioridade = 'urgente';
-        else if (prioridadeRaw.includes('priorit')) prioridade = 'prioritario';
+        // Parse data_agendamento from DATA_AUTORIZACAO or DATA_EXECUCAO
+        let dataAgendamento: string | null = null;
+        const dataAgStr = dataExecucao || dataAutorizacao;
+        if (dataAgStr && status === 'agendada') {
+          dataAgendamento = dataAgStr + 'T12:00:00-03:00';
+        }
+
+        const obsTexts = [identificadorLocal ? `ID: ${identificadorLocal}` : '', hipotese].filter(Boolean);
 
         rows.push({
           paciente_id: pacienteId,
@@ -419,15 +472,20 @@ export default function Solicitacoes() {
           solicitante_id: profile.id,
           cid10: cid || null,
           hipotese_diagnostica: hipotese || null,
-          observacoes: obs || null,
+          observacoes: obsTexts.join(' | ') || null,
           procedimento_id: procId,
           prioridade,
           retorno: false,
+          cnes_solicitante: cnesSolicitante,
+          cnes_executante: cnesExecutante,
+          data_solicitacao: dataSolicitacao ? dataSolicitacao + 'T12:00:00-03:00' : null,
+          data_agendamento: dataAgendamento,
+          status,
         });
       }
 
       if (rows.length === 0) {
-        toast({ title: 'Nenhum registro importado', description: 'Não foi possível associar pacientes do arquivo. Verifique se o CNS ou Nome está correto.', variant: 'destructive' });
+        toast({ title: 'Nenhum registro importado', description: 'Não foi possível associar pacientes do arquivo. Verifique se CPF/CNS (DOCUMENTO_PACIENTE) está correto e o paciente está cadastrado.', variant: 'destructive' });
         setImporting(false);
         return;
       }
@@ -898,12 +956,15 @@ export default function Solicitacoes() {
             </div>
 
             <div className="text-xs text-muted-foreground space-y-1 p-3 rounded-lg bg-primary/5 border border-primary/20">
-              <p className="font-medium text-primary">Colunas reconhecidas automaticamente:</p>
-              <p>• <strong>Paciente:</strong> CNS, Cartão SUS, Nome, Nome do Paciente</p>
-              <p>• <strong>Procedimento:</strong> Procedimento, Código Procedimento</p>
-              <p>• <strong>Diagnóstico:</strong> CID, CID10, CID-10, Diagnóstico, Hipótese</p>
-              <p>• <strong>Prioridade:</strong> Prioridade (urgente, prioritário, eletivo)</p>
-              <p>• <strong>Observações:</strong> Observações, OBS</p>
+              <p className="font-medium text-primary">Formato oficial e-SUS Captação de Filas (CSV com delimitador ;)</p>
+              <p>• <strong>DOCUMENTO_PACIENTE:</strong> CPF (11 dígitos) ou CNS (15 dígitos) — obrigatório</p>
+              <p>• <strong>CODIGO_SIGTAP:</strong> Código do procedimento (10 dígitos)</p>
+              <p>• <strong>CID10:</strong> Código CID-10 (até 4 caracteres)</p>
+              <p>• <strong>CODIGO_CARTER_SOLICITACAO:</strong> 1 = Eletivo, 2 = Urgência</p>
+              <p>• <strong>STATUS:</strong> 1=Pendente, 2=Agendada, 3=Cancelada, 5=Atendido</p>
+              <p>• <strong>CNES_SOLICITANTE / CNES_EXECUTANTE:</strong> CNES (7 dígitos)</p>
+              <p>• <strong>DATA_SOLICITACAO / DATA_AUTORIZACAO / DATA_EXECUCAO:</strong> Formato YYYY-MM-DD</p>
+              <p className="mt-1 text-muted-foreground">Também aceita arquivos Excel (.xlsx) com colunas equivalentes.</p>
             </div>
 
             {importData.length > 0 && (
