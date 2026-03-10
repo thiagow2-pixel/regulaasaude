@@ -397,203 +397,218 @@ export default function Solicitacoes() {
     if (!profile?.municipio_id || importData.length === 0) return;
     setImporting(true);
     try {
-      const rows: Array<{
-        paciente_id: string;
-        municipio_id: string;
-        solicitante_id: string;
-        cid10: string | null;
-        hipotese_diagnostica: string | null;
-        observacoes: string | null;
-        procedimento_id: string | null;
-        prioridade: Prioridade;
-        retorno: boolean;
-        cnes_solicitante: string | null;
-        cnes_executante: string | null;
-        data_solicitacao: string | null;
-        data_agendamento: string | null;
-        status: Status;
-        competencia: string | null;
-      }> = [];
-
-      // Helper: garante que o valor é string
       const s = (v: any): string => (v == null ? '' : String(v));
 
-      let skippedCount = 0;
-      let createdPacientes = 0;
+      // ── 1) Pré-carregar TODOS os pacientes do município ──
+      const allPacs: Array<{ id: string; cpf: string | null; cns: string | null; nome: string }> = [];
+      let off = 0;
+      while (true) {
+        const { data: batch } = await supabase
+          .from('pacientes').select('id, cpf, cns, nome')
+          .eq('municipio_id', profile.municipio_id!)
+          .range(off, off + 999);
+        if (!batch || batch.length === 0) break;
+        allPacs.push(...batch);
+        if (batch.length < 1000) break;
+        off += 1000;
+      }
+
+      // Indexar para busca O(1)
+      const cpfIdx = new Map<string, string>();
+      const cnsIdx = new Map<string, string>();
+      const nomeIdx = new Map<string, string>();
+      for (const p of allPacs) {
+        if (p.cpf) cpfIdx.set(p.cpf.replace(/\D/g, ''), p.id);
+        if (p.cns) cnsIdx.set(p.cns.replace(/\D/g, ''), p.id);
+        nomeIdx.set(p.nome.toLowerCase(), p.id);
+      }
+
+      // ── 2) Parsear todas as linhas e coletar pacientes novos ──
+      interface Parsed {
+        cpf: string; cns: string; nome: string;
+        cid: string; hipotese: string; codigoSigtap: string;
+        cnesSol: string | null; cnesExec: string | null;
+        dataSol: string; dataAut: string; dataExec: string;
+        prioridade: Prioridade; status: Status;
+        obs: string; competencia: string | null;
+      }
+      const parsedList: Parsed[] = [];
+      const newPacsMap = new Map<string, Record<string, any>>();
+
       for (const row of importData) {
-        // ── Extrair campos do CSV (formato e-SUS Filas Eletivas) ──
         const cpfRaw = s(row['NU_CPF_PACIENTE'] || row['DOCUMENTO_PACIENTE'] || row['CPF']).replace(/\D/g, '');
         const cnsRaw = s(row['NU_CNS_PACIENTE'] || row['CNS']).replace(/\D/g, '');
         const nome = s(row['NO_PACIENTE'] || row['Nome'] || row['NOME'] || row['Paciente']);
         const cid = s(row['CO_CID'] || row['CID10'] || row['CID']);
         const cidNome = s(row['NO_CID']);
         const codigoSigtap = s(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP']).replace(/\D/g, '');
-        const cnesSolicitante = s(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE']).replace(/\D/g, '') || null;
-        const cnesRegulador = s(row['CO_CNES_REGULADOR']).replace(/\D/g, '') || null;
-        const cnesExecutante = s(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE']).replace(/\D/g, '') || null;
-        const dataSolicitacao = s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']);
-        const dataAutorizacao = s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']);
-        const dataExecucao = s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']);
-        const dataCancelamento = s(row['DT_CANCELAMENTO']);
-        const identificadorLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
+        const cnesSol = s(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE']).replace(/\D/g, '') || null;
+        const cnesExec = s(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE']).replace(/\D/g, '') || null;
+        const dataSol = s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']);
+        const dataAut = s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']);
+        const dataExec = s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']);
+        const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
         const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
-        const nomeCnesSolicitante = s(row['NO_CNES_SOLICITANTE']);
-        const nomeCnesExecutante = s(row['NO_CNES_EXECUTANTE']);
-        const cboOcupacao = s(row['DS_CBO_OCUPACAO'] || row['CO_CBO_OCUPACAO']);
-        const justificativa = s(row['DS_JUSTIFICATIVA']);
-        const modalidade = s(row['NO_MODALIDADE_ASSISTENCIAL'] || row['CO_MODALIDADE_ASSISTENCIAL']);
-        const dtAtualizacao = s(row['DT_ATUALIZACAO']);
+        const nomeSol = s(row['NO_CNES_SOLICITANTE']);
+        const nomeExec = s(row['NO_CNES_EXECUTANTE']);
+        const cbo = s(row['DS_CBO_OCUPACAO'] || row['CO_CBO_OCUPACAO']);
+        const mod = s(row['NO_MODALIDADE_ASSISTENCIAL'] || row['CO_MODALIDADE_ASSISTENCIAL']);
+        const just = s(row['DS_JUSTIFICATIVA']);
 
-        // Caráter: 1=eletivo, 2=urgência
-        const carater = s(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || row['CODIGO_CARTER_SOLICITACAO'] || row['Prioridade']);
+        const carater = s(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || row['CODIGO_CARTER_SOLICITACAO']);
         let prioridade: Prioridade = 'eletivo';
-        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên')) {
-          prioridade = 'urgente';
-        } else if (carater.toLowerCase().includes('priorit')) {
-          prioridade = 'prioritario';
-        }
+        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên')) prioridade = 'urgente';
+        else if (carater.toLowerCase().includes('priorit')) prioridade = 'prioritario';
 
-        // Status: 1=PENDENTE, 2=AGENDADA, 3=CANCELADA, 4=NEGADA, 5=ATENDIDO, 6=FALTA, 7=DEVOLVIDO
-        const statusRaw = s(row['CO_STATUS'] || row['NO_STATUS'] || row['STATUS'] || '1');
+        const stRaw = s(row['CO_STATUS'] || row['NO_STATUS'] || row['STATUS'] || '1');
         let status: Status = 'pendente';
-        if (statusRaw === '2' || statusRaw.toLowerCase().includes('agendad')) status = 'agendada';
-        else if (statusRaw === '3' || statusRaw === '4' || statusRaw === '7' || statusRaw.toLowerCase().includes('cancel') || statusRaw.toLowerCase().includes('negad') || statusRaw.toLowerCase().includes('devolvid')) status = 'cancelada';
-        else if (statusRaw === '5' || statusRaw === '6' || statusRaw.toLowerCase().includes('atendid') || statusRaw.toLowerCase().includes('realiz')) status = 'realizada';
+        if (stRaw === '2' || stRaw.toLowerCase().includes('agendad')) status = 'agendada';
+        else if (['3','4','7'].includes(stRaw) || stRaw.toLowerCase().includes('cancel') || stRaw.toLowerCase().includes('negad') || stRaw.toLowerCase().includes('devolvid')) status = 'cancelada';
+        else if (['5','6'].includes(stRaw) || stRaw.toLowerCase().includes('atendid') || stRaw.toLowerCase().includes('realiz')) status = 'realizada';
 
-        // ── Buscar paciente por CPF/CNS ou cadastrar automaticamente ──
-        let pacienteId = '';
-        const cpfClean = cpfRaw.length === 11 ? cpfRaw : '';
-        const cnsClean = cnsRaw.length === 15 ? cnsRaw : '';
+        const cpf = cpfRaw.length === 11 ? cpfRaw : '';
+        const cns = cnsRaw.length === 15 ? cnsRaw : '';
 
-        if (cnsClean) {
-          const found = pacientes?.find(p => p.cns === cnsClean);
-          if (found) pacienteId = found.id;
-        }
-        if (!pacienteId && cpfClean) {
-          const { data: pacByCpf } = await supabase.from('pacientes').select('id').eq('cpf', cpfClean).limit(1);
-          if (pacByCpf?.[0]) pacienteId = pacByCpf[0].id;
-        }
-        if (!pacienteId && nome) {
-          const found = pacientes?.find(p => p.nome.toLowerCase() === nome.toLowerCase());
-          if (found) pacienteId = found.id;
-        }
-
-        // Cadastrar paciente automaticamente se não encontrado
-        if (!pacienteId && (cpfClean || cnsClean || nome)) {
-          const nomeMae = s(row['NO_MAE_PACIENTE']);
-          const dtNasc = s(row['DT_NASCIMENTO']);
-          const sexoRaw = s(row['SEXO_PACIENTE']).toUpperCase();
-          const sexo = sexoRaw === 'F' ? 'F' : sexoRaw === 'M' ? 'M' : null;
-
-          const novoPaciente: Record<string, any> = {
-            municipio_id: profile.municipio_id!,
-            nome: nome.toUpperCase(),
-            cpf: cpfClean || null,
-            cns: cnsClean || null,
-            nome_mae: nomeMae ? nomeMae.toUpperCase() : null,
-            data_nascimento: dtNasc ? dtNasc.split('T')[0] : null,
-            sexo,
-          };
-
-          const { data: created, error: createErr } = await supabase
-            .from('pacientes')
-            .insert(novoPaciente as any)
-            .select('id')
-            .single();
-
-          if (created && !createErr) {
-            pacienteId = created.id;
-            createdPacientes++;
-          } else if (createErr) {
-            console.warn('[Import] Erro ao criar paciente:', nome, createErr.message);
+        // Se paciente não existe, marcar para criação em lote
+        const exists = (cns && cnsIdx.has(cns)) || (cpf && cpfIdx.has(cpf)) || (nome && nomeIdx.has(nome.toLowerCase()));
+        if (!exists && (cpf || cns || nome)) {
+          const key = cpf || cns || nome.toLowerCase();
+          if (!newPacsMap.has(key)) {
+            const nmMae = s(row['NO_MAE_PACIENTE']);
+            const dtNasc = s(row['DT_NASCIMENTO']);
+            const sexoR = s(row['SEXO_PACIENTE']).toUpperCase();
+            newPacsMap.set(key, {
+              municipio_id: profile.municipio_id!,
+              nome: nome.toUpperCase(),
+              cpf: cpf || null,
+              cns: cns || null,
+              nome_mae: nmMae ? nmMae.toUpperCase() : null,
+              data_nascimento: dtNasc ? dtNasc.split('T')[0] : null,
+              sexo: sexoR === 'F' ? 'F' : sexoR === 'M' ? 'M' : null,
+            });
           }
         }
 
-        if (!pacienteId) {
-          skippedCount++;
-          if (skippedCount <= 5) console.warn('[Import] Paciente não encontrado/criado:', { cpfRaw, cnsRaw, nome: nome.substring(0, 30) });
-          continue;
-        }
+        const obsArr = [
+          idLocal ? `ID_LOCAL: ${idLocal}` : '', hipotese,
+          cbo ? `CBO: ${cbo}` : '', mod ? `MOD: ${mod}` : '',
+          nomeSol ? `SOL: ${nomeSol}` : '', nomeExec ? `EXEC: ${nomeExec}` : '',
+          just ? `JUST: ${just}` : '',
+        ].filter(Boolean);
 
-        // Buscar procedimento por código SIGTAP
+        let competencia: string | null = null;
+        if (dataSol && dataSol.length >= 7) competencia = dataSol.substring(0, 7);
+
+        parsedList.push({ cpf, cns, nome, cid, hipotese, codigoSigtap, cnesSol, cnesExec, dataSol, dataAut, dataExec, prioridade, status, obs: obsArr.join(' | '), competencia });
+      }
+
+      // ── 3) Criar pacientes novos em lotes de 100 ──
+      const newPacsList = Array.from(newPacsMap.values());
+      let createdPacientes = 0;
+      console.log(`[Import] ${allPacs.length} pacientes existentes, ${newPacsList.length} novos para cadastrar`);
+
+      for (let i = 0; i < newPacsList.length; i += 100) {
+        const batch = newPacsList.slice(i, i + 100);
+        const { data: created, error: batchErr } = await supabase
+          .from('pacientes')
+          .insert(batch as any)
+          .select('id, cpf, cns, nome');
+
+        if (batchErr) {
+          console.warn('[Import] Erro lote pacientes:', batchErr.message, '- tentando individualmente');
+          for (const pac of batch) {
+            const { data: single } = await supabase
+              .from('pacientes').insert(pac as any).select('id, cpf, cns, nome').single();
+            if (single) {
+              createdPacientes++;
+              if (single.cpf) cpfIdx.set(single.cpf.replace(/\D/g, ''), single.id);
+              if (single.cns) cnsIdx.set(single.cns.replace(/\D/g, ''), single.id);
+              nomeIdx.set(single.nome.toLowerCase(), single.id);
+            }
+          }
+        } else if (created) {
+          createdPacientes += created.length;
+          for (const p of created) {
+            if (p.cpf) cpfIdx.set(p.cpf.replace(/\D/g, ''), p.id);
+            if (p.cns) cnsIdx.set(p.cns.replace(/\D/g, ''), p.id);
+            nomeIdx.set(p.nome.toLowerCase(), p.id);
+          }
+        }
+      }
+
+      // ── 4) Montar solicitações ──
+      const solRows: any[] = [];
+      let skippedCount = 0;
+
+      for (const pr of parsedList) {
+        let pacienteId = '';
+        if (pr.cns) pacienteId = cnsIdx.get(pr.cns) || '';
+        if (!pacienteId && pr.cpf) pacienteId = cpfIdx.get(pr.cpf) || '';
+        if (!pacienteId && pr.nome) pacienteId = nomeIdx.get(pr.nome.toLowerCase()) || '';
+        if (!pacienteId) { skippedCount++; continue; }
+
         let procId: string | null = null;
-        if (codigoSigtap && allProcedimentos) {
-          const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === codigoSigtap || p.codigo === codigoSigtap);
+        if (pr.codigoSigtap && allProcedimentos) {
+          const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap);
           if (found) procId = found.id;
         }
 
-        // Data de agendamento
         let dataAgendamento: string | null = null;
-        const dataAgStr = dataExecucao || dataAutorizacao;
-        if (dataAgStr && status === 'agendada') {
-          dataAgendamento = dataAgStr.includes('T') ? dataAgStr : dataAgStr + 'T12:00:00-03:00';
+        const agStr = pr.dataExec || pr.dataAut;
+        if (agStr && pr.status === 'agendada') {
+          dataAgendamento = agStr.includes('T') ? agStr : agStr + 'T12:00:00-03:00';
         }
 
-        // Competência (formato AAAA-MM extraído da data de solicitação)
-        let competencia: string | null = null;
-        if (dataSolicitacao && dataSolicitacao.length >= 7) {
-          competencia = dataSolicitacao.substring(0, 7);
-        }
-
-        // Observações no formato e-SUS para facilitar exportação futura
-        const obsTexts = [
-          identificadorLocal ? `ID_LOCAL: ${identificadorLocal}` : '',
-          hipotese,
-          cboOcupacao ? `CBO: ${cboOcupacao}` : '',
-          modalidade ? `MOD: ${modalidade}` : '',
-          nomeCnesSolicitante ? `SOL: ${nomeCnesSolicitante}` : '',
-          nomeCnesExecutante ? `EXEC: ${nomeCnesExecutante}` : '',
-          justificativa ? `JUST: ${justificativa}` : '',
-        ].filter(Boolean);
-
-        const parsedDataSol = dataSolicitacao
-          ? (dataSolicitacao.includes('T') ? dataSolicitacao : dataSolicitacao + 'T12:00:00-03:00')
+        const parsedDataSol = pr.dataSol
+          ? (pr.dataSol.includes('T') ? pr.dataSol : pr.dataSol + 'T12:00:00-03:00')
           : null;
 
-        rows.push({
+        solRows.push({
           paciente_id: pacienteId,
           municipio_id: profile.municipio_id!,
           solicitante_id: profile.id,
-          cid10: cid || null,
-          hipotese_diagnostica: hipotese || null,
-          observacoes: obsTexts.join(' | ') || null,
+          cid10: pr.cid || null,
+          hipotese_diagnostica: pr.hipotese || null,
+          observacoes: pr.obs || null,
           procedimento_id: procId,
-          prioridade,
+          prioridade: pr.prioridade,
           retorno: false,
-          cnes_solicitante: cnesSolicitante,
-          cnes_executante: cnesExecutante,
+          cnes_solicitante: pr.cnesSol,
+          cnes_executante: pr.cnesExec,
           data_solicitacao: parsedDataSol,
           data_agendamento: dataAgendamento,
-          status,
-          competencia,
+          status: pr.status,
+          competencia: pr.competencia,
         });
       }
 
-      console.log(`[Import] Resultado: ${rows.length} solicitações prontas, ${skippedCount} pulados, ${createdPacientes} pacientes criados`);
+      console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${createdPacientes} pacientes criados`);
 
-      if (rows.length === 0) {
-        toast({ title: 'Nenhum registro importado', description: `${skippedCount} registros não puderam ser associados. Verifique os logs do console (F12) para detalhes.`, variant: 'destructive' });
+      if (solRows.length === 0) {
+        toast({ title: 'Nenhum registro importado', description: `${skippedCount} registros não puderam ser associados. Verifique os logs do console (F12).`, variant: 'destructive' });
         setImporting(false);
         return;
       }
 
-      // Inserir em lotes de 500 para evitar payload muito grande
-      for (let i = 0; i < rows.length; i += 500) {
-        const batch = rows.slice(i, i + 500);
+      // ── 5) Inserir solicitações em lotes de 500 ──
+      for (let i = 0; i < solRows.length; i += 500) {
+        const batch = solRows.slice(i, i + 500);
         const { error } = await supabase.from('solicitacoes').insert(batch);
         if (error) throw error;
       }
 
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes'] });
+      queryClient.invalidateQueries({ queryKey: ['pacientes-select'] });
       const desc = createdPacientes > 0
-        ? `${rows.length} solicitações importadas, ${createdPacientes} pacientes cadastrados automaticamente.`
-        : `De ${importData.length} registros, ${rows.length} importados com sucesso.`;
-      toast({ title: `${rows.length} solicitações importadas!`, description: desc });
+        ? `${solRows.length} solicitações importadas, ${createdPacientes} pacientes cadastrados automaticamente.`
+        : `De ${importData.length} registros, ${solRows.length} importados com sucesso.`;
+      toast({ title: `${solRows.length} solicitações importadas!`, description: desc });
       setShowImport(false);
       setImportData([]);
       setImportFileName('');
     } catch (err: any) {
+      console.error('[Import] Erro:', err);
       toast({ title: 'Erro na importação', description: err.message, variant: 'destructive' });
     } finally {
       setImporting(false);
