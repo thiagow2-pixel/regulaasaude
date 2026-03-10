@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 interface Posto { id: string; nome: string; cnes: string | null; endereco: string | null; telefone: string | null; email: string | null; responsavel: string | null; ativo: boolean | null; }
-interface UsuarioPosto { id: string; nome: string; email: string; ativo: boolean | null; modulos: string[]; }
+
 interface Enfermeiro { id: string; nome: string; email: string; ativo: boolean | null; posto_id: string | null; }
 
 const MODULOS_DISPONIVEIS = [
