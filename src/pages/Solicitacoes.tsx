@@ -150,10 +150,33 @@ export default function Solicitacoes() {
   const { data, isLoading } = useQuery({
     queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade],
     queryFn: async () => {
-      let q = supabase.from('solicitacoes').select('*, pacientes(nome), procedimentos(codigo, descricao)', { count: 'exact' });
+      const term = search.trim();
+      let matchingPatientIds: string[] | null = null;
+
+      // If searching, find patients matching by name or CPF
+      if (term) {
+        const { data: matchedPacientes } = await supabase
+          .from('pacientes')
+          .select('id')
+          .or(`nome.ilike.%${term}%,cpf.ilike.%${term}%`)
+          .limit(200);
+        matchingPatientIds = (matchedPacientes ?? []).map(p => p.id);
+      }
+
+      let q = supabase.from('solicitacoes').select('*, pacientes(nome, cpf), procedimentos(codigo, descricao)', { count: 'exact' });
       if (filterStatus !== 'todos') q = q.eq('status', filterStatus as Status);
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
-      if (search.trim()) q = q.ilike('protocolo', `%${search}%`);
+
+      if (term) {
+        if (matchingPatientIds && matchingPatientIds.length > 0) {
+          // Search by protocolo OR by matching patient IDs
+          q = q.or(`protocolo.ilike.%${term}%,paciente_id.in.(${matchingPatientIds.join(',')})`);
+        } else {
+          // No patients matched, search only by protocolo
+          q = q.ilike('protocolo', `%${term}%`);
+        }
+      }
+
       q = q.order('created_at', { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       const { data, error, count } = await q;
       if (error) throw error;
@@ -729,7 +752,7 @@ export default function Solicitacoes() {
         <CardContent className="p-4 flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Buscar por protocolo..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
+            <Input placeholder="Buscar por nome, CPF ou protocolo..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
           </div>
           <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(0); }}>
             <SelectTrigger className="w-44"><SelectValue placeholder="Status" /></SelectTrigger>
