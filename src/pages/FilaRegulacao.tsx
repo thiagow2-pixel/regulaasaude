@@ -360,9 +360,9 @@ export default function FilaRegulacao() {
                         <TableCell className="font-mono text-xs text-primary font-semibold">
                           {sol.protocolo ?? '—'}
                         </TableCell>
-                        <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                        <TableCell className="font-medium">{getPacienteName(sol)}</TableCell>
                         <TableCell className="text-xs max-w-[200px]">
-                          <span className="truncate block">{getProcLabel(sol.procedimento_id)}</span>
+                          <span className="truncate block">{getProcLabel(sol)}</span>
                         </TableCell>
                         <TableCell>
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${pConf.className}`}>
