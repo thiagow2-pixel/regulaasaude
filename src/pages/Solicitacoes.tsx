@@ -467,9 +467,9 @@ export default function Solicitacoes() {
         const codigoSigtap = s(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP']).replace(/\D/g, '');
         const cnesSol = s(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE']).replace(/\D/g, '') || null;
         const cnesExec = s(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE']).replace(/\D/g, '') || null;
-        const dataSol = s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']);
-        const dataAut = s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']);
-        const dataExec = s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']);
+        const dataSol = parseDate(s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']));
+        const dataAut = parseDate(s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']));
+        const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
         const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
         const nomeSol = s(row['NO_CNES_SOLICITANTE']);
