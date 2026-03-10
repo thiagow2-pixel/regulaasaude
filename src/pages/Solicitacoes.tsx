@@ -151,7 +151,7 @@ export default function Solicitacoes() {
     queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade],
     queryFn: async () => {
       const term = search.trim();
-      let matchingPatientIds: string[] | null = null;
+      let matchingPatientIds: string[] = [];
 
       // If searching, find patients matching by name or CPF
       if (term) {
@@ -168,18 +168,20 @@ export default function Solicitacoes() {
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
 
       if (term) {
-        if (matchingPatientIds && matchingPatientIds.length > 0) {
-          // Search by protocolo OR by matching patient IDs
-          q = q.or(`protocolo.ilike.%${term}%,paciente_id.in.(${matchingPatientIds.join(',')})`);
-        } else {
-          // No patients matched, search only by protocolo
-          q = q.ilike('protocolo', `%${term}%`);
+        // Build filter: protocolo match OR patient match
+        const filters: string[] = [`protocolo.ilike.%${term}%`];
+        if (matchingPatientIds.length > 0) {
+          filters.push(`paciente_id.in.(${matchingPatientIds.join(',')})`);
         }
+        q = q.or(filters.join(','));
       }
 
       q = q.order('created_at', { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       const { data, error, count } = await q;
-      if (error) throw error;
+      if (error) {
+        console.error('Solicitacoes search error:', error);
+        throw error;
+      }
       return { data: data as any[], count: count ?? 0 };
     },
   });
