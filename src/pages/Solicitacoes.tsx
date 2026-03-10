@@ -390,10 +390,6 @@ export default function Solicitacoes() {
     if (!profile?.municipio_id || importData.length === 0) return;
     setImporting(true);
     try {
-      // Formato oficial e-SUS Captação de Filas (CSV com ;)
-      // Colunas: IDENTIFICADOR_LOCAL, DOCUMENTO_PACIENTE, DATA_SOLICITACAO, CNES_SOLICITANTE,
-      //          CNES_REGULADOR, CODIGO_SIGTAP, CBO, CID10, CODIGO_MODALIDADE_ASSISTENCIAL,
-      //          CODIGO_CARTER_SOLICITACAO, STATUS, DATA_AUTORIZACAO, DATA_EXECUCAO, CNES_EXECUTANTE
       const rows: Array<{
         paciente_id: string;
         municipio_id: string;
@@ -409,83 +405,85 @@ export default function Solicitacoes() {
         data_solicitacao: string | null;
         data_agendamento: string | null;
         status: Status;
+        competencia: string | null;
       }> = [];
+
+      // Helper: garante que o valor é string
+      const s = (v: any): string => (v == null ? '' : String(v));
 
       let skippedCount = 0;
       let createdPacientes = 0;
       for (const row of importData) {
-        // Suporte a múltiplos formatos: e-SUS Captação de Filas E extração Filas Eletivas
-        // Filas Eletivas usa: NU_CPF_PACIENTE, NU_CNS_PACIENTE, CO_PROCEDIMENTO, CO_CID, CO_STATUS, CO_CARATER_SOLICITACAO, CO_CNES_SOLICITANTE, CO_CNES_EXECUTANTE, DT_SOLICITACAO, etc.
-        const cpfRaw = String(row['NU_CPF_PACIENTE'] || row['DOCUMENTO_PACIENTE'] || row['Documento Paciente'] || row['documento_paciente'] || row['CPF'] || '').replace(/\D/g, '');
-        const cnsRaw = String(row['NU_CNS_PACIENTE'] || row['CNS'] || row['cns'] || row['Cartão SUS'] || '').replace(/\D/g, '');
-        const docPaciente = cpfRaw || cnsRaw;
-        const nome = row['NO_PACIENTE'] || row['Nome'] || row['nome'] || row['Nome do Paciente'] || row['NOME'] || row['Paciente'] || '';
-        const cid = row['CO_CID'] || row['CID10'] || row['CID'] || row['cid10'] || row['CID-10'] || '';
-        const cidNome = row['NO_CID'] || '';
-        const codigoSigtap = String(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP'] || row['Código SIGTAP'] || row['Procedimento'] || row['Código Procedimento'] || row['codigo_procedimento'] || '').replace(/\D/g, '');
-        const cnesSolicitante = String(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE'] || row['CNES Solicitante'] || '').replace(/\D/g, '') || null;
-        const cnesExecutante = String(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE'] || row['CNES Executante'] || '').replace(/\D/g, '') || null;
-        const dataSolicitacao = row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO'] || row['Data Solicitação'] || row['data_solicitacao'] || '';
-        const dataAutorizacao = row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO'] || row['Data Autorização'] || '';
-        const dataExecucao = row['DT_EXECUCAO'] || row['DATA_EXECUCAO'] || row['Data Execução'] || '';
-        const identificadorLocal = row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL'] || row['Identificador Local'] || '';
-        const hipotese = cidNome || row['Diagnóstico'] || row['Hipótese'] || row['hipotese_diagnostica'] || row['Diagnostico'] || '';
-        const nomeCnesSolicitante = row['NO_CNES_SOLICITANTE'] || '';
-        const nomeCnesExecutante = row['NO_CNES_EXECUTANTE'] || '';
+        // ── Extrair campos do CSV (formato e-SUS Filas Eletivas) ──
+        const cpfRaw = s(row['NU_CPF_PACIENTE'] || row['DOCUMENTO_PACIENTE'] || row['CPF']).replace(/\D/g, '');
+        const cnsRaw = s(row['NU_CNS_PACIENTE'] || row['CNS']).replace(/\D/g, '');
+        const nome = s(row['NO_PACIENTE'] || row['Nome'] || row['NOME'] || row['Paciente']);
+        const cid = s(row['CO_CID'] || row['CID10'] || row['CID']);
+        const cidNome = s(row['NO_CID']);
+        const codigoSigtap = s(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP']).replace(/\D/g, '');
+        const cnesSolicitante = s(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE']).replace(/\D/g, '') || null;
+        const cnesRegulador = s(row['CO_CNES_REGULADOR']).replace(/\D/g, '') || null;
+        const cnesExecutante = s(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE']).replace(/\D/g, '') || null;
+        const dataSolicitacao = s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']);
+        const dataAutorizacao = s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']);
+        const dataExecucao = s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']);
+        const dataCancelamento = s(row['DT_CANCELAMENTO']);
+        const identificadorLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
+        const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
+        const nomeCnesSolicitante = s(row['NO_CNES_SOLICITANTE']);
+        const nomeCnesExecutante = s(row['NO_CNES_EXECUTANTE']);
+        const cboOcupacao = s(row['DS_CBO_OCUPACAO'] || row['CO_CBO_OCUPACAO']);
+        const justificativa = s(row['DS_JUSTIFICATIVA']);
+        const modalidade = s(row['NO_MODALIDADE_ASSISTENCIAL'] || row['CO_MODALIDADE_ASSISTENCIAL']);
+        const dtAtualizacao = s(row['DT_ATUALIZACAO']);
 
-        // CODIGO_CARTER_SOLICITACAO / CO_CARATER_SOLICITACAO: 1=eletivo, 2=urgência
-        // NO_CARATER_SOLICITACAO: texto (ELETIVO, URGÊNCIA)
-        const carater = String(row['CO_CARATER_SOLICITACAO'] || row['CODIGO_CARTER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || row['Caráter'] || row['Prioridade'] || row['prioridade'] || '');
+        // Caráter: 1=eletivo, 2=urgência
+        const carater = s(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || row['CODIGO_CARTER_SOLICITACAO'] || row['Prioridade']);
         let prioridade: Prioridade = 'eletivo';
-        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên') || carater.toLowerCase().includes('urgent')) {
+        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên')) {
           prioridade = 'urgente';
         } else if (carater.toLowerCase().includes('priorit')) {
           prioridade = 'prioritario';
         }
 
-        // CO_STATUS / STATUS: 1=PENDENTE, 2=AGENDADA, 3=CANCELADA, 4=NEGADA, 5=ATENDIDO, 6=FALTA, 7=DEVOLVIDO
-        // NO_STATUS: texto (PENDENTE, AGENDADA, etc.)
-        const statusRaw = String(row['CO_STATUS'] || row['NO_STATUS'] || row['STATUS'] || row['status'] || '1');
+        // Status: 1=PENDENTE, 2=AGENDADA, 3=CANCELADA, 4=NEGADA, 5=ATENDIDO, 6=FALTA, 7=DEVOLVIDO
+        const statusRaw = s(row['CO_STATUS'] || row['NO_STATUS'] || row['STATUS'] || '1');
         let status: Status = 'pendente';
         if (statusRaw === '2' || statusRaw.toLowerCase().includes('agendad')) status = 'agendada';
         else if (statusRaw === '3' || statusRaw === '4' || statusRaw === '7' || statusRaw.toLowerCase().includes('cancel') || statusRaw.toLowerCase().includes('negad') || statusRaw.toLowerCase().includes('devolvid')) status = 'cancelada';
         else if (statusRaw === '5' || statusRaw === '6' || statusRaw.toLowerCase().includes('atendid') || statusRaw.toLowerCase().includes('realiz')) status = 'realizada';
 
-        // Find patient by CPF or CNS, ou cadastrar automaticamente
+        // ── Buscar paciente por CPF/CNS ou cadastrar automaticamente ──
         let pacienteId = '';
         const cpfClean = cpfRaw.length === 11 ? cpfRaw : '';
         const cnsClean = cnsRaw.length === 15 ? cnsRaw : '';
 
-        // Buscar por CNS
         if (cnsClean) {
           const found = pacientes?.find(p => p.cns === cnsClean);
           if (found) pacienteId = found.id;
         }
-        // Buscar por CPF
         if (!pacienteId && cpfClean) {
           const { data: pacByCpf } = await supabase.from('pacientes').select('id').eq('cpf', cpfClean).limit(1);
           if (pacByCpf?.[0]) pacienteId = pacByCpf[0].id;
         }
-        // Buscar por nome como fallback
         if (!pacienteId && nome) {
-          const found = pacientes?.find(p => p.nome.toLowerCase() === String(nome).toLowerCase());
+          const found = pacientes?.find(p => p.nome.toLowerCase() === nome.toLowerCase());
           if (found) pacienteId = found.id;
         }
 
-        // Se não encontrou, cadastrar o paciente automaticamente com dados do CSV
+        // Cadastrar paciente automaticamente se não encontrado
         if (!pacienteId && (cpfClean || cnsClean || nome)) {
-          const nomeMae = row['NO_MAE_PACIENTE'] || row['Nome Mãe'] || '';
-          const dtNasc = row['DT_NASCIMENTO'] || row['Data Nascimento'] || '';
-          const sexoRaw = String(row['SEXO_PACIENTE'] || row['Sexo'] || '').toUpperCase();
+          const nomeMae = s(row['NO_MAE_PACIENTE']);
+          const dtNasc = s(row['DT_NASCIMENTO']);
+          const sexoRaw = s(row['SEXO_PACIENTE']).toUpperCase();
           const sexo = sexoRaw === 'F' ? 'F' : sexoRaw === 'M' ? 'M' : null;
-          const municipioIbge = row['CO_MUNICIPIO_IBGE'] || row['CO_MUNICIPIO_SOLICITANTE'] || '';
 
           const novoPaciente: Record<string, any> = {
             municipio_id: profile.municipio_id!,
-            nome: String(nome).toUpperCase(),
+            nome: nome.toUpperCase(),
             cpf: cpfClean || null,
             cns: cnsClean || null,
-            nome_mae: nomeMae ? String(nomeMae).toUpperCase() : null,
+            nome_mae: nomeMae ? nomeMae.toUpperCase() : null,
             data_nascimento: dtNasc ? dtNasc.split('T')[0] : null,
             sexo,
           };
@@ -506,30 +504,44 @@ export default function Solicitacoes() {
 
         if (!pacienteId) {
           skippedCount++;
-          if (skippedCount <= 5) console.warn('[Import] Paciente não encontrado/criado:', { cpfRaw, cnsRaw, nome: String(nome).substring(0, 30) });
+          if (skippedCount <= 5) console.warn('[Import] Paciente não encontrado/criado:', { cpfRaw, cnsRaw, nome: nome.substring(0, 30) });
           continue;
         }
 
-        // Find procedure by SIGTAP code (10 dígitos)
+        // Buscar procedimento por código SIGTAP
         let procId: string | null = null;
         if (codigoSigtap && allProcedimentos) {
           const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === codigoSigtap || p.codigo === codigoSigtap);
           if (found) procId = found.id;
         }
 
-        // Parse data_agendamento from DATA_AUTORIZACAO or DATA_EXECUCAO
+        // Data de agendamento
         let dataAgendamento: string | null = null;
         const dataAgStr = dataExecucao || dataAutorizacao;
         if (dataAgStr && status === 'agendada') {
-          dataAgendamento = dataAgStr + 'T12:00:00-03:00';
+          dataAgendamento = dataAgStr.includes('T') ? dataAgStr : dataAgStr + 'T12:00:00-03:00';
         }
 
+        // Competência (formato AAAA-MM extraído da data de solicitação)
+        let competencia: string | null = null;
+        if (dataSolicitacao && dataSolicitacao.length >= 7) {
+          competencia = dataSolicitacao.substring(0, 7);
+        }
+
+        // Observações no formato e-SUS para facilitar exportação futura
         const obsTexts = [
-          identificadorLocal ? `ID: ${identificadorLocal}` : '',
+          identificadorLocal ? `ID_LOCAL: ${identificadorLocal}` : '',
           hipotese,
-          nomeCnesSolicitante ? `Sol: ${nomeCnesSolicitante}` : '',
-          nomeCnesExecutante ? `Exec: ${nomeCnesExecutante}` : '',
+          cboOcupacao ? `CBO: ${cboOcupacao}` : '',
+          modalidade ? `MOD: ${modalidade}` : '',
+          nomeCnesSolicitante ? `SOL: ${nomeCnesSolicitante}` : '',
+          nomeCnesExecutante ? `EXEC: ${nomeCnesExecutante}` : '',
+          justificativa ? `JUST: ${justificativa}` : '',
         ].filter(Boolean);
+
+        const parsedDataSol = dataSolicitacao
+          ? (dataSolicitacao.includes('T') ? dataSolicitacao : dataSolicitacao + 'T12:00:00-03:00')
+          : null;
 
         rows.push({
           paciente_id: pacienteId,
@@ -543,9 +555,10 @@ export default function Solicitacoes() {
           retorno: false,
           cnes_solicitante: cnesSolicitante,
           cnes_executante: cnesExecutante,
-          data_solicitacao: dataSolicitacao ? (dataSolicitacao.includes('T') ? dataSolicitacao : dataSolicitacao + 'T12:00:00-03:00') : null,
+          data_solicitacao: parsedDataSol,
           data_agendamento: dataAgendamento,
           status,
+          competencia,
         });
       }
 
