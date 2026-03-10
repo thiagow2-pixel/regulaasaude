@@ -877,6 +877,82 @@ export default function Solicitacoes() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Import Excel Dialog ── */}
+      <Dialog open={showImport} onOpenChange={open => { if (!open) { setShowImport(false); setImportData([]); setImportFileName(''); } }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="w-5 h-5 text-primary" /> Importar Solicitações do Excel
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="p-3 rounded-lg bg-muted/50 border border-border">
+              <p className="text-sm font-medium flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-primary" /> {importFileName}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {importData.length} registros encontrados no arquivo
+              </p>
+            </div>
+
+            <div className="text-xs text-muted-foreground space-y-1 p-3 rounded-lg bg-primary/5 border border-primary/20">
+              <p className="font-medium text-primary">Colunas reconhecidas automaticamente:</p>
+              <p>• <strong>Paciente:</strong> CNS, Cartão SUS, Nome, Nome do Paciente</p>
+              <p>• <strong>Procedimento:</strong> Procedimento, Código Procedimento</p>
+              <p>• <strong>Diagnóstico:</strong> CID, CID10, CID-10, Diagnóstico, Hipótese</p>
+              <p>• <strong>Prioridade:</strong> Prioridade (urgente, prioritário, eletivo)</p>
+              <p>• <strong>Observações:</strong> Observações, OBS</p>
+            </div>
+
+            {importData.length > 0 && (
+              <div className="border border-border rounded-lg overflow-hidden">
+                <div className="overflow-x-auto max-h-[300px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40">
+                        <TableHead className="text-xs">#</TableHead>
+                        {Object.keys(importData[0]).slice(0, 6).map(col => (
+                          <TableHead key={col} className="text-xs whitespace-nowrap">{col}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {importData.slice(0, 20).map((row, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell className="text-xs text-muted-foreground">{idx + 1}</TableCell>
+                          {Object.keys(importData[0]).slice(0, 6).map(col => (
+                            <TableCell key={col} className="text-xs max-w-[150px] truncate">{String(row[col] ?? '')}</TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {importData.length > 20 && (
+                  <p className="text-xs text-muted-foreground p-2 text-center border-t border-border">
+                    Mostrando 20 de {importData.length} registros
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowImport(false); setImportData([]); setImportFileName(''); }}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleImportConfirm}
+              disabled={importing || importData.length === 0}
+              className="gradient-primary text-primary-foreground gap-2"
+            >
+              {importing ? 'Importando...' : `Importar ${importData.length} Registros`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
