@@ -472,7 +472,12 @@ export default function Solicitacoes() {
           dataAgendamento = dataAgStr + 'T12:00:00-03:00';
         }
 
-        const obsTexts = [identificadorLocal ? `ID: ${identificadorLocal}` : '', hipotese].filter(Boolean);
+        const obsTexts = [
+          identificadorLocal ? `ID: ${identificadorLocal}` : '',
+          hipotese,
+          nomeCnesSolicitante ? `Sol: ${nomeCnesSolicitante}` : '',
+          nomeCnesExecutante ? `Exec: ${nomeCnesExecutante}` : '',
+        ].filter(Boolean);
 
         rows.push({
           paciente_id: pacienteId,
@@ -486,7 +491,7 @@ export default function Solicitacoes() {
           retorno: false,
           cnes_solicitante: cnesSolicitante,
           cnes_executante: cnesExecutante,
-          data_solicitacao: dataSolicitacao ? dataSolicitacao + 'T12:00:00-03:00' : null,
+          data_solicitacao: dataSolicitacao ? (dataSolicitacao.includes('T') ? dataSolicitacao : dataSolicitacao + 'T12:00:00-03:00') : null,
           data_agendamento: dataAgendamento,
           status,
         });
