@@ -178,33 +178,6 @@ export default function PostosSaude() {
     setSavingEnfermeiro(null);
   };
 
-  const criarUsuarioPosto = async () => {
-    if (!novoUsuario.nome || !novoUsuario.email || !novoUsuario.senha) {
-      toast({ title: 'Preencha todos os campos', variant: 'destructive' });
-      return;
-    }
-    setCriandoUsuario(true);
-    try {
-      const res = await supabase.functions.invoke('criar-usuario', {
-        body: {
-          nome: novoUsuario.nome,
-          email: novoUsuario.email,
-          senha: novoUsuario.senha,
-          role: novoUsuario.tipo,
-          municipio_id: profile!.municipio_id!,
-          posto_id: novoUsuario.tipo === 'enfermeiro' && selectedPosto ? selectedPosto.id : null,
-        }
-      });
-      if (res.error) throw res.error;
-      toast({ title: 'Usuário criado!', description: `${novoUsuario.nome} pode fazer login agora.` });
-      setDialogUsuario(false);
-      setNovoUsuario({ nome: '', email: '', senha: '', tipo: 'posto_saude' });
-      if (selectedPosto) fetchUsuariosPosto(selectedPosto);
-    } catch (e: unknown) {
-      toast({ title: 'Erro ao criar usuário', description: (e as Error).message, variant: 'destructive' });
-    }
-    setCriandoUsuario(false);
-  };
 
   const enfermeirosVinculados = enfermeiros.filter(e => e.posto_id === selectedPosto?.id);
   const enfermeirosDisponiveis = enfermeiros.filter(e => !e.posto_id || e.posto_id === selectedPosto?.id);
