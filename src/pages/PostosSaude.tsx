@@ -203,17 +203,12 @@ export default function PostosSaude() {
       </div>
 
       <Tabs defaultValue="postos">
-        <TabsList>
+         <TabsList>
           <TabsTrigger value="postos">Postos Cadastrados</TabsTrigger>
           {selectedPosto && (
-            <>
-              <TabsTrigger value="usuarios" className="flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5" />Usuários — {selectedPosto.nome}
-              </TabsTrigger>
-              <TabsTrigger value="enfermeiros" className="flex items-center gap-1.5">
-                <Stethoscope className="w-3.5 h-3.5" />Enfermeiros — {selectedPosto.nome}
-              </TabsTrigger>
-            </>
+            <TabsTrigger value="enfermeiros" className="flex items-center gap-1.5">
+              <Stethoscope className="w-3.5 h-3.5" />Enfermeiros — {selectedPosto.nome}
+            </TabsTrigger>
           )}
         </TabsList>
 
