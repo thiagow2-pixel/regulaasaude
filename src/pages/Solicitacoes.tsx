@@ -150,14 +150,14 @@ export default function Solicitacoes() {
   const { data, isLoading } = useQuery({
     queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade],
     queryFn: async () => {
-      let q = supabase.from('solicitacoes').select('*', { count: 'exact' });
+      let q = supabase.from('solicitacoes').select('*, pacientes(nome), procedimentos(codigo, descricao)', { count: 'exact' });
       if (filterStatus !== 'todos') q = q.eq('status', filterStatus as Status);
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
       if (search.trim()) q = q.ilike('protocolo', `%${search}%`);
       q = q.order('created_at', { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       const { data, error, count } = await q;
       if (error) throw error;
-      return { data: data as Solicitacao[], count: count ?? 0 };
+      return { data: data as any[], count: count ?? 0 };
     },
   });
 
@@ -336,10 +336,11 @@ export default function Solicitacoes() {
 
   // ── Helpers ──
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
-  const getPacienteName = (id: string) => pacientes?.find(p => p.id === id)?.nome ?? '...';
-  const getProcLabel = (id: string | null) => {
-    if (!id) return null;
-    const p = allProcedimentos?.find(p => p.id === id);
+  const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.nome ?? '...';
+  const getProcLabel = (sol: any) => {
+    if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
+    if (!sol?.procedimento_id) return null;
+    const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
     return p ? `${p.codigo} — ${p.descricao}` : null;
   };
 
@@ -695,7 +696,7 @@ export default function Solicitacoes() {
                 const pConf = prioridadeConfig[sol.prioridade];
                 const sConf = statusConfig[sol.status] ?? statusConfig['pendente'];
                 const StatusIcon = sConf.icon;
-                const procLabel = getProcLabel(sol.procedimento_id);
+                const procLabel = getProcLabel(sol);
                 const opts = statusOptions(sol);
 
                 return (
@@ -705,7 +706,7 @@ export default function Solicitacoes() {
                         <Hash className="w-3 h-3" />{sol.protocolo ?? 'Gerando...'}
                       </div>
                     </TableCell>
-                    <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                    <TableCell className="font-medium">{getPacienteName(sol)}</TableCell>
                     <TableCell className="text-xs max-w-[160px]">
                       {procLabel ? <span className="truncate block" title={procLabel}>{procLabel}</span> : <span className="text-muted-foreground">—</span>}
                     </TableCell>
@@ -755,7 +756,7 @@ export default function Solicitacoes() {
                         {sol.protocolo && (
                           <ProtocoloImpressao
                             protocolo={sol.protocolo}
-                            pacienteNome={getPacienteName(sol.paciente_id)}
+                            pacienteNome={getPacienteName(sol)}
                             procedimento={procLabel ?? undefined}
                             prioridade={sol.prioridade}
                             dataSolicitacao={sol.data_solicitacao}
