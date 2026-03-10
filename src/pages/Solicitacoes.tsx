@@ -411,6 +411,8 @@ export default function Solicitacoes() {
         status: Status;
       }> = [];
 
+      let skippedCount = 0;
+      let createdPacientes = 0;
       for (const row of importData) {
         // Suporte a múltiplos formatos: e-SUS Captação de Filas E extração Filas Eletivas
         // Filas Eletivas usa: NU_CPF_PACIENTE, NU_CNS_PACIENTE, CO_PROCEDIMENTO, CO_CID, CO_STATUS, CO_CARATER_SOLICITACAO, CO_CNES_SOLICITANTE, CO_CNES_EXECUTANTE, DT_SOLICITACAO, etc.
