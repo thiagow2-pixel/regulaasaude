@@ -63,13 +63,13 @@ export default function FilaRegulacao() {
     queryFn: async () => {
       let q = supabase
         .from('solicitacoes')
-        .select('*')
+        .select('*, pacientes(nome), procedimentos(codigo, descricao)')
         .eq('status', 'pendente');
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
       q = q.order('data_solicitacao', { ascending: true });
       const { data, error } = await q;
       if (error) throw error;
-      return data as Solicitacao[];
+      return data as any[];
     },
   });
 
