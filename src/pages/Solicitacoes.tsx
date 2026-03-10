@@ -339,9 +339,14 @@ export default function Solicitacoes() {
   const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.nome ?? '...';
   const getProcLabel = (sol: any) => {
     if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
-    if (!sol?.procedimento_id) return null;
-    const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
-    return p ? `${p.codigo} — ${p.descricao}` : null;
+    if (sol?.procedimento_id) {
+      const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
+      if (p) return `${p.codigo} — ${p.descricao}`;
+    }
+    // Fallback: extract from hipotese_diagnostica or CID
+    if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
+    if (sol?.cid10) return `CID: ${sol.cid10}`;
+    return null;
   };
 
   // ── Excel Import Handlers ──
