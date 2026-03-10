@@ -756,7 +756,7 @@ export default function Solicitacoes() {
                         {sol.protocolo && (
                           <ProtocoloImpressao
                             protocolo={sol.protocolo}
-                            pacienteNome={getPacienteName(sol.paciente_id)}
+                            pacienteNome={getPacienteName(sol)}
                             procedimento={procLabel ?? undefined}
                             prioridade={sol.prioridade}
                             dataSolicitacao={sol.data_solicitacao}
