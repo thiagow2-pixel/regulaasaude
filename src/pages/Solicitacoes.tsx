@@ -377,9 +377,9 @@ export default function Solicitacoes() {
         console.log('[Import] Total linhas:', cleaned.length);
         setImportData(cleaned);
       } else {
-        const wb = XLSX.read(rawData, { type: 'binary' });
+        const wb = XLSX.read(rawData, { type: 'binary', cellDates: true });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false });
+        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false, dateNF: 'dd"/"mm"/"yyyy' });
         const cleaned = json.map(row => {
           const obj: Record<string, string> = {};
           for (const [key, val] of Object.entries(row)) {
