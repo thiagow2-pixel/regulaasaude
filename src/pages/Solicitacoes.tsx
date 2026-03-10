@@ -706,7 +706,7 @@ export default function Solicitacoes() {
                         <Hash className="w-3 h-3" />{sol.protocolo ?? 'Gerando...'}
                       </div>
                     </TableCell>
-                    <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                    <TableCell className="font-medium">{getPacienteName(sol)}</TableCell>
                     <TableCell className="text-xs max-w-[160px]">
                       {procLabel ? <span className="truncate block" title={procLabel}>{procLabel}</span> : <span className="text-muted-foreground">—</span>}
                     </TableCell>
