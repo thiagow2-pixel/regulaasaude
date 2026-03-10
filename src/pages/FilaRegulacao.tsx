@@ -79,11 +79,11 @@ export default function FilaRegulacao() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('solicitacoes')
-        .select('*')
+        .select('*, pacientes(nome), procedimentos(codigo, descricao)')
         .eq('status', 'agendada')
         .order('data_agendamento', { ascending: true });
       if (error) throw error;
-      return data as Solicitacao[];
+      return data as any[];
     },
   });
 
