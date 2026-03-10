@@ -460,9 +460,15 @@ export default function Solicitacoes() {
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">{data?.count ?? 0} solicitações encontradas</p>
         </div>
-        <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
-          <Plus className="w-4 h-4" /> Nova Solicitação
-        </Button>
+        <div className="flex gap-2">
+          <input type="file" ref={fileInputRef} accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="gap-2">
+            <Upload className="w-4 h-4" /> Importar Excel
+          </Button>
+          <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+            <Plus className="w-4 h-4" /> Nova Solicitação
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
