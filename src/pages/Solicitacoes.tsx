@@ -377,9 +377,9 @@ export default function Solicitacoes() {
         console.log('[Import] Total linhas:', cleaned.length);
         setImportData(cleaned);
       } else {
-        const wb = XLSX.read(rawData, { type: 'binary' });
+        const wb = XLSX.read(rawData, { type: 'binary', cellDates: true });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false });
+        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false, dateNF: 'dd"/"mm"/"yyyy' });
         const cleaned = json.map(row => {
           const obj: Record<string, string> = {};
           for (const [key, val] of Object.entries(row)) {
@@ -404,17 +404,27 @@ export default function Solicitacoes() {
     setImporting(true);
     try {
       const s = (v: any): string => (v == null ? '' : String(v));
-      // Parse date from various formats (dd/mm/yyyy, yyyy-mm-dd, yyyymmdd) to yyyy-mm-dd
+      // Parse date from various formats to yyyy-mm-dd
       const parseDate = (raw: string): string => {
         if (!raw) return '';
         const t = raw.trim();
         if (t.includes('/')) {
           const parts = t.split('/');
           if (parts.length === 3) {
-            // dd/mm/yyyy -> yyyy-mm-dd
-            if (parts[2].length === 4) return `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
-            // yyyy/mm/dd
-            if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2,'0')}-${parts[2].padStart(2,'0')}`;
+            let d = parts[0], m = parts[1], y = parts[2];
+            // If first part > 12, it's dd/mm/yyyy (BR format)
+            // If first part <= 12 and second > 12, could be mm/dd/yyyy (US) but we assume BR
+            // If year is 2 digits, expand it
+            if (y.length === 2) {
+              const yn = parseInt(y, 10);
+              y = yn > 50 ? `19${y}` : `20${y}`;
+            }
+            if (d.length === 4) {
+              // yyyy/mm/dd
+              return `${d}-${m.padStart(2,'0')}-${y.padStart(2,'0')}`;
+            }
+            // dd/mm/yyyy (Brazilian standard)
+            return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
           }
         }
         if (t.includes('-')) return t.split('T')[0];
