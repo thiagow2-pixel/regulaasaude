@@ -63,13 +63,13 @@ export default function FilaRegulacao() {
     queryFn: async () => {
       let q = supabase
         .from('solicitacoes')
-        .select('*')
+        .select('*, pacientes(nome), procedimentos(codigo, descricao)')
         .eq('status', 'pendente');
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
       q = q.order('data_solicitacao', { ascending: true });
       const { data, error } = await q;
       if (error) throw error;
-      return data as Solicitacao[];
+      return data as any[];
     },
   });
 
@@ -79,11 +79,11 @@ export default function FilaRegulacao() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('solicitacoes')
-        .select('*')
+        .select('*, pacientes(nome), procedimentos(codigo, descricao)')
         .eq('status', 'agendada')
         .order('data_agendamento', { ascending: true });
       if (error) throw error;
-      return data as Solicitacao[];
+      return data as any[];
     },
   });
 
@@ -143,11 +143,12 @@ export default function FilaRegulacao() {
     return `${dias} dia${dias > 1 ? 's' : ''}`;
   };
 
-  const getPacienteName = (id: string) => pacientes?.find(p => p.id === id)?.nome ?? '...';
-  const getProcLabel = (id: string | null) => {
-    if (!id) return '—';
-    const p = procedimentos?.find(p => p.id === id);
-    return p ? `${p.codigo} — ${p.descricao}` : '—';
+  const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find(p => p.id === sol?.paciente_id)?.nome ?? '...';
+  const getProcLabel = (sol: any) => {
+    if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
+    if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
+    if (sol?.cid10) return `CID: ${sol.cid10}`;
+    return '—';
   };
 
   const podeRealizar = (sol: Solicitacao): boolean => {
@@ -286,9 +287,9 @@ export default function FilaRegulacao() {
                             <Hash className="w-3 h-3" />{sol.protocolo ?? '—'}
                           </div>
                         </TableCell>
-                        <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                        <TableCell className="font-medium">{getPacienteName(sol)}</TableCell>
                         <TableCell className="text-xs max-w-[180px]">
-                          <span className="truncate block">{getProcLabel(sol.procedimento_id)}</span>
+                          <span className="truncate block">{getProcLabel(sol)}</span>
                         </TableCell>
                         <TableCell>
                           <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${pConf.className}`}>
@@ -359,9 +360,9 @@ export default function FilaRegulacao() {
                         <TableCell className="font-mono text-xs text-primary font-semibold">
                           {sol.protocolo ?? '—'}
                         </TableCell>
-                        <TableCell className="font-medium">{getPacienteName(sol.paciente_id)}</TableCell>
+                        <TableCell className="font-medium">{getPacienteName(sol)}</TableCell>
                         <TableCell className="text-xs max-w-[200px]">
-                          <span className="truncate block">{getProcLabel(sol.procedimento_id)}</span>
+                          <span className="truncate block">{getProcLabel(sol)}</span>
                         </TableCell>
                         <TableCell>
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${pConf.className}`}>

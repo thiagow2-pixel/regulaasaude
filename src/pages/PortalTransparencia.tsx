@@ -112,10 +112,9 @@ export default function PortalTransparencia() {
       supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
         .eq('municipio_id', mid).eq('prioridade', 'urgente').in('status', ['pendente', 'em_analise']),
       supabase.from('solicitacoes')
-        .select('prioridade, procedimentos(descricao)')
+        .select('prioridade, procedimento_id, hipotese_diagnostica, cid10, procedimentos(descricao)')
         .eq('municipio_id', mid)
-        .in('status', ['pendente', 'em_analise', 'agendada'])
-        .limit(500),
+        .in('status', ['pendente', 'em_analise', 'agendada']),
     ]);
 
     setStats({
@@ -128,7 +127,7 @@ export default function PortalTransparencia() {
     // Agrupar por procedimento e contar prioridades
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of (filaData.data ?? []) as any[]) {
-      const proc = sol.procedimentos?.descricao ?? 'Procedimento não informado';
+      const proc = sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
       grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
       grouped[proc].total += 1;
@@ -197,7 +196,7 @@ export default function PortalTransparencia() {
     // Buscar solicitações do paciente com procedimento
     const { data: sols } = await supabase
       .from('solicitacoes')
-      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, procedimentos(descricao)')
+      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, procedimentos(descricao)')
       .eq('paciente_id', paciente.id)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -206,24 +205,24 @@ export default function PortalTransparencia() {
     const solsComPosicao: ConsultaIndividual[] = [];
     for (const sol of (sols ?? []) as any[]) {
       let posicao: number | null = null;
-      if (['pendente', 'em_analise'].includes(sol.status) && sol.procedimento_id) {
-        // Contar quantas solicitações do mesmo procedimento foram criadas antes
+      if (['pendente', 'em_analise'].includes(sol.status)) {
+        // Calculate position: count requests created before this one
         const { count } = await supabase
           .from('solicitacoes')
           .select('id', { count: 'exact', head: true })
           .eq('municipio_id', municipio.id)
-          .eq('procedimento_id', sol.procedimento_id)
           .in('status', ['pendente', 'em_analise'])
           .lte('data_solicitacao', sol.data_solicitacao);
         posicao = count ?? null;
       }
+      const procName = sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
         status: sol.status,
         data_solicitacao: sol.data_solicitacao,
         data_agendamento: sol.data_agendamento,
-        procedimento: sol.procedimentos?.descricao ?? '—',
+        procedimento: procName,
         posicao_fila: posicao,
       });
     }
