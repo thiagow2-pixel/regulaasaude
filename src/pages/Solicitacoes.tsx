@@ -956,12 +956,15 @@ export default function Solicitacoes() {
             </div>
 
             <div className="text-xs text-muted-foreground space-y-1 p-3 rounded-lg bg-primary/5 border border-primary/20">
-              <p className="font-medium text-primary">Colunas reconhecidas automaticamente:</p>
-              <p>• <strong>Paciente:</strong> CNS, Cartão SUS, Nome, Nome do Paciente</p>
-              <p>• <strong>Procedimento:</strong> Procedimento, Código Procedimento</p>
-              <p>• <strong>Diagnóstico:</strong> CID, CID10, CID-10, Diagnóstico, Hipótese</p>
-              <p>• <strong>Prioridade:</strong> Prioridade (urgente, prioritário, eletivo)</p>
-              <p>• <strong>Observações:</strong> Observações, OBS</p>
+              <p className="font-medium text-primary">Formato oficial e-SUS Captação de Filas (CSV com delimitador ;)</p>
+              <p>• <strong>DOCUMENTO_PACIENTE:</strong> CPF (11 dígitos) ou CNS (15 dígitos) — obrigatório</p>
+              <p>• <strong>CODIGO_SIGTAP:</strong> Código do procedimento (10 dígitos)</p>
+              <p>• <strong>CID10:</strong> Código CID-10 (até 4 caracteres)</p>
+              <p>• <strong>CODIGO_CARTER_SOLICITACAO:</strong> 1 = Eletivo, 2 = Urgência</p>
+              <p>• <strong>STATUS:</strong> 1=Pendente, 2=Agendada, 3=Cancelada, 5=Atendido</p>
+              <p>• <strong>CNES_SOLICITANTE / CNES_EXECUTANTE:</strong> CNES (7 dígitos)</p>
+              <p>• <strong>DATA_SOLICITACAO / DATA_AUTORIZACAO / DATA_EXECUCAO:</strong> Formato YYYY-MM-DD</p>
+              <p className="mt-1 text-muted-foreground">Também aceita arquivos Excel (.xlsx) com colunas equivalentes.</p>
             </div>
 
             {importData.length > 0 && (
