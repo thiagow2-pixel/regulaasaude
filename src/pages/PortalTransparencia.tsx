@@ -205,24 +205,24 @@ export default function PortalTransparencia() {
     const solsComPosicao: ConsultaIndividual[] = [];
     for (const sol of (sols ?? []) as any[]) {
       let posicao: number | null = null;
-      if (['pendente', 'em_analise'].includes(sol.status) && sol.procedimento_id) {
-        // Contar quantas solicitações do mesmo procedimento foram criadas antes
+      if (['pendente', 'em_analise'].includes(sol.status)) {
+        // Calculate position: count requests created before this one
         const { count } = await supabase
           .from('solicitacoes')
           .select('id', { count: 'exact', head: true })
           .eq('municipio_id', municipio.id)
-          .eq('procedimento_id', sol.procedimento_id)
           .in('status', ['pendente', 'em_analise'])
           .lte('data_solicitacao', sol.data_solicitacao);
         posicao = count ?? null;
       }
+      const procName = sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
         status: sol.status,
         data_solicitacao: sol.data_solicitacao,
         data_agendamento: sol.data_agendamento,
-        procedimento: sol.procedimentos?.descricao ?? '—',
+        procedimento: procName,
         posicao_fila: posicao,
       });
     }
