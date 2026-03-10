@@ -481,7 +481,21 @@ export default function Solicitacoes() {
           const key = cpf || cns || nome.toLowerCase();
           if (!newPacsMap.has(key)) {
             const nmMae = s(row['NO_MAE_PACIENTE']);
-            const dtNasc = s(row['DT_NASCIMENTO']);
+            const dtNascRaw = s(row['DT_NASCIMENTO'] || row['DATA_NASCIMENTO'] || row['dt_nascimento']);
+            // Parse various date formats: dd/mm/yyyy, yyyy-mm-dd, yyyymmdd
+            let dtNasc = '';
+            if (dtNascRaw) {
+              if (dtNascRaw.includes('/')) {
+                const parts = dtNascRaw.split('/');
+                if (parts.length === 3) dtNasc = `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+              } else if (dtNascRaw.includes('-')) {
+                dtNasc = dtNascRaw.split('T')[0];
+              } else if (dtNascRaw.length === 8 && /^\d+$/.test(dtNascRaw)) {
+                dtNasc = `${dtNascRaw.slice(0,4)}-${dtNascRaw.slice(4,6)}-${dtNascRaw.slice(6,8)}`;
+              } else {
+                dtNasc = dtNascRaw.split('T')[0];
+              }
+            }
             const sexoR = s(row['SEXO_PACIENTE']).toUpperCase();
             newPacsMap.set(key, {
               municipio_id: profile.municipio_id!,
@@ -489,7 +503,7 @@ export default function Solicitacoes() {
               cpf: cpf || null,
               cns: cns || null,
               nome_mae: nmMae ? nmMae.toUpperCase() : null,
-              data_nascimento: dtNasc ? dtNasc.split('T')[0] : null,
+              data_nascimento: dtNasc || null,
               sexo: sexoR === 'F' ? 'F' : sexoR === 'M' ? 'M' : null,
             });
           }
