@@ -478,7 +478,7 @@ export default function Solicitacoes() {
 
           const { data: created, error: createErr } = await supabase
             .from('pacientes')
-            .insert(novoPaciente)
+            .insert(novoPaciente as any)
             .select('id')
             .single();
 
