@@ -696,7 +696,7 @@ export default function Solicitacoes() {
                 const pConf = prioridadeConfig[sol.prioridade];
                 const sConf = statusConfig[sol.status] ?? statusConfig['pendente'];
                 const StatusIcon = sConf.icon;
-                const procLabel = getProcLabel(sol.procedimento_id);
+                const procLabel = getProcLabel(sol);
                 const opts = statusOptions(sol);
 
                 return (
