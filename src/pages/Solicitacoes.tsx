@@ -404,32 +404,52 @@ export default function Solicitacoes() {
     setImporting(true);
     try {
       const s = (v: any): string => (v == null ? '' : String(v));
-      // Parse date from various formats to yyyy-mm-dd
+      // Parse date from various formats to yyyy-mm-dd, returns '' if invalid
       const parseDate = (raw: string): string => {
         if (!raw) return '';
         const t = raw.trim();
+        let result = '';
+
         if (t.includes('/')) {
           const parts = t.split('/');
           if (parts.length === 3) {
-            let d = parts[0], m = parts[1], y = parts[2];
-            // If first part > 12, it's dd/mm/yyyy (BR format)
-            // If first part <= 12 and second > 12, could be mm/dd/yyyy (US) but we assume BR
-            // If year is 2 digits, expand it
-            if (y.length === 2) {
-              const yn = parseInt(y, 10);
-              y = yn > 50 ? `19${y}` : `20${y}`;
-            }
-            if (d.length === 4) {
+            let p0 = parts[0], p1 = parts[1], p2 = parts[2];
+            // Expand 2-digit year
+            const expandYear = (v: string) => {
+              if (v.length === 2) { const n = parseInt(v, 10); return n > 50 ? `19${v}` : `20${v}`; }
+              return v;
+            };
+            if (p0.length === 4) {
               // yyyy/mm/dd
-              return `${d}-${m.padStart(2,'0')}-${y.padStart(2,'0')}`;
+              result = `${p0}-${p1.padStart(2,'0')}-${p2.padStart(2,'0')}`;
+            } else if (p2.length === 4 || p2.length === 2) {
+              // dd/mm/yyyy or dd/mm/yy (Brazilian standard)
+              const year = expandYear(p2);
+              result = `${year}-${p1.padStart(2,'0')}-${p0.padStart(2,'0')}`;
             }
-            // dd/mm/yyyy (Brazilian standard)
-            return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
           }
+        } else if (t.includes('-')) {
+          result = t.split('T')[0];
+        } else if (t.length === 8 && /^\d+$/.test(t)) {
+          result = `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`;
         }
-        if (t.includes('-')) return t.split('T')[0];
-        if (t.length === 8 && /^\d+$/.test(t)) return `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`;
-        return t;
+
+        // Validate the parsed date
+        if (result) {
+          const match = result.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (match) {
+            const [, ys, ms, ds] = match;
+            const yn = parseInt(ys), mn = parseInt(ms), dn = parseInt(ds);
+            if (mn < 1 || mn > 12 || dn < 1 || dn > 31 || yn < 1900 || yn > 2100) {
+              console.warn(`[Import] Data inválida descartada: "${raw}" -> "${result}"`);
+              return '';
+            }
+            return result;
+          }
+          console.warn(`[Import] Formato de data não reconhecido: "${raw}"`);
+          return '';
+        }
+        return '';
       };
 
       // ── 1) Pré-carregar TODOS os pacientes do município ──
