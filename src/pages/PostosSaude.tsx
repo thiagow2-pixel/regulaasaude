@@ -22,19 +22,6 @@ interface Posto { id: string; nome: string; cnes: string | null; endereco: strin
 
 interface Enfermeiro { id: string; nome: string; email: string; ativo: boolean | null; posto_id: string | null; }
 
-const MODULOS_DISPONIVEIS = [
-  { key: 'pacientes', label: 'Pacientes' },
-  { key: 'solicitacoes', label: 'Solicitações' },
-  { key: 'fila-regulacao', label: 'Fila de Regulação' },
-  { key: 'transferencias', label: 'Transferências' },
-  { key: 'transporte', label: 'Transporte' },
-  { key: 'viagens', label: 'Viagens' },
-  { key: 'vacinacao', label: 'Vacinação' },
-  { key: 'farmacia', label: 'Farmácia' },
-  { key: 'almoxarifado', label: 'Almoxarifado' },
-  { key: 'vigilancia', label: 'Vigilância Epidemiológica' },
-  { key: 'relatorios', label: 'Relatórios' },
-];
 
 export default function PostosSaude() {
   const { profile } = useAuth();
