@@ -88,27 +88,6 @@ export default function PostosSaude() {
     toast({ title: `Posto ${!p.ativo ? 'ativado' : 'desativado'}` }); fetchAll();
   };
 
-  const salvarPermissoes = async (userId: string, modulos: string[]) => {
-    setSavingPermissoes(userId);
-    const { error } = await supabase
-      .from('permissoes_usuario')
-      .upsert({ user_id: userId, municipio_id: profile!.municipio_id!, modulos }, { onConflict: 'user_id' });
-    if (error) toast({ title: 'Erro ao salvar permissões', variant: 'destructive' });
-    else {
-      toast({ title: 'Permissões atualizadas!' });
-      setUsuarios(prev => prev.map(u => u.id === userId ? { ...u, modulos } : u));
-    }
-    setSavingPermissoes(null);
-  };
-
-  const toggleModulo = (userId: string, moduloKey: string, checked: boolean) => {
-    const usuario = usuarios.find(u => u.id === userId);
-    if (!usuario) return;
-    const novosModulos = checked
-      ? [...usuario.modulos, moduloKey]
-      : usuario.modulos.filter(m => m !== moduloKey);
-    salvarPermissoes(userId, novosModulos);
-  };
 
   // Vincular/desvincular enfermeiro ao posto
   const toggleEnfermeiroPosto = async (enfId: string, vincular: boolean) => {
