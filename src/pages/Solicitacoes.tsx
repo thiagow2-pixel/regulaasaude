@@ -350,14 +350,27 @@ export default function Solicitacoes() {
     setImportFileName(file.name);
     const reader = new FileReader();
     reader.onload = (evt) => {
-      const data = evt.target?.result;
-      const wb = XLSX.read(data, { type: 'binary' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
-      setImportData(json);
+      const rawData = evt.target?.result;
+      // e-SUS CSV uses semicolon delimiter - detect and handle
+      if (file.name.endsWith('.csv')) {
+        const text = rawData as string;
+        const wb = XLSX.read(text, { type: 'string', FS: ';' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+        setImportData(json);
+      } else {
+        const wb = XLSX.read(rawData, { type: 'binary' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+        setImportData(json);
+      }
       setShowImport(true);
     };
-    reader.readAsBinaryString(file);
+    if (file.name.endsWith('.csv')) {
+      reader.readAsText(file, 'UTF-8');
+    } else {
+      reader.readAsBinaryString(file);
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
