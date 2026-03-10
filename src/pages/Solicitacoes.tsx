@@ -593,11 +593,11 @@ export default function Solicitacoes() {
         let dataAgendamento: string | null = null;
         const agStr = pr.dataExec || pr.dataAut;
         if (agStr && pr.status === 'agendada') {
-          dataAgendamento = agStr.includes('T') ? agStr : agStr + 'T12:00:00-03:00';
+          dataAgendamento = agStr + 'T12:00:00-03:00';
         }
 
         const parsedDataSol = pr.dataSol
-          ? (pr.dataSol.includes('T') ? pr.dataSol : pr.dataSol + 'T12:00:00-03:00')
+          ? pr.dataSol + 'T12:00:00-03:00'
           : null;
 
         solRows.push({
