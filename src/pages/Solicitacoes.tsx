@@ -681,18 +681,19 @@ export default function Solicitacoes() {
                 <TableHead>Prioridade</TableHead>
                 <TableHead>Retorno</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Data</TableHead>
+                <TableHead>Solicitação</TableHead>
+                <TableHead>Agendamento</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 6 }).map((_, i) => (
-                  <TableRow key={i}>{Array.from({ length: 8 }).map((_, j) => <TableCell key={j}><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>)}</TableRow>
+                  <TableRow key={i}>{Array.from({ length: 9 }).map((_, j) => <TableCell key={j}><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>)}</TableRow>
                 ))
               ) : data?.data?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
                     <ClipboardList className="w-10 h-10 mx-auto mb-3 opacity-30" />
                     <p>Nenhuma solicitação encontrada.</p>
                   </TableCell>
@@ -733,7 +734,10 @@ export default function Solicitacoes() {
                       </span>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {sol.data_agendamento ? fmtDate(sol.data_agendamento) : sol.data_solicitacao ? fmtDate(sol.data_solicitacao) : '—'}
+                      {sol.data_solicitacao ? fmtDate(sol.data_solicitacao) : '—'}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {sol.data_agendamento ? fmtDate(sol.data_agendamento) : '—'}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
