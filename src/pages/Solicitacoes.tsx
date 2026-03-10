@@ -503,7 +503,7 @@ export default function Solicitacoes() {
               cpf: cpf || null,
               cns: cns || null,
               nome_mae: nmMae ? nmMae.toUpperCase() : null,
-              data_nascimento: dtNasc ? dtNasc.split('T')[0] : null,
+              data_nascimento: dtNasc || null,
               sexo: sexoR === 'F' ? 'F' : sexoR === 'M' ? 'M' : null,
             });
           }
