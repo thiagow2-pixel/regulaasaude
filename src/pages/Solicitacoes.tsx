@@ -752,7 +752,7 @@ export default function Solicitacoes() {
         <CardContent className="p-4 flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Buscar por protocolo..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
+            <Input placeholder="Buscar por nome, CPF ou protocolo..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
           </div>
           <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(0); }}>
             <SelectTrigger className="w-44"><SelectValue placeholder="Status" /></SelectTrigger>
