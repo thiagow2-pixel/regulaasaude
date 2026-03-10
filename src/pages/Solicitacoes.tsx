@@ -357,12 +357,12 @@ export default function Solicitacoes() {
         let text = (rawData as string).replace(/^\uFEFF/, '');
         const wb = XLSX.read(text, { type: 'string', FS: ';' });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
-        // Clean column names (trim whitespace)
+        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false });
+        // Clean column names and force all values to string
         const cleaned = json.map(row => {
           const obj: Record<string, string> = {};
           for (const [key, val] of Object.entries(row)) {
-            obj[key.trim()] = val;
+            obj[String(key).trim()] = val == null ? '' : String(val);
           }
           return obj;
         });
@@ -373,8 +373,15 @@ export default function Solicitacoes() {
       } else {
         const wb = XLSX.read(rawData, { type: 'binary' });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
-        setImportData(json);
+        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false });
+        const cleaned = json.map(row => {
+          const obj: Record<string, string> = {};
+          for (const [key, val] of Object.entries(row)) {
+            obj[String(key).trim()] = val == null ? '' : String(val);
+          }
+          return obj;
+        });
+        setImportData(cleaned);
       }
       setShowImport(true);
     };
