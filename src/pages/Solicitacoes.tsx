@@ -598,6 +598,18 @@ export default function Solicitacoes() {
         }
       }
 
+      // ── 3.5) Atualizar pacientes existentes (data_nascimento, sexo, nome_mae) ──
+      if (updatePacsMap.size > 0) {
+        console.log(`[Import] Atualizando ${updatePacsMap.size} pacientes existentes`);
+        const entries = Array.from(updatePacsMap.entries());
+        for (let i = 0; i < entries.length; i += 50) {
+          const batch = entries.slice(i, i + 50);
+          await Promise.all(batch.map(([id, data]) =>
+            supabase.from('pacientes').update(data).eq('id', id)
+          ));
+        }
+      }
+
       // ── 4) Montar solicitações ──
       const solRows: any[] = [];
       let skippedCount = 0;
