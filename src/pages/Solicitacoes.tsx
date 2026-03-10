@@ -400,30 +400,38 @@ export default function Solicitacoes() {
       }> = [];
 
       for (const row of importData) {
-        // Formato oficial e-SUS: DOCUMENTO_PACIENTE (CPF 11 dígitos ou CNS 15 dígitos)
-        const docPaciente = String(row['DOCUMENTO_PACIENTE'] || row['Documento Paciente'] || row['documento_paciente'] || row['CPF'] || row['CNS'] || row['cns'] || row['Cartão SUS'] || '').replace(/\D/g, '');
-        const nome = row['Nome'] || row['nome'] || row['Nome do Paciente'] || row['NOME'] || row['Paciente'] || '';
-        const cid = row['CID10'] || row['CID'] || row['cid10'] || row['CID-10'] || '';
-        const codigoSigtap = String(row['CODIGO_SIGTAP'] || row['Código SIGTAP'] || row['Procedimento'] || row['Código Procedimento'] || row['codigo_procedimento'] || '').replace(/\D/g, '');
-        const cnesSolicitante = String(row['CNES_SOLICITANTE'] || row['CNES Solicitante'] || '').replace(/\D/g, '') || null;
-        const cnesExecutante = String(row['CNES_EXECUTANTE'] || row['CNES Executante'] || '').replace(/\D/g, '') || null;
-        const dataSolicitacao = row['DATA_SOLICITACAO'] || row['Data Solicitação'] || row['data_solicitacao'] || '';
-        const dataAutorizacao = row['DATA_AUTORIZACAO'] || row['Data Autorização'] || '';
-        const dataExecucao = row['DATA_EXECUCAO'] || row['Data Execução'] || '';
-        const identificadorLocal = row['IDENTIFICADOR_LOCAL'] || row['Identificador Local'] || '';
-        const hipotese = row['Diagnóstico'] || row['Hipótese'] || row['hipotese_diagnostica'] || row['Diagnostico'] || '';
+        // Suporte a múltiplos formatos: e-SUS Captação de Filas E extração Filas Eletivas
+        // Filas Eletivas usa: NU_CPF_PACIENTE, NU_CNS_PACIENTE, CO_PROCEDIMENTO, CO_CID, CO_STATUS, CO_CARATER_SOLICITACAO, CO_CNES_SOLICITANTE, CO_CNES_EXECUTANTE, DT_SOLICITACAO, etc.
+        const cpfRaw = String(row['NU_CPF_PACIENTE'] || row['DOCUMENTO_PACIENTE'] || row['Documento Paciente'] || row['documento_paciente'] || row['CPF'] || '').replace(/\D/g, '');
+        const cnsRaw = String(row['NU_CNS_PACIENTE'] || row['CNS'] || row['cns'] || row['Cartão SUS'] || '').replace(/\D/g, '');
+        const docPaciente = cpfRaw || cnsRaw;
+        const nome = row['NO_PACIENTE'] || row['Nome'] || row['nome'] || row['Nome do Paciente'] || row['NOME'] || row['Paciente'] || '';
+        const cid = row['CO_CID'] || row['CID10'] || row['CID'] || row['cid10'] || row['CID-10'] || '';
+        const cidNome = row['NO_CID'] || '';
+        const codigoSigtap = String(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP'] || row['Código SIGTAP'] || row['Procedimento'] || row['Código Procedimento'] || row['codigo_procedimento'] || '').replace(/\D/g, '');
+        const cnesSolicitante = String(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE'] || row['CNES Solicitante'] || '').replace(/\D/g, '') || null;
+        const cnesExecutante = String(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE'] || row['CNES Executante'] || '').replace(/\D/g, '') || null;
+        const dataSolicitacao = row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO'] || row['Data Solicitação'] || row['data_solicitacao'] || '';
+        const dataAutorizacao = row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO'] || row['Data Autorização'] || '';
+        const dataExecucao = row['DT_EXECUCAO'] || row['DATA_EXECUCAO'] || row['Data Execução'] || '';
+        const identificadorLocal = row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL'] || row['Identificador Local'] || '';
+        const hipotese = cidNome || row['Diagnóstico'] || row['Hipótese'] || row['hipotese_diagnostica'] || row['Diagnostico'] || '';
+        const nomeCnesSolicitante = row['NO_CNES_SOLICITANTE'] || '';
+        const nomeCnesExecutante = row['NO_CNES_EXECUTANTE'] || '';
 
-        // CODIGO_CARTER_SOLICITACAO: 1=eletivo, 2=urgência
-        const carater = String(row['CODIGO_CARTER_SOLICITACAO'] || row['Caráter'] || row['Prioridade'] || row['prioridade'] || '');
+        // CODIGO_CARTER_SOLICITACAO / CO_CARATER_SOLICITACAO: 1=eletivo, 2=urgência
+        // NO_CARATER_SOLICITACAO: texto (ELETIVO, URGÊNCIA)
+        const carater = String(row['CO_CARATER_SOLICITACAO'] || row['CODIGO_CARTER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || row['Caráter'] || row['Prioridade'] || row['prioridade'] || '');
         let prioridade: Prioridade = 'eletivo';
-        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgent')) {
+        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên') || carater.toLowerCase().includes('urgent')) {
           prioridade = 'urgente';
         } else if (carater.toLowerCase().includes('priorit')) {
           prioridade = 'prioritario';
         }
 
-        // STATUS: 1=PENDENTE, 2=AGENDADA, 3=CANCELADA, 4=NEGADA, 5=ATENDIDO, 6=FALTA, 7=DEVOLVIDO
-        const statusRaw = String(row['STATUS'] || row['status'] || '1');
+        // CO_STATUS / STATUS: 1=PENDENTE, 2=AGENDADA, 3=CANCELADA, 4=NEGADA, 5=ATENDIDO, 6=FALTA, 7=DEVOLVIDO
+        // NO_STATUS: texto (PENDENTE, AGENDADA, etc.)
+        const statusRaw = String(row['CO_STATUS'] || row['NO_STATUS'] || row['STATUS'] || row['status'] || '1');
         let status: Status = 'pendente';
         if (statusRaw === '2' || statusRaw.toLowerCase().includes('agendad')) status = 'agendada';
         else if (statusRaw === '3' || statusRaw === '4' || statusRaw === '7' || statusRaw.toLowerCase().includes('cancel') || statusRaw.toLowerCase().includes('negad') || statusRaw.toLowerCase().includes('devolvid')) status = 'cancelada';
