@@ -681,7 +681,7 @@ export default function Solicitacoes() {
                 <TableHead>Prioridade</TableHead>
                 <TableHead>Retorno</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Agendamento</TableHead>
+                <TableHead>Data</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
