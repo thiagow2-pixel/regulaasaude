@@ -416,7 +416,7 @@ export default function Solicitacoes() {
             let p0 = parts[0], p1 = parts[1], p2 = parts[2];
             // Expand 2-digit year
             const expandYear = (v: string) => {
-              if (v.length === 2) { const n = parseInt(v, 10); return n > 50 ? `19${v}` : `20${v}`; }
+              if (v.length === 2) { const n = parseInt(v, 10); return n >= 26 ? `19${v}` : `20${v}`; }
               return v;
             };
             if (p0.length === 4) {
