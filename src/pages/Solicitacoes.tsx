@@ -413,19 +413,31 @@ export default function Solicitacoes() {
         if (t.includes('/')) {
           const parts = t.split('/');
           if (parts.length === 3) {
-            let p0 = parts[0], p1 = parts[1], p2 = parts[2];
-            // Expand 2-digit year
             const expandYear = (v: string) => {
-              if (v.length === 2) { const n = parseInt(v, 10); return n >= 26 ? `19${v}` : `20${v}`; }
+              if (v.length <= 2) {
+                const n = parseInt(v, 10);
+                return n >= 26 ? `19${v.padStart(2,'0')}` : `20${v.padStart(2,'0')}`;
+              }
               return v;
             };
-            if (p0.length === 4) {
+
+            const n0 = parseInt(parts[0]), n1 = parseInt(parts[1]);
+
+            if (parts[0].length === 4) {
               // yyyy/mm/dd
-              result = `${p0}-${p1.padStart(2,'0')}-${p2.padStart(2,'0')}`;
-            } else if (p2.length === 4 || p2.length === 2) {
-              // dd/mm/yyyy or dd/mm/yy (Brazilian standard)
-              const year = expandYear(p2);
-              result = `${year}-${p1.padStart(2,'0')}-${p0.padStart(2,'0')}`;
+              result = `${parts[0]}-${parts[1].padStart(2,'0')}-${parts[2].padStart(2,'0')}`;
+            } else if (n1 > 12) {
+              // p1 > 12 means p1 is day → format is mm/dd/yy (US)
+              const year = expandYear(parts[2]);
+              result = `${year}-${parts[0].padStart(2,'0')}-${parts[1].padStart(2,'0')}`;
+            } else if (n0 > 12) {
+              // p0 > 12 means p0 is day → format is dd/mm/yy (BR)
+              const year = expandYear(parts[2]);
+              result = `${year}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+            } else {
+              // Both ≤ 12, assume Brazilian dd/mm/yy
+              const year = expandYear(parts[2]);
+              result = `${year}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
             }
           }
         } else if (t.includes('-')) {
@@ -434,20 +446,17 @@ export default function Solicitacoes() {
           result = `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`;
         }
 
-        // Validate the parsed date
+        // Validate
         if (result) {
           const match = result.match(/^(\d{4})-(\d{2})-(\d{2})$/);
           if (match) {
-            const [, ys, ms, ds] = match;
-            const yn = parseInt(ys), mn = parseInt(ms), dn = parseInt(ds);
+            const yn = parseInt(match[1]), mn = parseInt(match[2]), dn = parseInt(match[3]);
             if (mn < 1 || mn > 12 || dn < 1 || dn > 31 || yn < 1900 || yn > 2100) {
               console.warn(`[Import] Data inválida descartada: "${raw}" -> "${result}"`);
               return '';
             }
             return result;
           }
-          console.warn(`[Import] Formato de data não reconhecido: "${raw}"`);
-          return '';
         }
         return '';
       };
