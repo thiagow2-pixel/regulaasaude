@@ -693,7 +693,7 @@ export default function Solicitacoes() {
                 ))
               ) : data?.data?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
                     <ClipboardList className="w-10 h-10 mx-auto mb-3 opacity-30" />
                     <p>Nenhuma solicitação encontrada.</p>
                   </TableCell>
