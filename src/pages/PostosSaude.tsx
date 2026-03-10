@@ -382,29 +382,6 @@ export default function PostosSaude() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Novo Usuário / Enfermeiro */}
-      <Dialog open={dialogUsuario} onOpenChange={setDialogUsuario}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{novoUsuario.tipo === 'enfermeiro' ? 'Novo Enfermeiro' : 'Novo Usuário — Posto de Saúde'}</DialogTitle></DialogHeader>
-          <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">
-              {novoUsuario.tipo === 'enfermeiro'
-                ? <>Este usuário terá acesso de tipo <strong>enfermeiro</strong> e será vinculado automaticamente ao posto <strong>{selectedPosto?.nome}</strong>.</>
-                : <>Este usuário terá acesso de tipo <strong>posto_saude</strong> e você poderá definir quais módulos ele pode acessar após criar.</>
-              }
-            </p>
-            <div className="space-y-1.5"><Label>Nome Completo *</Label><Input value={novoUsuario.nome} onChange={e => setNovoUsuario(f => ({ ...f, nome: e.target.value }))} /></div>
-            <div className="space-y-1.5"><Label>E-mail *</Label><Input type="email" value={novoUsuario.email} onChange={e => setNovoUsuario(f => ({ ...f, email: e.target.value }))} /></div>
-            <div className="space-y-1.5"><Label>Senha Inicial *</Label><Input type="password" value={novoUsuario.senha} onChange={e => setNovoUsuario(f => ({ ...f, senha: e.target.value }))} placeholder="Mínimo 6 caracteres" /></div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogUsuario(false)}>Cancelar</Button>
-            <Button onClick={criarUsuarioPosto} disabled={criandoUsuario}>
-              {criandoUsuario ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Criando...</> : 'Criar'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
