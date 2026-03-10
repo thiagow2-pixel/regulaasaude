@@ -969,15 +969,15 @@ export default function Solicitacoes() {
             </div>
 
             <div className="text-xs text-muted-foreground space-y-1 p-3 rounded-lg bg-primary/5 border border-primary/20">
-              <p className="font-medium text-primary">Formato oficial e-SUS Captação de Filas (CSV com delimitador ;)</p>
-              <p>• <strong>DOCUMENTO_PACIENTE:</strong> CPF (11 dígitos) ou CNS (15 dígitos) — obrigatório</p>
-              <p>• <strong>CODIGO_SIGTAP:</strong> Código do procedimento (10 dígitos)</p>
-              <p>• <strong>CID10:</strong> Código CID-10 (até 4 caracteres)</p>
-              <p>• <strong>CODIGO_CARTER_SOLICITACAO:</strong> 1 = Eletivo, 2 = Urgência</p>
-              <p>• <strong>STATUS:</strong> 1=Pendente, 2=Agendada, 3=Cancelada, 5=Atendido</p>
-              <p>• <strong>CNES_SOLICITANTE / CNES_EXECUTANTE:</strong> CNES (7 dígitos)</p>
-              <p>• <strong>DATA_SOLICITACAO / DATA_AUTORIZACAO / DATA_EXECUCAO:</strong> Formato YYYY-MM-DD</p>
-              <p className="mt-1 text-muted-foreground">Também aceita arquivos Excel (.xlsx) com colunas equivalentes.</p>
+              <p className="font-medium text-primary">Compatível com CSV extraído das Filas Eletivas e-SUS (delimitador ;)</p>
+              <p>• <strong>NU_CPF_PACIENTE / NU_CNS_PACIENTE:</strong> CPF ou CNS do paciente — obrigatório</p>
+              <p>• <strong>CO_PROCEDIMENTO:</strong> Código SIGTAP do procedimento</p>
+              <p>• <strong>CO_CID:</strong> Código CID-10</p>
+              <p>• <strong>CO_CARATER_SOLICITACAO:</strong> 1 = Eletivo, 2 = Urgência</p>
+              <p>• <strong>CO_STATUS / NO_STATUS:</strong> 1=Pendente, 2=Agendada, 3=Cancelada, 5=Atendido</p>
+              <p>• <strong>CO_CNES_SOLICITANTE / CO_CNES_EXECUTANTE:</strong> CNES (7 dígitos)</p>
+              <p>• <strong>DT_SOLICITACAO / DT_AUTORIZACAO / DT_EXECUCAO:</strong> Data no formato YYYY-MM-DD</p>
+              <p className="mt-1 text-muted-foreground">Também aceita o formato antigo (DOCUMENTO_PACIENTE, CODIGO_SIGTAP) e arquivos Excel (.xlsx).</p>
             </div>
 
             {importData.length > 0 && (
