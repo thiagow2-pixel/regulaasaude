@@ -437,25 +437,56 @@ export default function Solicitacoes() {
         else if (statusRaw === '3' || statusRaw === '4' || statusRaw === '7' || statusRaw.toLowerCase().includes('cancel') || statusRaw.toLowerCase().includes('negad') || statusRaw.toLowerCase().includes('devolvid')) status = 'cancelada';
         else if (statusRaw === '5' || statusRaw === '6' || statusRaw.toLowerCase().includes('atendid') || statusRaw.toLowerCase().includes('realiz')) status = 'realizada';
 
-        // Find patient by CPF (11 dígitos) or CNS (15 dígitos)
+        // Find patient by CPF or CNS, ou cadastrar automaticamente
         let pacienteId = '';
-        if (docPaciente.length === 15) {
-          const found = pacientes?.find(p => p.cns === docPaciente);
+        const cpfClean = cpfRaw.length === 11 ? cpfRaw : '';
+        const cnsClean = cnsRaw.length === 15 ? cnsRaw : '';
+
+        // Buscar por CNS
+        if (cnsClean) {
+          const found = pacientes?.find(p => p.cns === cnsClean);
           if (found) pacienteId = found.id;
         }
-        if (!pacienteId && docPaciente.length === 11) {
-          // Search by CPF - need to check against full paciente data
-          const { data: pacByCpf } = await supabase.from('pacientes').select('id').eq('cpf', docPaciente).limit(1);
+        // Buscar por CPF
+        if (!pacienteId && cpfClean) {
+          const { data: pacByCpf } = await supabase.from('pacientes').select('id').eq('cpf', cpfClean).limit(1);
           if (pacByCpf?.[0]) pacienteId = pacByCpf[0].id;
         }
-        if (!pacienteId && docPaciente) {
-          const found = pacientes?.find(p => p.cns === docPaciente);
-          if (found) pacienteId = found.id;
-        }
+        // Buscar por nome como fallback
         if (!pacienteId && nome) {
-          const found = pacientes?.find(p => p.nome.toLowerCase().includes(nome.toLowerCase()));
+          const found = pacientes?.find(p => p.nome.toLowerCase() === String(nome).toLowerCase());
           if (found) pacienteId = found.id;
         }
+
+        // Se não encontrou, cadastrar o paciente automaticamente com dados do CSV
+        if (!pacienteId && (cpfClean || cnsClean || nome)) {
+          const nomeMae = row['NO_MAE_PACIENTE'] || row['Nome Mãe'] || '';
+          const dtNasc = row['DT_NASCIMENTO'] || row['Data Nascimento'] || '';
+          const sexoRaw = String(row['SEXO_PACIENTE'] || row['Sexo'] || '').toUpperCase();
+          const sexo = sexoRaw === 'F' ? 'F' : sexoRaw === 'M' ? 'M' : null;
+          const municipioIbge = row['CO_MUNICIPIO_IBGE'] || row['CO_MUNICIPIO_SOLICITANTE'] || '';
+
+          const novoPaciente: Record<string, any> = {
+            municipio_id: profile.municipio_id!,
+            nome: String(nome).toUpperCase(),
+            cpf: cpfClean || null,
+            cns: cnsClean || null,
+            nome_mae: nomeMae ? String(nomeMae).toUpperCase() : null,
+            data_nascimento: dtNasc ? dtNasc.split('T')[0] : null,
+            sexo,
+          };
+
+          const { data: created, error: createErr } = await supabase
+            .from('pacientes')
+            .insert(novoPaciente)
+            .select('id')
+            .single();
+
+          if (created && !createErr) {
+            pacienteId = created.id;
+          }
+        }
+
         if (!pacienteId) continue;
 
         // Find procedure by SIGTAP code (10 dígitos)
