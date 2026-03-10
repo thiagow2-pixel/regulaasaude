@@ -113,6 +113,13 @@ export default function Solicitacoes() {
   const [editingPrioridade, setEditingPrioridade] = useState<Prioridade>('eletivo');
   const [editingRetorno, setEditingRetorno] = useState(false);
 
+  // Import Excel state
+  const [showImport, setShowImport] = useState(false);
+  const [importData, setImportData] = useState<Record<string, string>[]>([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Status change modal
   const [statusChange, setStatusChange] = useState<StatusChange | null>(null);
   const [cancelMotivo, setCancelMotivo] = useState('');
