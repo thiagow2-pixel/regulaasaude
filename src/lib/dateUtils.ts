@@ -6,9 +6,19 @@
 /** Formata uma string ISO/timestamp exibindo apenas a data no padrão brasileiro (dd/mm/aaaa) */
 export function fmtDate(value: string | null | undefined): string {
   if (!value) return '—';
-  // Pega só a parte da data (YYYY-MM-DD) sem converter timezone
-  const [y, m, d] = value.split('T')[0].split('-');
-  return `${d}/${m}/${y}`;
+  const raw = value.split('T')[0];
+  // Already in dd/mm/yyyy format
+  if (raw.includes('/')) return raw;
+  // ISO yyyy-mm-dd
+  if (raw.includes('-')) {
+    const [y, m, d] = raw.split('-');
+    if (y && m && d) return `${d}/${m}/${y}`;
+  }
+  // yyyymmdd
+  if (raw.length === 8 && /^\d+$/.test(raw)) {
+    return `${raw.slice(6,8)}/${raw.slice(4,6)}/${raw.slice(0,4)}`;
+  }
+  return raw;
 }
 
 /** Formata data + hora no padrão brasileiro usando o timezone de Brasília */
