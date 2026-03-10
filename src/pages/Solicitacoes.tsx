@@ -487,6 +487,7 @@ export default function Solicitacoes() {
       }
       const parsedList: Parsed[] = [];
       const newPacsMap = new Map<string, Record<string, any>>();
+      const updatePacsMap = new Map<string, Record<string, any>>();
 
       for (const row of importData) {
         const cpfRaw = s(row['NU_CPF_PACIENTE'] || row['DOCUMENTO_PACIENTE'] || row['CPF']).replace(/\D/g, '');
