@@ -487,6 +487,7 @@ export default function Solicitacoes() {
       }
       const parsedList: Parsed[] = [];
       const newPacsMap = new Map<string, Record<string, any>>();
+      const updatePacsMap = new Map<string, Record<string, any>>();
 
       for (const row of importData) {
         const cpfRaw = s(row['NU_CPF_PACIENTE'] || row['DOCUMENTO_PACIENTE'] || row['CPF']).replace(/\D/g, '');
@@ -522,28 +523,16 @@ export default function Solicitacoes() {
         const cpf = cpfRaw.length === 11 ? cpfRaw : '';
         const cns = cnsRaw.length === 15 ? cnsRaw : '';
 
+        const dtNasc = parseDate(s(row['DT_NASCIMENTO'] || row['DATA_NASCIMENTO'] || row['dt_nascimento']));
+        const nmMae = s(row['NO_MAE_PACIENTE']);
+        const sexoR = s(row['SEXO_PACIENTE']).toUpperCase();
+        const sexoVal = sexoR === 'F' ? 'F' : sexoR === 'M' ? 'M' : null;
+
         // Se paciente não existe, marcar para criação em lote
-        const exists = (cns && cnsIdx.has(cns)) || (cpf && cpfIdx.has(cpf)) || (nome && nomeIdx.has(nome.toLowerCase()));
-        if (!exists && (cpf || cns || nome)) {
+        const existingId = (cns && cnsIdx.get(cns)) || (cpf && cpfIdx.get(cpf)) || (nome && nomeIdx.get(nome.toLowerCase()));
+        if (!existingId && (cpf || cns || nome)) {
           const key = cpf || cns || nome.toLowerCase();
           if (!newPacsMap.has(key)) {
-            const nmMae = s(row['NO_MAE_PACIENTE']);
-            const dtNascRaw = s(row['DT_NASCIMENTO'] || row['DATA_NASCIMENTO'] || row['dt_nascimento']);
-            // Parse various date formats: dd/mm/yyyy, yyyy-mm-dd, yyyymmdd
-            let dtNasc = '';
-            if (dtNascRaw) {
-              if (dtNascRaw.includes('/')) {
-                const parts = dtNascRaw.split('/');
-                if (parts.length === 3) dtNasc = `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
-              } else if (dtNascRaw.includes('-')) {
-                dtNasc = dtNascRaw.split('T')[0];
-              } else if (dtNascRaw.length === 8 && /^\d+$/.test(dtNascRaw)) {
-                dtNasc = `${dtNascRaw.slice(0,4)}-${dtNascRaw.slice(4,6)}-${dtNascRaw.slice(6,8)}`;
-              } else {
-                dtNasc = dtNascRaw.split('T')[0];
-              }
-            }
-            const sexoR = s(row['SEXO_PACIENTE']).toUpperCase();
             newPacsMap.set(key, {
               municipio_id: profile.municipio_id!,
               nome: nome.toUpperCase(),
@@ -551,9 +540,15 @@ export default function Solicitacoes() {
               cns: cns || null,
               nome_mae: nmMae ? nmMae.toUpperCase() : null,
               data_nascimento: dtNasc || null,
-              sexo: sexoR === 'F' ? 'F' : sexoR === 'M' ? 'M' : null,
+              sexo: sexoVal,
             });
           }
+        } else if (existingId && dtNasc) {
+          // Update existing patient with birth date, sex, mother name if available
+          const updateData: Record<string, any> = { data_nascimento: dtNasc };
+          if (sexoVal) updateData.sexo = sexoVal;
+          if (nmMae) updateData.nome_mae = nmMae.toUpperCase();
+          updatePacsMap.set(existingId, updateData);
         }
 
         const obsArr = [
@@ -600,6 +595,18 @@ export default function Solicitacoes() {
             if (p.cns) cnsIdx.set(p.cns.replace(/\D/g, ''), p.id);
             nomeIdx.set(p.nome.toLowerCase(), p.id);
           }
+        }
+      }
+
+      // ── 3.5) Atualizar pacientes existentes (data_nascimento, sexo, nome_mae) ──
+      if (updatePacsMap.size > 0) {
+        console.log(`[Import] Atualizando ${updatePacsMap.size} pacientes existentes`);
+        const entries = Array.from(updatePacsMap.entries());
+        for (let i = 0; i < entries.length; i += 50) {
+          const batch = entries.slice(i, i + 50);
+          await Promise.all(batch.map(([id, data]) =>
+            supabase.from('pacientes').update(data).eq('id', id)
+          ));
         }
       }
 
