@@ -353,11 +353,23 @@ export default function Solicitacoes() {
       const rawData = evt.target?.result;
       // e-SUS CSV uses semicolon delimiter - detect and handle
       if (file.name.endsWith('.csv')) {
-        const text = rawData as string;
+        // Remove BOM character if present
+        let text = (rawData as string).replace(/^\uFEFF/, '');
         const wb = XLSX.read(text, { type: 'string', FS: ';' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
-        setImportData(json);
+        // Clean column names (trim whitespace)
+        const cleaned = json.map(row => {
+          const obj: Record<string, string> = {};
+          for (const [key, val] of Object.entries(row)) {
+            obj[key.trim()] = val;
+          }
+          return obj;
+        });
+        console.log('[Import] Colunas detectadas:', Object.keys(cleaned[0] || {}));
+        console.log('[Import] Primeira linha:', cleaned[0]);
+        console.log('[Import] Total linhas:', cleaned.length);
+        setImportData(cleaned);
       } else {
         const wb = XLSX.read(rawData, { type: 'binary' });
         const ws = wb.Sheets[wb.SheetNames[0]];
@@ -399,6 +411,8 @@ export default function Solicitacoes() {
         status: Status;
       }> = [];
 
+      let skippedCount = 0;
+      let createdPacientes = 0;
       for (const row of importData) {
         // Suporte a múltiplos formatos: e-SUS Captação de Filas E extração Filas Eletivas
         // Filas Eletivas usa: NU_CPF_PACIENTE, NU_CNS_PACIENTE, CO_PROCEDIMENTO, CO_CID, CO_STATUS, CO_CARATER_SOLICITACAO, CO_CNES_SOLICITANTE, CO_CNES_EXECUTANTE, DT_SOLICITACAO, etc.
@@ -484,10 +498,17 @@ export default function Solicitacoes() {
 
           if (created && !createErr) {
             pacienteId = created.id;
+            createdPacientes++;
+          } else if (createErr) {
+            console.warn('[Import] Erro ao criar paciente:', nome, createErr.message);
           }
         }
 
-        if (!pacienteId) continue;
+        if (!pacienteId) {
+          skippedCount++;
+          if (skippedCount <= 5) console.warn('[Import] Paciente não encontrado/criado:', { cpfRaw, cnsRaw, nome: String(nome).substring(0, 30) });
+          continue;
+        }
 
         // Find procedure by SIGTAP code (10 dígitos)
         let procId: string | null = null;
@@ -528,17 +549,27 @@ export default function Solicitacoes() {
         });
       }
 
+      console.log(`[Import] Resultado: ${rows.length} solicitações prontas, ${skippedCount} pulados, ${createdPacientes} pacientes criados`);
+
       if (rows.length === 0) {
-        toast({ title: 'Nenhum registro importado', description: 'Não foi possível associar pacientes do arquivo. Verifique se CPF/CNS (DOCUMENTO_PACIENTE) está correto e o paciente está cadastrado.', variant: 'destructive' });
+        toast({ title: 'Nenhum registro importado', description: `${skippedCount} registros não puderam ser associados. Verifique os logs do console (F12) para detalhes.`, variant: 'destructive' });
         setImporting(false);
         return;
       }
 
-      const { error } = await supabase.from('solicitacoes').insert(rows);
-      if (error) throw error;
+      // Inserir em lotes de 500 para evitar payload muito grande
+      for (let i = 0; i < rows.length; i += 500) {
+        const batch = rows.slice(i, i + 500);
+        const { error } = await supabase.from('solicitacoes').insert(batch);
+        if (error) throw error;
+      }
 
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
-      toast({ title: `${rows.length} solicitações importadas!`, description: `De ${importData.length} registros no arquivo, ${rows.length} foram importados com sucesso.` });
+      queryClient.invalidateQueries({ queryKey: ['pacientes'] });
+      const desc = createdPacientes > 0
+        ? `${rows.length} solicitações importadas, ${createdPacientes} pacientes cadastrados automaticamente.`
+        : `De ${importData.length} registros, ${rows.length} importados com sucesso.`;
+      toast({ title: `${rows.length} solicitações importadas!`, description: desc });
       setShowImport(false);
       setImportData([]);
       setImportFileName('');
