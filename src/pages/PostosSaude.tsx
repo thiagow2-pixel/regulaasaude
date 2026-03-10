@@ -260,7 +260,7 @@ export default function PostosSaude() {
                 <h2 className="font-semibold flex items-center gap-2"><Stethoscope className="w-4 h-4 text-primary" />Enfermeiros — {selectedPosto.nome}</h2>
                 <p className="text-sm text-muted-foreground">Vincule enfermeiros a este posto de saúde. Enfermeiros vinculados só veem pacientes e dados do posto.</p>
               </div>
-              <Button onClick={() => { setNovoUsuario(u => ({ ...u, tipo: 'enfermeiro' })); setDialogUsuario(true); }} className="gap-2" size="sm"><Plus className="w-4 h-4" />Novo Enfermeiro</Button>
+              
             </div>
 
             {loadingEnfermeiros ? (
