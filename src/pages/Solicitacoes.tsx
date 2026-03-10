@@ -549,17 +549,27 @@ export default function Solicitacoes() {
         });
       }
 
+      console.log(`[Import] Resultado: ${rows.length} solicitações prontas, ${skippedCount} pulados, ${createdPacientes} pacientes criados`);
+
       if (rows.length === 0) {
-        toast({ title: 'Nenhum registro importado', description: 'Não foi possível associar pacientes do arquivo. Verifique se CPF/CNS (DOCUMENTO_PACIENTE) está correto e o paciente está cadastrado.', variant: 'destructive' });
+        toast({ title: 'Nenhum registro importado', description: `${skippedCount} registros não puderam ser associados. Verifique os logs do console (F12) para detalhes.`, variant: 'destructive' });
         setImporting(false);
         return;
       }
 
-      const { error } = await supabase.from('solicitacoes').insert(rows);
-      if (error) throw error;
+      // Inserir em lotes de 500 para evitar payload muito grande
+      for (let i = 0; i < rows.length; i += 500) {
+        const batch = rows.slice(i, i + 500);
+        const { error } = await supabase.from('solicitacoes').insert(batch);
+        if (error) throw error;
+      }
 
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
-      toast({ title: `${rows.length} solicitações importadas!`, description: `De ${importData.length} registros no arquivo, ${rows.length} foram importados com sucesso.` });
+      queryClient.invalidateQueries({ queryKey: ['pacientes'] });
+      const desc = createdPacientes > 0
+        ? `${rows.length} solicitações importadas, ${createdPacientes} pacientes cadastrados automaticamente.`
+        : `De ${importData.length} registros, ${rows.length} importados com sucesso.`;
+      toast({ title: `${rows.length} solicitações importadas!`, description: desc });
       setShowImport(false);
       setImportData([]);
       setImportFileName('');
