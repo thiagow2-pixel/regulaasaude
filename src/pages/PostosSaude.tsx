@@ -34,11 +34,7 @@ export default function PostosSaude() {
   const [editando, setEditando] = useState<Posto | null>(null);
   const [form, setForm] = useState({ nome: '', cnes: '', endereco: '', telefone: '', email: '', responsavel: '' });
 
-  // Gestão de usuários por posto
-  const [selectedPosto, setSelectedPosto] = useState<Posto | null>(null);
-  const [usuarios, setUsuarios] = useState<UsuarioPosto[]>([]);
-  const [loadingUsuarios, setLoadingUsuarios] = useState(false);
-  const [savingPermissoes, setSavingPermissoes] = useState<string | null>(null);
+  // Enfermeiros vinculados ao posto
 
   // Enfermeiros
   const [enfermeiros, setEnfermeiros] = useState<Enfermeiro[]>([]);
