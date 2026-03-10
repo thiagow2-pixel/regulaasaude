@@ -601,7 +601,7 @@ export default function Solicitacoes() {
       queryClient.invalidateQueries({ queryKey: ['pacientes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes-select'] });
       const desc = createdPacientes > 0
-        ? `${rows.length} solicitações importadas, ${createdPacientes} pacientes cadastrados automaticamente.`
+        ? `${solRows.length} solicitações importadas, ${createdPacientes} pacientes cadastrados automaticamente.`
         : `De ${importData.length} registros, ${solRows.length} importados com sucesso.`;
       toast({ title: `${solRows.length} solicitações importadas!`, description: desc });
       setShowImport(false);
