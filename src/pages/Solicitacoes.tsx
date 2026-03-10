@@ -150,14 +150,14 @@ export default function Solicitacoes() {
   const { data, isLoading } = useQuery({
     queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade],
     queryFn: async () => {
-      let q = supabase.from('solicitacoes').select('*', { count: 'exact' });
+      let q = supabase.from('solicitacoes').select('*, pacientes(nome), procedimentos(codigo, descricao)', { count: 'exact' });
       if (filterStatus !== 'todos') q = q.eq('status', filterStatus as Status);
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
       if (search.trim()) q = q.ilike('protocolo', `%${search}%`);
       q = q.order('created_at', { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       const { data, error, count } = await q;
       if (error) throw error;
-      return { data: data as Solicitacao[], count: count ?? 0 };
+      return { data: data as any[], count: count ?? 0 };
     },
   });
 
