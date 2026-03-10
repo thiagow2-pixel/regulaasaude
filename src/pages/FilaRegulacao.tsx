@@ -143,11 +143,12 @@ export default function FilaRegulacao() {
     return `${dias} dia${dias > 1 ? 's' : ''}`;
   };
 
-  const getPacienteName = (id: string) => pacientes?.find(p => p.id === id)?.nome ?? '...';
-  const getProcLabel = (id: string | null) => {
-    if (!id) return '—';
-    const p = procedimentos?.find(p => p.id === id);
-    return p ? `${p.codigo} — ${p.descricao}` : '—';
+  const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find(p => p.id === sol?.paciente_id)?.nome ?? '...';
+  const getProcLabel = (sol: any) => {
+    if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
+    if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
+    if (sol?.cid10) return `CID: ${sol.cid10}`;
+    return '—';
   };
 
   const podeRealizar = (sol: Solicitacao): boolean => {
