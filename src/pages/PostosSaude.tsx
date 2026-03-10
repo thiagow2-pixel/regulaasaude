@@ -51,33 +51,10 @@ export default function PostosSaude() {
 
   useEffect(() => { fetchAll(); }, []);
 
-  const fetchUsuariosPosto = async (posto: Posto) => {
+  const fetchEnfermeirosPosto = async (posto: Posto) => {
     setSelectedPosto(posto);
-    setLoadingUsuarios(true);
     setLoadingEnfermeiros(true);
 
-    // Busca perfis posto_saude
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, nome, email, ativo')
-      .eq('municipio_id', profile!.municipio_id!)
-      .eq('role', 'posto_saude');
-
-    if (profiles) {
-      const { data: permissoes } = await supabase
-        .from('permissoes_usuario')
-        .select('user_id, modulos')
-        .in('user_id', profiles.map(p => p.id));
-
-      setUsuarios(profiles.map(p => ({
-        ...p,
-        ativo: p.ativo,
-        modulos: permissoes?.find(pm => pm.user_id === p.id)?.modulos ?? [],
-      })));
-    }
-    setLoadingUsuarios(false);
-
-    // Busca enfermeiros do município
     const { data: enfs } = await supabase
       .from('profiles')
       .select('id, nome, email, ativo, posto_id')
