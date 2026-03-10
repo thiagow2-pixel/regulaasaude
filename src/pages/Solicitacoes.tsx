@@ -353,11 +353,23 @@ export default function Solicitacoes() {
       const rawData = evt.target?.result;
       // e-SUS CSV uses semicolon delimiter - detect and handle
       if (file.name.endsWith('.csv')) {
-        const text = rawData as string;
+        // Remove BOM character if present
+        let text = (rawData as string).replace(/^\uFEFF/, '');
         const wb = XLSX.read(text, { type: 'string', FS: ';' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
-        setImportData(json);
+        // Clean column names (trim whitespace)
+        const cleaned = json.map(row => {
+          const obj: Record<string, string> = {};
+          for (const [key, val] of Object.entries(row)) {
+            obj[key.trim()] = val;
+          }
+          return obj;
+        });
+        console.log('[Import] Colunas detectadas:', Object.keys(cleaned[0] || {}));
+        console.log('[Import] Primeira linha:', cleaned[0]);
+        console.log('[Import] Total linhas:', cleaned.length);
+        setImportData(cleaned);
       } else {
         const wb = XLSX.read(rawData, { type: 'binary' });
         const ws = wb.Sheets[wb.SheetNames[0]];
