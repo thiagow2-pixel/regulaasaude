@@ -404,6 +404,23 @@ export default function Solicitacoes() {
     setImporting(true);
     try {
       const s = (v: any): string => (v == null ? '' : String(v));
+      // Parse date from various formats (dd/mm/yyyy, yyyy-mm-dd, yyyymmdd) to yyyy-mm-dd
+      const parseDate = (raw: string): string => {
+        if (!raw) return '';
+        const t = raw.trim();
+        if (t.includes('/')) {
+          const parts = t.split('/');
+          if (parts.length === 3) {
+            // dd/mm/yyyy -> yyyy-mm-dd
+            if (parts[2].length === 4) return `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+            // yyyy/mm/dd
+            if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2,'0')}-${parts[2].padStart(2,'0')}`;
+          }
+        }
+        if (t.includes('-')) return t.split('T')[0];
+        if (t.length === 8 && /^\d+$/.test(t)) return `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`;
+        return t;
+      };
 
       // ── 1) Pré-carregar TODOS os pacientes do município ──
       const allPacs: Array<{ id: string; cpf: string | null; cns: string | null; nome: string }> = [];
@@ -450,9 +467,9 @@ export default function Solicitacoes() {
         const codigoSigtap = s(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP']).replace(/\D/g, '');
         const cnesSol = s(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE']).replace(/\D/g, '') || null;
         const cnesExec = s(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE']).replace(/\D/g, '') || null;
-        const dataSol = s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']);
-        const dataAut = s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']);
-        const dataExec = s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']);
+        const dataSol = parseDate(s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']));
+        const dataAut = parseDate(s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']));
+        const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
         const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
         const nomeSol = s(row['NO_CNES_SOLICITANTE']);
@@ -576,11 +593,11 @@ export default function Solicitacoes() {
         let dataAgendamento: string | null = null;
         const agStr = pr.dataExec || pr.dataAut;
         if (agStr && pr.status === 'agendada') {
-          dataAgendamento = agStr.includes('T') ? agStr : agStr + 'T12:00:00-03:00';
+          dataAgendamento = agStr + 'T12:00:00-03:00';
         }
 
         const parsedDataSol = pr.dataSol
-          ? (pr.dataSol.includes('T') ? pr.dataSol : pr.dataSol + 'T12:00:00-03:00')
+          ? pr.dataSol + 'T12:00:00-03:00'
           : null;
 
         solRows.push({
