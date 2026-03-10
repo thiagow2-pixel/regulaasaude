@@ -498,10 +498,17 @@ export default function Solicitacoes() {
 
           if (created && !createErr) {
             pacienteId = created.id;
+            createdPacientes++;
+          } else if (createErr) {
+            console.warn('[Import] Erro ao criar paciente:', nome, createErr.message);
           }
         }
 
-        if (!pacienteId) continue;
+        if (!pacienteId) {
+          skippedCount++;
+          if (skippedCount <= 5) console.warn('[Import] Paciente não encontrado/criado:', { cpfRaw, cnsRaw, nome: String(nome).substring(0, 30) });
+          continue;
+        }
 
         // Find procedure by SIGTAP code (10 dígitos)
         let procId: string | null = null;
