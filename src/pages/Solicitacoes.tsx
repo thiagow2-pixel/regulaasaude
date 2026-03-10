@@ -336,10 +336,11 @@ export default function Solicitacoes() {
 
   // ── Helpers ──
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
-  const getPacienteName = (id: string) => pacientes?.find(p => p.id === id)?.nome ?? '...';
-  const getProcLabel = (id: string | null) => {
-    if (!id) return null;
-    const p = allProcedimentos?.find(p => p.id === id);
+  const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.nome ?? '...';
+  const getProcLabel = (sol: any) => {
+    if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
+    if (!sol?.procedimento_id) return null;
+    const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
     return p ? `${p.codigo} — ${p.descricao}` : null;
   };
 
