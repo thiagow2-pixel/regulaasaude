@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,9 +24,10 @@ import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
   XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
-  CalendarDays
+  CalendarDays, Upload, FileSpreadsheet
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+import * as XLSX from 'xlsx';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
