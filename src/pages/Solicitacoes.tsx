@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,9 +24,10 @@ import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
   XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
-  CalendarDays
+  CalendarDays, Upload, FileSpreadsheet
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+import * as XLSX from 'xlsx';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
@@ -111,6 +112,13 @@ export default function Solicitacoes() {
   const [editingProc, setEditingProc] = useState<Procedimento | null>(null);
   const [editingPrioridade, setEditingPrioridade] = useState<Prioridade>('eletivo');
   const [editingRetorno, setEditingRetorno] = useState(false);
+
+  // Import Excel state
+  const [showImport, setShowImport] = useState(false);
+  const [importData, setImportData] = useState<Record<string, string>[]>([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Status change modal
   const [statusChange, setStatusChange] = useState<StatusChange | null>(null);
@@ -335,6 +343,110 @@ export default function Solicitacoes() {
     return p ? `${p.codigo} — ${p.descricao}` : null;
   };
 
+  // ── Excel Import Handlers ──
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const data = evt.target?.result;
+      const wb = XLSX.read(data, { type: 'binary' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+      setImportData(json);
+      setShowImport(true);
+    };
+    reader.readAsBinaryString(file);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleImportConfirm = async () => {
+    if (!profile?.municipio_id || importData.length === 0) return;
+    setImporting(true);
+    try {
+      // Map Excel columns to solicitacao fields
+      // Common e-SUS columns: Nome do Paciente, CNS, Procedimento, CID, Prioridade, etc.
+      const rows: Array<{
+        paciente_id: string;
+        municipio_id: string;
+        solicitante_id: string;
+        cid10: string | null;
+        hipotese_diagnostica: string | null;
+        observacoes: string | null;
+        procedimento_id: string | null;
+        prioridade: Prioridade;
+        retorno: boolean;
+      }> = [];
+
+      for (const row of importData) {
+        // Try to find patient by CNS or name
+        const cns = row['CNS'] || row['cns'] || row['Cartão SUS'] || row['CartaoSUS'] || '';
+        const nome = row['Nome'] || row['nome'] || row['Nome do Paciente'] || row['NOME'] || row['Paciente'] || '';
+        const cid = row['CID'] || row['CID10'] || row['cid10'] || row['CID-10'] || '';
+        const hipotese = row['Diagnóstico'] || row['Hipótese'] || row['hipotese_diagnostica'] || row['Diagnostico'] || '';
+        const obs = row['Observações'] || row['Observacao'] || row['observacoes'] || row['OBS'] || '';
+        const prioridadeRaw = (row['Prioridade'] || row['prioridade'] || 'eletivo').toLowerCase();
+        const codProc = row['Procedimento'] || row['Código Procedimento'] || row['codigo_procedimento'] || row['Cod Procedimento'] || '';
+
+        // Find patient
+        let pacienteId = '';
+        if (cns) {
+          const found = pacientes?.find(p => p.cns === cns);
+          if (found) pacienteId = found.id;
+        }
+        if (!pacienteId && nome) {
+          const found = pacientes?.find(p => p.nome.toLowerCase().includes(nome.toLowerCase()));
+          if (found) pacienteId = found.id;
+        }
+        if (!pacienteId) continue; // Skip if patient not found
+
+        // Find procedure
+        let procId: string | null = null;
+        if (codProc && allProcedimentos) {
+          const found = allProcedimentos.find(p => p.codigo === codProc.trim());
+          if (found) procId = found.id;
+        }
+
+        // Map priority
+        let prioridade: Prioridade = 'eletivo';
+        if (prioridadeRaw.includes('urgente') || prioridadeRaw.includes('urgent')) prioridade = 'urgente';
+        else if (prioridadeRaw.includes('priorit')) prioridade = 'prioritario';
+
+        rows.push({
+          paciente_id: pacienteId,
+          municipio_id: profile.municipio_id!,
+          solicitante_id: profile.id,
+          cid10: cid || null,
+          hipotese_diagnostica: hipotese || null,
+          observacoes: obs || null,
+          procedimento_id: procId,
+          prioridade,
+          retorno: false,
+        });
+      }
+
+      if (rows.length === 0) {
+        toast({ title: 'Nenhum registro importado', description: 'Não foi possível associar pacientes do arquivo. Verifique se o CNS ou Nome está correto.', variant: 'destructive' });
+        setImporting(false);
+        return;
+      }
+
+      const { error } = await supabase.from('solicitacoes').insert(rows);
+      if (error) throw error;
+
+      queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
+      toast({ title: `${rows.length} solicitações importadas!`, description: `De ${importData.length} registros no arquivo, ${rows.length} foram importados com sucesso.` });
+      setShowImport(false);
+      setImportData([]);
+      setImportFileName('');
+    } catch (err: any) {
+      toast({ title: 'Erro na importação', description: err.message, variant: 'destructive' });
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const hasDuplicados = procItems.some(p => p.duplicado);
 
 
@@ -348,9 +460,15 @@ export default function Solicitacoes() {
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">{data?.count ?? 0} solicitações encontradas</p>
         </div>
-        <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
-          <Plus className="w-4 h-4" /> Nova Solicitação
-        </Button>
+        <div className="flex gap-2">
+          <input type="file" ref={fileInputRef} accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="gap-2">
+            <Upload className="w-4 h-4" /> Importar Excel
+          </Button>
+          <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+            <Plus className="w-4 h-4" /> Nova Solicitação
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -755,6 +873,82 @@ export default function Solicitacoes() {
               className={statusChange?.novoStatus === 'cancelada' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : 'gradient-primary text-primary-foreground'}
             >
               {updateStatusMutation.isPending ? 'Salvando...' : statusChange?.novoStatus === 'cancelada' ? 'Confirmar Cancelamento' : 'Confirmar Agendamento'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Import Excel Dialog ── */}
+      <Dialog open={showImport} onOpenChange={open => { if (!open) { setShowImport(false); setImportData([]); setImportFileName(''); } }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="w-5 h-5 text-primary" /> Importar Solicitações do Excel
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="p-3 rounded-lg bg-muted/50 border border-border">
+              <p className="text-sm font-medium flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-primary" /> {importFileName}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {importData.length} registros encontrados no arquivo
+              </p>
+            </div>
+
+            <div className="text-xs text-muted-foreground space-y-1 p-3 rounded-lg bg-primary/5 border border-primary/20">
+              <p className="font-medium text-primary">Colunas reconhecidas automaticamente:</p>
+              <p>• <strong>Paciente:</strong> CNS, Cartão SUS, Nome, Nome do Paciente</p>
+              <p>• <strong>Procedimento:</strong> Procedimento, Código Procedimento</p>
+              <p>• <strong>Diagnóstico:</strong> CID, CID10, CID-10, Diagnóstico, Hipótese</p>
+              <p>• <strong>Prioridade:</strong> Prioridade (urgente, prioritário, eletivo)</p>
+              <p>• <strong>Observações:</strong> Observações, OBS</p>
+            </div>
+
+            {importData.length > 0 && (
+              <div className="border border-border rounded-lg overflow-hidden">
+                <div className="overflow-x-auto max-h-[300px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40">
+                        <TableHead className="text-xs">#</TableHead>
+                        {Object.keys(importData[0]).slice(0, 6).map(col => (
+                          <TableHead key={col} className="text-xs whitespace-nowrap">{col}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {importData.slice(0, 20).map((row, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell className="text-xs text-muted-foreground">{idx + 1}</TableCell>
+                          {Object.keys(importData[0]).slice(0, 6).map(col => (
+                            <TableCell key={col} className="text-xs max-w-[150px] truncate">{String(row[col] ?? '')}</TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {importData.length > 20 && (
+                  <p className="text-xs text-muted-foreground p-2 text-center border-t border-border">
+                    Mostrando 20 de {importData.length} registros
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowImport(false); setImportData([]); setImportFileName(''); }}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleImportConfirm}
+              disabled={importing || importData.length === 0}
+              className="gradient-primary text-primary-foreground gap-2"
+            >
+              {importing ? 'Importando...' : `Importar ${importData.length} Registros`}
             </Button>
           </DialogFooter>
         </DialogContent>
