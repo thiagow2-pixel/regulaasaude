@@ -24,7 +24,7 @@ import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
   XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
-  CalendarDays, Upload, FileSpreadsheet
+  CalendarDays, Upload, FileSpreadsheet, Building2
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import * as XLSX from 'xlsx';
