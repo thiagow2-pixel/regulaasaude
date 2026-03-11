@@ -37,7 +37,7 @@ export default function ProgramacaoViagem() {
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoViagem[]>([]);
   const [loading, setLoading] = useState(false);
   const [dataSelecionada, setDataSelecionada] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [abaAtiva, setAbaAtiva] = useState<'programacao' | 'exportar-sia'>('programacao');
+  const [abaAtiva, setAbaAtiva] = useState<'programacao'>('programacao');
   const [cidadeFiltro, setCidadeFiltro] = useState<string>('todas');
 
   const fetchSolicitacoes = async (data?: string) => {
