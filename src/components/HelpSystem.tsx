@@ -285,7 +285,7 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
         <div
           role="dialog"
           aria-label="Assistente Vita"
-          className="fixed bottom-24 right-6 z-50 w-80 rounded-2xl shadow-2xl border border-border bg-card overflow-hidden animate-scale-in flex flex-col"
+          className="fixed bottom-4 right-4 z-50 w-80 rounded-2xl shadow-2xl border border-border bg-card overflow-hidden animate-scale-in flex flex-col"
           style={{ height: '420px' }}
         >
           {/* Header */}
