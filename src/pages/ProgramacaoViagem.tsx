@@ -166,28 +166,6 @@ export default function ProgramacaoViagem() {
         </div>
       </div>
 
-      {/* Abas */}
-      <div className="flex gap-3 print:hidden">
-        {([
-          { id: 'programacao', label: 'Programação do Dia', icon: Calendar },
-          { id: 'exportar-sia', label: 'Exportar SIA', icon: Download },
-        ] as const).map(a => (
-          <button
-            key={a.id}
-            onClick={() => setAbaAtiva(a.id)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 font-semibold text-sm transition-all ${
-              abaAtiva === a.id
-                ? 'bg-primary text-primary-foreground border-primary shadow-md'
-                : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground'
-            }`}
-          >
-            <a.icon className="w-4 h-4" />{a.label}
-            {a.id === 'exportar-sia' && (
-              <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-medium ml-1">Beta</span>
-            )}
-          </button>
-        ))}
-      </div>
 
       {/* ─── ABA: PROGRAMAÇÃO ─── */}
       {abaAtiva === 'programacao' && (
