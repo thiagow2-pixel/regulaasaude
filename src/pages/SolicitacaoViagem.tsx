@@ -433,7 +433,7 @@ export default function SolicitacaoViagem() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10">
+                <TableRow><TableCell colSpan={7} className="text-center py-10">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                 </TableCell></TableRow>
               ) : solicitacoes.length === 0 ? (
