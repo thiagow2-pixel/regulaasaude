@@ -437,7 +437,7 @@ export default function SolicitacaoViagem() {
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                 </TableCell></TableRow>
               ) : solicitacoes.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
                   Nenhuma solicitação para esta data.
                 </TableCell></TableRow>
               ) : solicitacoes.map(s => (
