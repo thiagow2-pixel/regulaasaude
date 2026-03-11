@@ -48,6 +48,11 @@ interface Solicitacao {
   retorno: boolean;
   municipio_id: string;
   created_at: string;
+  posto_origem_id: string | null;
+  unidade_destino_id: string | null;
+  cnes_solicitante: string | null;
+  cnes_executante: string | null;
+  competencia: string | null;
 }
 
 interface Paciente { id: string; nome: string; cns: string | null; }
