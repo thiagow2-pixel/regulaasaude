@@ -462,12 +462,6 @@ export default function SolicitacaoViagem() {
                       {s.horario_consulta ?? '—'}
                     </span>
                   </TableCell>
-                  <TableCell className="text-center">
-                    {s.sia_exportado
-                      ? <Badge className="bg-secondary/15 text-secondary border-secondary/30 text-xs">Exportado</Badge>
-                      : <Badge variant="outline" className="text-muted-foreground text-xs">Pendente</Badge>
-                    }
-                  </TableCell>
                   <TableCell className="text-right flex items-center justify-end gap-1">
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-primary hover:text-primary" onClick={() => abrirEditar(s)}>
                       <Pencil className="w-4 h-4" />
