@@ -601,6 +601,9 @@ export type Database = {
         Row: {
           created_at: string | null
           data_movimentacao: string | null
+          destinatario_id: string | null
+          destinatario_nome: string | null
+          destinatario_tipo: string | null
           fornecedor: string | null
           id: string
           municipio_id: string
@@ -614,6 +617,9 @@ export type Database = {
         Insert: {
           created_at?: string | null
           data_movimentacao?: string | null
+          destinatario_id?: string | null
+          destinatario_nome?: string | null
+          destinatario_tipo?: string | null
           fornecedor?: string | null
           id?: string
           municipio_id: string
@@ -627,6 +633,9 @@ export type Database = {
         Update: {
           created_at?: string | null
           data_movimentacao?: string | null
+          destinatario_id?: string | null
+          destinatario_nome?: string | null
+          destinatario_tipo?: string | null
           fornecedor?: string | null
           id?: string
           municipio_id?: string
