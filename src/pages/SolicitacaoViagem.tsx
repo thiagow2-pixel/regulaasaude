@@ -428,7 +428,6 @@ export default function SolicitacaoViagem() {
                 <TableHead>Destino / Hospital</TableHead>
                 <TableHead>Cidade</TableHead>
                 <TableHead className="text-center">Horário</TableHead>
-                <TableHead className="text-center">SIA</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
