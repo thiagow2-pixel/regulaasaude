@@ -340,8 +340,6 @@ export default function ProgramacaoViagem() {
               </div>
             </>
           )}
-        </>
-      )}
 
     </div>
   );
