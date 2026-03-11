@@ -167,9 +167,8 @@ export default function ProgramacaoViagem() {
       </div>
 
 
-      {/* ─── ABA: PROGRAMAÇÃO ─── */}
-      {abaAtiva === 'programacao' && (
-        <>
+
+      {/* ─── PROGRAMAÇÃO ─── */}
           <div className="flex items-center gap-3 flex-wrap print:hidden">
             <Label className="text-sm font-medium">Data da programação:</Label>
             <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-44" />
