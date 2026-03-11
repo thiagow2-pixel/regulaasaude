@@ -336,7 +336,17 @@ export default function Solicitacoes() {
   const handleOpen = (sol?: Solicitacao) => {
     if (sol) {
       setEditing(sol);
-      setForm({ paciente_id: sol.paciente_id, cid10: sol.cid10 ?? '', hipotese_diagnostica: sol.hipotese_diagnostica ?? '', observacoes: sol.observacoes ?? '' });
+      setForm({
+        paciente_id: sol.paciente_id,
+        cid10: sol.cid10 ?? '',
+        hipotese_diagnostica: sol.hipotese_diagnostica ?? '',
+        observacoes: sol.observacoes ?? '',
+        posto_origem_id: sol.posto_origem_id ?? '',
+        unidade_destino_id: sol.unidade_destino_id ?? '',
+        cnes_solicitante: sol.cnes_solicitante ?? '',
+        cnes_executante: sol.cnes_executante ?? '',
+        competencia: sol.competencia ?? '',
+      });
       setEditingPrioridade(sol.prioridade);
       setEditingRetorno(sol.retorno ?? false);
       if (sol.procedimento_id && allProcedimentos) {
