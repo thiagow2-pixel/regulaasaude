@@ -956,7 +956,7 @@ export default function Solicitacoes() {
               <Select value={form.paciente_id} onValueChange={v => setForm(f => ({ ...f, paciente_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione o paciente..." /></SelectTrigger>
                 <SelectContent>
-                  {pacientes?.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}{p.cns ? ` · ${p.cns}` : ''}</SelectItem>)}
+                  {pacientes?.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}{p.cpf ? ` · CPF: ${p.cpf}` : ''}{p.cns ? ` · CNS: ${p.cns}` : ''}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
