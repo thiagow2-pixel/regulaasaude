@@ -266,29 +266,26 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
   return (
     <>
       {/* ── Botão flutuante ── */}
-      <button
-        onClick={() => setOpen(o => !o)}
-        aria-label={open ? 'Fechar Vita' : 'Abrir assistente Vita'}
-        aria-expanded={open}
-        className={cn(
-          'fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-300',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-          open ? 'scale-90' : 'hover:scale-110'
-        )}
-        style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' }}
-      >
-        {open
-          ? <X className="w-6 h-6 text-white" />
-          : <VitaMascot size={38} animate={!open} />
-        }
-      </button>
+      {!open && (
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="Abrir assistente Vita"
+          className={cn(
+            'fixed bottom-4 right-4 z-40 w-10 h-10 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 opacity-70 hover:opacity-100 hover:scale-110',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+          )}
+          style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' }}
+        >
+          <VitaMascot size={28} animate />
+        </button>
+      )}
 
       {/* ── Janela de Chat ── */}
       {open && (
         <div
           role="dialog"
           aria-label="Assistente Vita"
-          className="fixed bottom-24 right-6 z-50 w-80 rounded-2xl shadow-2xl border border-border bg-card overflow-hidden animate-scale-in flex flex-col"
+          className="fixed bottom-4 right-4 z-50 w-80 rounded-2xl shadow-2xl border border-border bg-card overflow-hidden animate-scale-in flex flex-col"
           style={{ height: '420px' }}
         >
           {/* Header */}
