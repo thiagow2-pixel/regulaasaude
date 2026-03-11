@@ -245,6 +245,11 @@ export default function Solicitacoes() {
         observacoes: form.observacoes || null,
         municipio_id: profile!.municipio_id!,
         solicitante_id: profile!.id,
+        posto_origem_id: form.posto_origem_id || null,
+        unidade_destino_id: form.unidade_destino_id || null,
+        cnes_solicitante: form.cnes_solicitante || null,
+        cnes_executante: form.cnes_executante || null,
+        competencia: form.competencia || null,
       };
 
       if (editing) {
