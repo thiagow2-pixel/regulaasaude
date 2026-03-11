@@ -88,6 +88,11 @@ const emptyForm = {
   cid10: '',
   hipotese_diagnostica: '',
   observacoes: '',
+  posto_origem_id: '',
+  unidade_destino_id: '',
+  cnes_solicitante: '',
+  cnes_executante: '',
+  competencia: new Date().toISOString().slice(0, 7).replace('-', ''), // AAAAMM
 };
 
 // ─── Status change dialog state ───────────────────────────────────────────────
