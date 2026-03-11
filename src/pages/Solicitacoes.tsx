@@ -141,8 +141,24 @@ export default function Solicitacoes() {
   const { data: pacientes } = useQuery({
     queryKey: ['pacientes-select'],
     queryFn: async () => {
-      const { data } = await supabase.from('pacientes').select('id, nome, cns').eq('ativo', true).order('nome').limit(200);
+      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf').eq('ativo', true).order('nome').limit(500);
       return (data ?? []) as Paciente[];
+    },
+  });
+
+  const { data: postos } = useQuery({
+    queryKey: ['postos-select'],
+    queryFn: async () => {
+      const { data } = await supabase.from('postos_saude').select('id, nome, cnes').eq('ativo', true).order('nome');
+      return (data ?? []) as PostoSaude[];
+    },
+  });
+
+  const { data: unidades } = useQuery({
+    queryKey: ['unidades-select'],
+    queryFn: async () => {
+      const { data } = await supabase.from('unidades_saude').select('id, nome, cnes').eq('ativo', true).order('nome');
+      return (data ?? []) as UnidadeSaude[];
     },
   });
 
