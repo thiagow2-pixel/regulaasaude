@@ -55,7 +55,9 @@ interface Solicitacao {
   competencia: string | null;
 }
 
-interface Paciente { id: string; nome: string; cns: string | null; }
+interface Paciente { id: string; nome: string; cns: string | null; cpf: string | null; }
+interface PostoSaude { id: string; nome: string; cnes: string | null; }
+interface UnidadeSaude { id: string; nome: string; cnes: string | null; }
 interface Procedimento { id: string; codigo: string; descricao: string; complexidade: string | null; }
 
 interface ProcItem {
