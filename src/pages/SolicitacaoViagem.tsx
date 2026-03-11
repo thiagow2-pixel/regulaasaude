@@ -428,17 +428,16 @@ export default function SolicitacaoViagem() {
                 <TableHead>Destino / Hospital</TableHead>
                 <TableHead>Cidade</TableHead>
                 <TableHead className="text-center">Horário</TableHead>
-                <TableHead className="text-center">SIA</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10">
+                <TableRow><TableCell colSpan={7} className="text-center py-10">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                 </TableCell></TableRow>
               ) : solicitacoes.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
                   Nenhuma solicitação para esta data.
                 </TableCell></TableRow>
               ) : solicitacoes.map(s => (
@@ -462,12 +461,6 @@ export default function SolicitacaoViagem() {
                     }`}>
                       {s.horario_consulta ?? '—'}
                     </span>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    {s.sia_exportado
-                      ? <Badge className="bg-secondary/15 text-secondary border-secondary/30 text-xs">Exportado</Badge>
-                      : <Badge variant="outline" className="text-muted-foreground text-xs">Pendente</Badge>
-                    }
                   </TableCell>
                   <TableCell className="text-right flex items-center justify-end gap-1">
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-primary hover:text-primary" onClick={() => abrirEditar(s)}>
@@ -559,47 +552,6 @@ export default function SolicitacaoViagem() {
               />
             </div>
 
-            {/* Campos SIA — expansível */}
-            <div className="border border-dashed border-border rounded-lg">
-              <button
-                type="button"
-                className="w-full flex items-center justify-between px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => setExpandirSIA(v => !v)}
-              >
-                <span className="flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-primary">SIA / Transporta SUS</span>
-                  <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-medium">Futuro</span>
-                </span>
-                <span className="text-xs">{expandirSIA ? '▲ Fechar' : '▼ Preencher dados SIA'}</span>
-              </button>
-              {expandirSIA && (
-                <div className="px-4 pb-4 space-y-3 border-t border-dashed border-border pt-3">
-                  <p className="text-xs text-muted-foreground">
-                    Preencha para facilitar a futura exportação para o SIA/SUS (BPA-I Transporta SUS). Campos opcionais.
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">CNS do Paciente</Label>
-                      <Input placeholder="000000000000000" value={form.sia_cns_paciente} onChange={e => setForm(f => ({ ...f, sia_cns_paciente: e.target.value }))} maxLength={15} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">CNS do Acompanhante</Label>
-                      <Input placeholder="000000000000000" value={form.sia_cns_acompanhante} onChange={e => setForm(f => ({ ...f, sia_cns_acompanhante: e.target.value }))} maxLength={15} />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">CID-10</Label>
-                      <Input placeholder="Ex: Z75.3" value={form.sia_cid10} onChange={e => setForm(f => ({ ...f, sia_cid10: e.target.value.toUpperCase() }))} maxLength={8} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Procedimento SIGTAP</Label>
-                      <Input placeholder="Ex: 0301010072" value={form.sia_procedimento} onChange={e => setForm(f => ({ ...f, sia_procedimento: e.target.value }))} maxLength={10} />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { resetDialog(); setDialog(false); }}>Cancelar</Button>
