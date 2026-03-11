@@ -24,7 +24,7 @@ import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
   XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
-  CalendarDays, Upload, FileSpreadsheet
+  CalendarDays, Upload, FileSpreadsheet, Building2
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import * as XLSX from 'xlsx';
@@ -48,9 +48,16 @@ interface Solicitacao {
   retorno: boolean;
   municipio_id: string;
   created_at: string;
+  posto_origem_id: string | null;
+  unidade_destino_id: string | null;
+  cnes_solicitante: string | null;
+  cnes_executante: string | null;
+  competencia: string | null;
 }
 
-interface Paciente { id: string; nome: string; cns: string | null; }
+interface Paciente { id: string; nome: string; cns: string | null; cpf: string | null; }
+interface PostoSaude { id: string; nome: string; cnes: string | null; }
+interface UnidadeSaude { id: string; nome: string; cnes: string | null; }
 interface Procedimento { id: string; codigo: string; descricao: string; complexidade: string | null; }
 
 interface ProcItem {
@@ -81,6 +88,11 @@ const emptyForm = {
   cid10: '',
   hipotese_diagnostica: '',
   observacoes: '',
+  posto_origem_id: '',
+  unidade_destino_id: '',
+  cnes_solicitante: '',
+  cnes_executante: '',
+  competencia: new Date().toISOString().slice(0, 7).replace('-', ''), // AAAAMM
 };
 
 // ─── Status change dialog state ───────────────────────────────────────────────
@@ -129,8 +141,24 @@ export default function Solicitacoes() {
   const { data: pacientes } = useQuery({
     queryKey: ['pacientes-select'],
     queryFn: async () => {
-      const { data } = await supabase.from('pacientes').select('id, nome, cns').eq('ativo', true).order('nome').limit(200);
+      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf').eq('ativo', true).order('nome').limit(500);
       return (data ?? []) as Paciente[];
+    },
+  });
+
+  const { data: postos } = useQuery({
+    queryKey: ['postos-select'],
+    queryFn: async () => {
+      const { data } = await supabase.from('postos_saude').select('id, nome, cnes').eq('ativo', true).order('nome');
+      return (data ?? []) as PostoSaude[];
+    },
+  });
+
+  const { data: unidades } = useQuery({
+    queryKey: ['unidades-select'],
+    queryFn: async () => {
+      const { data } = await supabase.from('unidades_saude').select('id, nome, cnes').eq('ativo', true).order('nome');
+      return (data ?? []) as UnidadeSaude[];
     },
   });
 
@@ -217,6 +245,11 @@ export default function Solicitacoes() {
         observacoes: form.observacoes || null,
         municipio_id: profile!.municipio_id!,
         solicitante_id: profile!.id,
+        posto_origem_id: form.posto_origem_id || null,
+        unidade_destino_id: form.unidade_destino_id || null,
+        cnes_solicitante: form.cnes_solicitante || null,
+        cnes_executante: form.cnes_executante || null,
+        competencia: form.competencia || null,
       };
 
       if (editing) {
@@ -308,7 +341,17 @@ export default function Solicitacoes() {
   const handleOpen = (sol?: Solicitacao) => {
     if (sol) {
       setEditing(sol);
-      setForm({ paciente_id: sol.paciente_id, cid10: sol.cid10 ?? '', hipotese_diagnostica: sol.hipotese_diagnostica ?? '', observacoes: sol.observacoes ?? '' });
+      setForm({
+        paciente_id: sol.paciente_id,
+        cid10: sol.cid10 ?? '',
+        hipotese_diagnostica: sol.hipotese_diagnostica ?? '',
+        observacoes: sol.observacoes ?? '',
+        posto_origem_id: sol.posto_origem_id ?? '',
+        unidade_destino_id: sol.unidade_destino_id ?? '',
+        cnes_solicitante: sol.cnes_solicitante ?? '',
+        cnes_executante: sol.cnes_executante ?? '',
+        competencia: sol.competencia ?? '',
+      });
       setEditingPrioridade(sol.prioridade);
       setEditingRetorno(sol.retorno ?? false);
       if (sol.procedimento_id && allProcedimentos) {
@@ -913,7 +956,7 @@ export default function Solicitacoes() {
               <Select value={form.paciente_id} onValueChange={v => setForm(f => ({ ...f, paciente_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione o paciente..." /></SelectTrigger>
                 <SelectContent>
-                  {pacientes?.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}{p.cns ? ` · ${p.cns}` : ''}</SelectItem>)}
+                  {pacientes?.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}{p.cpf ? ` · CPF: ${p.cpf}` : ''}{p.cns ? ` · CNS: ${p.cns}` : ''}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -1070,10 +1113,57 @@ export default function Solicitacoes() {
               </div>
             )}
 
+            {/* ── Origem / Destino (e-SUS Regulação) ── */}
+            <div className="space-y-3 p-3 rounded-lg border border-border bg-muted/20">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5" /> Dados para e-SUS Regulação
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Posto de Origem (Solicitante)</Label>
+                  <Select value={form.posto_origem_id} onValueChange={v => {
+                    const posto = postos?.find(p => p.id === v);
+                    setForm(f => ({ ...f, posto_origem_id: v, cnes_solicitante: posto?.cnes ?? f.cnes_solicitante }));
+                  }}>
+                    <SelectTrigger className="h-9"><SelectValue placeholder="Selecionar posto..." /></SelectTrigger>
+                    <SelectContent>
+                      {postos?.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}{p.cnes ? ` · ${p.cnes}` : ''}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Unidade de Destino (Executante)</Label>
+                  <Select value={form.unidade_destino_id} onValueChange={v => {
+                    const unid = unidades?.find(u => u.id === v);
+                    setForm(f => ({ ...f, unidade_destino_id: v, cnes_executante: unid?.cnes ?? f.cnes_executante }));
+                  }}>
+                    <SelectTrigger className="h-9"><SelectValue placeholder="Selecionar unidade..." /></SelectTrigger>
+                    <SelectContent>
+                      {unidades?.map(u => <SelectItem key={u.id} value={u.id}>{u.nome}{u.cnes ? ` · ${u.cnes}` : ''}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs">CNES Solicitante</Label>
+                  <Input placeholder="0000000" value={form.cnes_solicitante} onChange={e => setForm(f => ({ ...f, cnes_solicitante: e.target.value }))} maxLength={7} className="h-9 font-mono text-xs" />
+                </div>
+                <div>
+                  <Label className="text-xs">CNES Executante</Label>
+                  <Input placeholder="0000000" value={form.cnes_executante} onChange={e => setForm(f => ({ ...f, cnes_executante: e.target.value }))} maxLength={7} className="h-9 font-mono text-xs" />
+                </div>
+                <div>
+                  <Label className="text-xs">Competência (AAAAMM)</Label>
+                  <Input placeholder="202603" value={form.competencia} onChange={e => setForm(f => ({ ...f, competencia: e.target.value }))} maxLength={6} className="h-9 font-mono text-xs" />
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="cid10">CID-10</Label>
-                <Input id="cid10" placeholder="Ex: J18.9" value={form.cid10} onChange={e => setForm(f => ({ ...f, cid10: e.target.value }))} />
+                <Input id="cid10" placeholder="Ex: J18.9" value={form.cid10} onChange={e => setForm(f => ({ ...f, cid10: e.target.value.toUpperCase() }))} />
               </div>
               <div>
                 <Label htmlFor="hipotese">Hipótese Diagnóstica</Label>
@@ -1083,7 +1173,7 @@ export default function Solicitacoes() {
 
             <div>
               <Label htmlFor="obs">Observações</Label>
-              <Textarea id="obs" rows={3} placeholder="Informações adicionais..." value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} />
+              <Textarea id="obs" rows={2} placeholder="Informações adicionais..." value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} />
             </div>
 
             {!editing && procItems.length > 1 && (
