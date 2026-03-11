@@ -80,42 +80,6 @@ export default function ProgramacaoViagem() {
 
   const municipioNome = (profile as any)?.municipio?.nome ?? '';
 
-  // ─── Exportação SIA/BPA-I (estrutura preparada para futuro Transporta SUS) ───
-  const gerarBPA = () => {
-    const competencia = dataSelecionada.replace(/-/g, '').slice(0, 6); // AAAAMM
-    const cnes = '0000000'; // TODO: pegar CNES do município nas configurações
-    const linhas: string[] = [];
-
-    // Cabeçalho BPA
-    // Formato: 01 linha de cabeçalho (fixo) — a implementar com CNES real
-    linhas.push(
-      `#BPA#${competencia}${String(solicitacoes.length).padStart(6, '0')}${''.padEnd(6, ' ')}${'Transporta SUS'.padEnd(30, ' ')}${''.padEnd(6, ' ')}${'1'.padEnd(1, ' ')}##`
-    );
-
-    // Linhas de produção (BPA-I)
-    solicitacoes.forEach((s, idx) => {
-      const cns = (s.sia_cns_paciente ?? '').padEnd(15, ' ');
-      const procedimento = (s.sia_procedimento ?? '0301100012').padEnd(10, ' '); // cód. transporte sanitário
-      const cid10 = (s.sia_cid10 ?? 'Z753').padEnd(4, ' ');
-      const qtd = s.acompanhante ? '2' : '1'; // 1 paciente + acompanhante se houver
-      const seq = String(idx + 1).padStart(3, '0');
-
-      // Estrutura BPA-I simplificada (será refinada na integração real)
-      linhas.push(
-        `02${cnes}${competencia}${seq}${procedimento}${cns}${cid10}${qtd.padStart(6, '0')}${(s.nome_paciente ?? '').slice(0, 30).padEnd(30, ' ')}`
-      );
-    });
-
-    const conteudo = linhas.join('\r\n');
-    const blob = new Blob([conteudo], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BPA_${competencia}_transporte.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({ title: 'Arquivo BPA gerado!', description: 'Revise o arquivo antes de enviar ao SIA.' });
-  };
 
   const TabelaViagens = ({ items, empty }: { items: SolicitacaoViagem[]; empty: string }) => (
     <Table>
