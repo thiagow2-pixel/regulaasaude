@@ -131,8 +131,8 @@ export default function PortalTransparencia() {
       // 1) ESP importada, 2) Procedimento SIGTAP vinculado, 3) Hipótese, 4) CID, 5) Genérico
       const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
       const esp = espMatch ? espMatch[1].trim() : null;
-      const procDesc = sol.procedimentos?.descricao ? `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '') : null;
-      const proc = esp ?? procDesc ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não especificado');
+      const procDesc = sol.procedimentos?.descricao ?? null;
+      const proc = esp ?? procDesc ?? 'Procedimento não especificado';
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
       grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
       grouped[proc].total += 1;
