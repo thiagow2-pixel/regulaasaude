@@ -64,6 +64,8 @@ export default function PortalTransparencia() {
   const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0 });
   const [fila, setFila] = useState<FilaAgrupada[]>([]);
   const [loadingStats, setLoadingStats] = useState(false);
+  const [buscaFila, setBuscaFila] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
   // Consulta individual
   const [cpf, setCpf] = useState('');
