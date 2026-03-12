@@ -119,15 +119,26 @@ export default function PortalTransparencia() {
   const carregarDados = async (mid: string) => {
     setLoadingStats(true);
 
-    // Buscar TODAS as solicitações (pendente, em_analise, agendada, realizada)
-    const { data: allSols } = await supabase
-      .from('solicitacoes')
-      .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, procedimentos(codigo, descricao)')
-      .eq('municipio_id', mid)
-      .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
-      .limit(10000);
+    // Buscar TODAS as solicitações paginando em blocos de 1000 (limite padrão do Supabase)
+    const PAGE = 1000;
+    let allSols: any[] = [];
+    let page = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const { data } = await supabase
+        .from('solicitacoes')
+        .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, procedimentos(codigo, descricao)')
+        .eq('municipio_id', mid)
+        .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
+        .range(page * PAGE, (page + 1) * PAGE - 1);
+      const batch = data ?? [];
+      allSols = allSols.concat(batch);
+      hasMore = batch.length === PAGE;
+      page++;
+      if (page > 20) break; // safety: max 20k
+    }
 
-    const sols = allSols ?? [];
+    const sols = allSols;
 
     // Stats
     const naFila = sols.filter(s => ['pendente', 'em_analise'].includes(s.status)).length;
