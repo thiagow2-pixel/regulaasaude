@@ -361,7 +361,8 @@ export default function FilaRegulacao() {
                         </TableCell>
                       </TableRow>
                     );
-                  })
+                    });
+                  })()
                 )}
               </TableBody>
             </Table>
