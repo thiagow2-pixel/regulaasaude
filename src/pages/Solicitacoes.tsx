@@ -588,6 +588,7 @@ export default function Solicitacoes() {
         dataSol: string; dataAut: string; dataExec: string;
         prioridade: Prioridade; status: Status;
         obs: string; competencia: string | null;
+        procIdFromEsp: string | null;
       }
       const parsedList: Parsed[] = [];
       const newPacsMap = new Map<string, Record<string, any>>();
