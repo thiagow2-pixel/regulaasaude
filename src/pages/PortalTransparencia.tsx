@@ -406,7 +406,10 @@ export default function PortalTransparencia() {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40">
-                      <TableHead>Procedimento</TableHead>
+                      <TableHead>Especialidade / Exame</TableHead>
+                      <TableHead className="text-center text-orange-600">Solicitados</TableHead>
+                      <TableHead className="text-center text-purple-600">Agendados</TableHead>
+                      <TableHead className="text-center text-teal-600">Realizados</TableHead>
                       <TableHead className="text-center text-red-700">Urgente</TableHead>
                       <TableHead className="text-center text-yellow-700">Prioritário</TableHead>
                       <TableHead className="text-center text-blue-700">Eletivo</TableHead>
@@ -415,16 +418,31 @@ export default function PortalTransparencia() {
                   </TableHeader>
                   <TableBody>
                     {loadingStats ? (
-                      <TableRow><TableCell colSpan={5} className="text-center py-8">
+                      <TableRow><TableCell colSpan={8} className="text-center py-8">
                         <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                       </TableCell></TableRow>
                     ) : fila.length === 0 ? (
-                      <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        Nenhuma solicitação na fila.
+                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                        Nenhuma solicitação encontrada.
                       </TableCell></TableRow>
                     ) : fila.map((f, i) => (
                       <TableRow key={i} className="hover:bg-muted/30">
                         <TableCell className="text-sm font-medium text-foreground">{f.procedimento}</TableCell>
+                        <TableCell className="text-center">
+                          {f.solicitados > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700">{f.solicitados}</span>
+                            : <span className="text-muted-foreground text-xs">0</span>}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {f.agendados > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-700">{f.agendados}</span>
+                            : <span className="text-muted-foreground text-xs">0</span>}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {f.realizados > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-700">{f.realizados}</span>
+                            : <span className="text-muted-foreground text-xs">0</span>}
+                        </TableCell>
                         <TableCell className="text-center">
                           {f.urgente > 0
                             ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">{f.urgente}</span>
