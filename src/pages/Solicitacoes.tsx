@@ -141,7 +141,7 @@ export default function Solicitacoes() {
   const { data: pacientes } = useQuery({
     queryKey: ['pacientes-select'],
     queryFn: async () => {
-      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf').eq('ativo', true).order('nome').limit(500);
+      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf, telefone').eq('ativo', true).order('nome').limit(500);
       return (data ?? []) as Paciente[];
     },
   });
