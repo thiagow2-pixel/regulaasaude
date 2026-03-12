@@ -471,23 +471,24 @@ export default function Solicitacoes() {
     const reader = new FileReader();
     reader.onload = (evt) => {
       const rawData = evt.target?.result;
-      // e-SUS CSV uses semicolon delimiter - detect and handle
+      // e-SUS CSV uses semicolon delimiter - parse manually to preserve exact values
       if (file.name.endsWith('.csv')) {
         // Remove BOM character if present
         let text = (rawData as string).replace(/^\uFEFF/, '');
-        const wb = XLSX.read(text, { type: 'string', FS: ';' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '', raw: false });
-        // Clean column names and force all values to string
-        const cleaned = json.map(row => {
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        const headers = lines[0].split(';').map(h => h.trim());
+        const cleaned: Record<string, string>[] = [];
+        for (let i = 1; i < lines.length; i++) {
+          const vals = lines[i].split(';');
           const obj: Record<string, string> = {};
-          for (const [key, val] of Object.entries(row)) {
-            obj[String(key).trim()] = val == null ? '' : String(val);
+          for (let j = 0; j < headers.length; j++) {
+            obj[headers[j]] = (vals[j] ?? '').trim();
           }
-          return obj;
-        });
-        console.log('[Import] Colunas detectadas:', Object.keys(cleaned[0] || {}));
+          cleaned.push(obj);
+        }
+        console.log('[Import] Colunas detectadas:', headers);
         console.log('[Import] Primeira linha:', cleaned[0]);
+        console.log('[Import] DT_SOLICITACAO amostra:', cleaned.slice(0, 5).map(r => r['DT_SOLICITACAO']));
         console.log('[Import] Total linhas:', cleaned.length);
         setImportData(cleaned);
       } else {
