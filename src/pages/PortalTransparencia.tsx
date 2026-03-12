@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   Shield, Search, Users, Clock, CheckCircle2, AlertCircle,
-  Eye, Lock, FileText, Info, Loader2, MapPin, XCircle
+  Eye, Lock, FileText, Info, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import { HelpSystem } from '@/components/HelpSystem';
@@ -22,6 +22,7 @@ interface FilaAgrupada {
   prioritario: number;
   eletivo: number;
   total: number;
+  subs?: FilaAgrupada[]; // sub-especialidades dentro do grupo
 }
 
 interface ConsultaIndividual {
@@ -63,6 +64,8 @@ export default function PortalTransparencia() {
   const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0 });
   const [fila, setFila] = useState<FilaAgrupada[]>([]);
   const [loadingStats, setLoadingStats] = useState(false);
+  const [buscaFila, setBuscaFila] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
   // Consulta individual
   const [cpf, setCpf] = useState('');
@@ -116,39 +119,67 @@ export default function PortalTransparencia() {
     return 'Procedimento não especificado';
   };
 
-  /** Agrupa especialidades similares para a fila pública (ex: todas ultrassonografias viram "ULTRASSONOGRAFIA") */
+  /** Agrupa especialidades por categoria médica */
   const getGroupLabel = (label: string): string => {
     const upper = label.toUpperCase();
-    const groups: [string, string][] = [
-      ['ULTRASSONOGRAFIA', 'ULTRASSONOGRAFIA'],
-      ['ULTRASSOM', 'ULTRASSONOGRAFIA'],
-      ['TOMOGRAFIA', 'TOMOGRAFIA'],
-      ['RESSONÂNCIA', 'RESSONÂNCIA MAGNÉTICA'],
-      ['RESSONANCIA', 'RESSONÂNCIA MAGNÉTICA'],
-      ['RAIO-X', 'RAIO-X'],
-      ['RAIO X', 'RAIO-X'],
-      ['RADIOGRAFIA', 'RAIO-X'],
-      ['ENDOSCOPIA', 'ENDOSCOPIA'],
-      ['COLONOSCOPIA', 'COLONOSCOPIA'],
-      ['ECOCARDIOGRAMA', 'ECOCARDIOGRAMA'],
-      ['ELETROCARDIOGRAMA', 'ELETROCARDIOGRAMA'],
-      ['MAMOGRAFIA', 'MAMOGRAFIA'],
-      ['DENSITOMETRIA', 'DENSITOMETRIA ÓSSEA'],
-      ['CINTILOGRAFIA', 'CINTILOGRAFIA'],
-      ['ARTROSCOPIA', 'ARTROSCOPIA'],
-      ['ARTROPLASTIA', 'ARTROPLASTIA / PRÓTESE ARTICULAR'],
-      ['AUDIOMETRIA', 'AUDIOMETRIA'],
-      ['ELETROENCEFALOGRAMA', 'ELETROENCEFALOGRAMA'],
-      ['ELETRONEUROMIOGRAFIA', 'ELETRONEUROMIOGRAFIA'],
-      ['ESPIROMETRIA', 'ESPIROMETRIA'],
-      ['HOLTER', 'HOLTER'],
-      ['MAPA', 'MAPA (MONIT. PRESSÃO)'],
-      ['POLISSONOGRAFIA', 'POLISSONOGRAFIA'],
-      ['BIÓPSIA', 'BIÓPSIA'],
-      ['BIOPSIA', 'BIÓPSIA'],
+    const groups: [string[], string][] = [
+      // Imagem
+      [['ULTRASSONOGRAFIA', 'ULTRASSOM', 'BIOMETRIA ULTRASSÔNICA', 'PAQUIMETRIA ULTRASSÔNICA'], 'ULTRASSONOGRAFIA'],
+      [['TOMOGRAFIA'], 'TOMOGRAFIA'],
+      [['RESSONÂNCIA', 'RESSONANCIA'], 'RESSONÂNCIA MAGNÉTICA'],
+      [['RAIO-X', 'RAIO X', 'RADIOGRAFIA'], 'RADIOGRAFIA / RAIO-X'],
+      [['MAMOGRAFIA'], 'MAMOGRAFIA'],
+      [['CINTILOGRAFIA', 'PET-CT'], 'CINTILOGRAFIA / MEDICINA NUCLEAR'],
+      [['DENSITOMETRIA'], 'DENSITOMETRIA ÓSSEA'],
+      // Oftalmologia
+      [['OFTALMOLOGIA', 'CATARATA', 'RETINOGRAFIA', 'FUNDOSCOPIA', 'MAPEAMENTO DE RETINA', 'CAMPIMETRIA', 'BIOMICROSCOPIA', 'GONIOSCOPIA', 'TONOMETRIA', 'MICROSCOPIA ESPECULAR', 'LENTE INTRAOCULAR', 'ÓCULOS', 'LENTES CORRETIVAS', 'POTENCIAL DE ACUIDADE', 'ANGIOFLUORESCEINOGRAFIA', 'CURVA TENSIONAL'], 'OFTALMOLOGIA'],
+      // Cardiologia
+      [['CARDIOLOGIA', 'ECOCARDIOGRA', 'ECODOPPLERCARDIOGRA', 'ELETROCARDIOGRAMA', 'HOLTER', 'TESTE ERGOMÉTRICO', 'MAPA (MONIT'], 'CARDIOLOGIA'],
+      // Otorrino / Audiologia
+      [['OTORRINOLARINGOLOGIA', 'AUDIOMETRIA', 'IMPEDANCIOMETRIA', 'TIMPANOMETRIA', 'BERA', 'PEATE', 'POTENCIAL EVOCADO AUDITIVO', 'APARELHO AUDITIVO', 'LARINGOSCOPIA', 'OTONEUROLÓGICO', 'SEPTOPLASTIA', 'AMIGDALECTOMIA'], 'OTORRINOLARINGOLOGIA / AUDIOLOGIA'],
+      // Ortopedia / Traumatologia
+      [['ORTOPEDIA', 'TRAUMATOLOGIA', 'ARTRODESE', 'ARTROPLASTIA', 'PRÓTESE ARTICULAR', 'ARTROSCOPIA', 'ÓRTESE', 'PRÓTESE DE MEMBRO'], 'ORTOPEDIA / TRAUMATOLOGIA'],
+      // Neurologia
+      [['NEUROLOGIA', 'NEUROCIRURGIA', 'ELETROENCEFALOGRAMA', 'ELETRONEUROMIOGRAFIA', 'ELETROMIOGRAFIA', 'POLISSONOGRAFIA', 'ELETROENCEFALOGRAFIA', 'HÉRNIA DE DISCO'], 'NEUROLOGIA / NEUROCIRURGIA'],
+      // Endoscopia / Gastro
+      [['ENDOSCOPIA', 'COLONOSCOPIA', 'GASTROENTEROLOGIA', 'COLPOSCOPIA', 'HISTEROSCOPIA', 'CISTOSCOPIA', 'URETROCISTOSCOPIA'], 'ENDOSCOPIA / GASTROENTEROLOGIA'],
+      // Oncologia
+      [['ONCOLOGIA', 'QUIMIOTERAPIA', 'RADIOTERAPIA', 'BRAQUITERAPIA', 'MASTOLOGIA'], 'ONCOLOGIA / MASTOLOGIA'],
+      // Cirurgias
+      [['COLECISTECTOMIA', 'HERNIOPLASTIA', 'HISTERECTOMIA'], 'CIRURGIAS'],
+      // Exames laboratoriais
+      [['HEMOGRAMA', 'GLICOSE', 'GLICEMIA', 'CREATININA', 'ÁCIDO ÚRICO', 'BILIRRUBINA', 'FOSFATASE', 'GAMA-GLUTAMIL', 'LIPIDOGRAMA', 'COLESTEROL', 'TRIGLICERÍDEO', 'HEMOGLOBINA GLICADA', 'PSA', 'ANTÍGENO PROSTÁTICO', 'HORMÔNIO', 'TESTOSTERONA', 'TIREOIDI', 'T3', 'T4', 'PROTEÍNA C REATIVA', 'PROTEÍNAS TOTAIS', 'IMUNOFENOTIPAGEM', 'ANTIBIOGRAMA', 'CULTURA DE', 'PARASITOLÓGICO', 'PARCIAL DE URINA', 'SANGUE OCULTO', 'DOSAGEM'], 'EXAMES LABORATORIAIS'],
+      // Biópsia / Punção
+      [['BIÓPSIA', 'BIOPSIA', 'PAAF', 'PUNÇÃO ASPIRATIVA'], 'BIÓPSIA / PUNÇÃO'],
+      // Pneumologia
+      [['PNEUMOLOGIA', 'ESPIROMETRIA', 'FUNÇÃO PULMONAR'], 'PNEUMOLOGIA'],
+      // Fisio / Fono
+      [['FISIOTERAPIA', 'FONOAUDIOLOGIA'], 'FISIOTERAPIA / FONOAUDIOLOGIA'],
+      // Dispositivos
+      [['CADEIRA DE RODAS'], 'DISPOSITIVOS ASSISTIVOS'],
+      // Consultas médicas genéricas (fallback para CONSULTA EM ...)
+      [['CONSULTA EM DERMATOLOGIA'], 'DERMATOLOGIA'],
+      [['CONSULTA EM ENDOCRINOLOGIA'], 'ENDOCRINOLOGIA'],
+      [['CONSULTA EM GINECOLOGIA', 'OBSTETRÍCIA'], 'GINECOLOGIA / OBSTETRÍCIA'],
+      [['CONSULTA EM HEMATOLOGIA'], 'HEMATOLOGIA'],
+      [['CONSULTA EM INFECTOLOGIA'], 'INFECTOLOGIA'],
+      [['CONSULTA EM NEFROLOGIA'], 'NEFROLOGIA'],
+      [['CONSULTA EM PEDIATRIA'], 'PEDIATRIA'],
+      [['CONSULTA EM PROCTOLOGIA'], 'PROCTOLOGIA'],
+      [['CONSULTA EM PSIQUIATRIA'], 'PSIQUIATRIA'],
+      [['CONSULTA EM REUMATOLOGIA'], 'REUMATOLOGIA'],
+      [['CONSULTA EM CIRURGIA VASCULAR', 'ANGIOLOGIA'], 'CIRURGIA VASCULAR'],
+      [['CONSULTA EM GERIATRIA'], 'GERIATRIA'],
+      [['ALERGISTA', 'IMUNOLOGISTA'], 'ALERGOLOGIA / IMUNOLOGIA'],
+      [['ANATOMOPATOLOGISTA'], 'ANATOMIA PATOLÓGICA'],
+      [['ANESTESIOLOGISTA'], 'ANESTESIOLOGIA'],
+      [['RADIOLOGIA E DIAGNÓSTICO'], 'RADIOLOGIA'],
+      [['MEDICINA NUCLEAR'], 'MEDICINA NUCLEAR'],
     ];
-    for (const [keyword, group] of groups) {
-      if (upper.includes(keyword)) return group;
+    for (const [keywords, group] of groups) {
+      for (const kw of keywords) {
+        if (upper.includes(kw)) return group;
+      }
     }
     return label;
   };
@@ -182,23 +213,41 @@ export default function PortalTransparencia() {
     const realizados = sols.filter(s => s.status === 'realizada').length;
     setStats({ naFila, agendados, realizados });
 
-    // Agrupar por categoria (agrupa ultrassonografias, tomografias, etc.)
-    const grouped: Record<string, FilaAgrupada> = {};
+    // Agrupar por categoria + sub-especialidade
+    const grouped: Record<string, { main: FilaAgrupada; subs: Record<string, FilaAgrupada> }> = {};
     for (const sol of sols as any[]) {
       const rawLabel = getLabel(sol);
-      const proc = getGroupLabel(rawLabel);
-      if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
-      const g = grouped[proc];
+      const groupName = getGroupLabel(rawLabel);
+      if (!grouped[groupName]) {
+        grouped[groupName] = {
+          main: { procedimento: groupName, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0, subs: [] },
+          subs: {}
+        };
+      }
+      const g = grouped[groupName].main;
+      // Sub-especialidade (se diferente do grupo)
+      const subName = rawLabel !== groupName ? rawLabel : groupName;
+      if (!grouped[groupName].subs[subName]) {
+        grouped[groupName].subs[subName] = { procedimento: subName, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
+      }
+      const sub = grouped[groupName].subs[subName];
       // Status
-      if (['pendente', 'em_analise'].includes(sol.status)) g.solicitados += 1;
-      else if (sol.status === 'agendada') g.agendados += 1;
-      else if (sol.status === 'realizada') g.realizados += 1;
-      // Prioridade — urgente tratado como prioritario
+      if (['pendente', 'em_analise'].includes(sol.status)) { g.solicitados += 1; sub.solicitados += 1; }
+      else if (sol.status === 'agendada') { g.agendados += 1; sub.agendados += 1; }
+      else if (sol.status === 'realizada') { g.realizados += 1; sub.realizados += 1; }
+      // Prioridade
       const prio = sol.prioridade === 'urgente' ? 'prioritario' : sol.prioridade;
       g[prio as 'prioritario' | 'eletivo'] += 1;
+      sub[prio as 'prioritario' | 'eletivo'] += 1;
       g.total += 1;
+      sub.total += 1;
     }
-    const agrupada = Object.values(grouped).sort((a, b) => b.total - a.total);
+    const agrupada = Object.values(grouped)
+      .map(({ main, subs }) => ({
+        ...main,
+        subs: Object.values(subs).sort((a, b) => b.total - a.total),
+      }))
+      .sort((a, b) => b.total - a.total);
     setFila(agrupada);
     setLoadingStats(false);
   };
@@ -449,13 +498,22 @@ export default function PortalTransparencia() {
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Users className="w-4 h-4 text-primary" />Fila de Regulação por Procedimento
+                    <Users className="w-4 h-4 text-primary" />Fila de Regulação por Especialidade
                   </CardTitle>
                   <Button variant="outline" size="sm" onClick={() => municipio && carregarDados(municipio.id)} className="h-8">
                     <Search className="w-3.5 h-3.5 mr-1" />Atualizar
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">Quantidade de solicitações por procedimento, separadas por prioridade.</p>
+                <p className="text-xs text-muted-foreground">Clique em uma categoria para ver as subespecialidades. Use o filtro para buscar um exame específico.</p>
+                <div className="relative mt-2">
+                  <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Filtrar por subespecialidade (ex: ultrassonografia de tireoide, ecocardiograma...)"
+                    value={buscaFila}
+                    onChange={e => setBuscaFila(e.target.value)}
+                    className="pl-9 h-9 text-sm"
+                  />
+                </div>
               </CardHeader>
               <CardContent className="p-0">
                 <Table>
@@ -472,44 +530,77 @@ export default function PortalTransparencia() {
                   </TableHeader>
                   <TableBody>
                     {loadingStats ? (
-                      <TableRow><TableCell colSpan={8} className="text-center py-8">
+                      <TableRow><TableCell colSpan={7} className="text-center py-8">
                         <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                       </TableCell></TableRow>
-                    ) : fila.length === 0 ? (
-                      <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                        Nenhuma solicitação encontrada.
-                      </TableCell></TableRow>
-                    ) : fila.map((f, i) => (
-                      <TableRow key={i} className="hover:bg-muted/30">
-                        <TableCell className="text-sm font-medium text-foreground">{f.procedimento}</TableCell>
-                        <TableCell className="text-center">
-                          {f.solicitados > 0
-                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700">{f.solicitados}</span>
-                            : <span className="text-muted-foreground text-xs">0</span>}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {f.agendados > 0
-                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-700">{f.agendados}</span>
-                            : <span className="text-muted-foreground text-xs">0</span>}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {f.realizados > 0
-                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-700">{f.realizados}</span>
-                            : <span className="text-muted-foreground text-xs">0</span>}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {f.prioritario > 0
-                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">{f.prioritario}</span>
-                            : <span className="text-muted-foreground text-xs">0</span>}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {f.eletivo > 0
-                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">{f.eletivo}</span>
-                            : <span className="text-muted-foreground text-xs">0</span>}
-                        </TableCell>
-                        <TableCell className="text-center font-bold text-foreground">{f.total}</TableCell>
-                      </TableRow>
-                    ))}
+                    ) : (() => {
+                      const searchLower = buscaFila.toLowerCase().trim();
+                      const filtered = searchLower
+                        ? fila.filter(f =>
+                            f.procedimento.toLowerCase().includes(searchLower) ||
+                            f.subs?.some(s => s.procedimento.toLowerCase().includes(searchLower))
+                          )
+                        : fila;
+                      if (filtered.length === 0) return (
+                        <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                          Nenhuma solicitação encontrada.
+                        </TableCell></TableRow>
+                      );
+                      const toggleGroup = (name: string) => {
+                        setExpandedGroups(prev => {
+                          const next = new Set(prev);
+                          next.has(name) ? next.delete(name) : next.add(name);
+                          return next;
+                        });
+                      };
+                      const renderBadge = (val: number, cls: string) =>
+                        val > 0
+                          ? <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${cls}`}>{val}</span>
+                          : <span className="text-muted-foreground text-xs">0</span>;
+                      return filtered.map((f, i) => {
+                        const hasSubs = f.subs && f.subs.length > 1;
+                        const isExpanded = expandedGroups.has(f.procedimento) || (searchLower && hasSubs);
+                        const subsToShow = searchLower && hasSubs
+                          ? f.subs!.filter(s => s.procedimento.toLowerCase().includes(searchLower))
+                          : f.subs;
+                        return (
+                          <React.Fragment key={i}>
+                            <TableRow
+                              className={`hover:bg-muted/30 ${hasSubs ? 'cursor-pointer' : ''}`}
+                              onClick={() => hasSubs && toggleGroup(f.procedimento)}
+                            >
+                              <TableCell className="text-sm font-semibold text-foreground">
+                                <div className="flex items-center gap-1.5">
+                                  {hasSubs && (isExpanded
+                                    ? <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                    : <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                  )}
+                                  {f.procedimento}
+                                  {hasSubs && <span className="text-xs text-muted-foreground ml-1">({f.subs!.length})</span>}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-center">{renderBadge(f.solicitados, 'bg-orange-100 text-orange-700')}</TableCell>
+                              <TableCell className="text-center">{renderBadge(f.agendados, 'bg-purple-100 text-purple-700')}</TableCell>
+                              <TableCell className="text-center">{renderBadge(f.realizados, 'bg-teal-100 text-teal-700')}</TableCell>
+                              <TableCell className="text-center">{renderBadge(f.prioritario, 'bg-yellow-100 text-yellow-700')}</TableCell>
+                              <TableCell className="text-center">{renderBadge(f.eletivo, 'bg-blue-100 text-blue-700')}</TableCell>
+                              <TableCell className="text-center font-bold text-foreground">{f.total}</TableCell>
+                            </TableRow>
+                            {isExpanded && subsToShow?.map((s, j) => (
+                              <TableRow key={`${i}-${j}`} className="bg-muted/20">
+                                <TableCell className="text-xs text-muted-foreground pl-10">{s.procedimento}</TableCell>
+                                <TableCell className="text-center">{renderBadge(s.solicitados, 'bg-orange-50 text-orange-600')}</TableCell>
+                                <TableCell className="text-center">{renderBadge(s.agendados, 'bg-purple-50 text-purple-600')}</TableCell>
+                                <TableCell className="text-center">{renderBadge(s.realizados, 'bg-teal-50 text-teal-600')}</TableCell>
+                                <TableCell className="text-center">{renderBadge(s.prioritario, 'bg-yellow-50 text-yellow-600')}</TableCell>
+                                <TableCell className="text-center">{renderBadge(s.eletivo, 'bg-blue-50 text-blue-600')}</TableCell>
+                                <TableCell className="text-center text-xs font-medium text-foreground">{s.total}</TableCell>
+                              </TableRow>
+                            ))}
+                          </React.Fragment>
+                        );
+                      });
+                    })()}
                   </TableBody>
                 </Table>
               </CardContent>
