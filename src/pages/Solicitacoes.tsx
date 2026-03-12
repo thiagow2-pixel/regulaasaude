@@ -524,7 +524,18 @@ export default function Solicitacoes() {
         const t = raw.trim();
         let result = '';
 
-        if (t.includes('/')) {
+        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01)
+        if (/^\d{5}(\.\d+)?$/.test(t)) {
+          const serial = parseFloat(t);
+          // Excel epoch: 1900-01-01 is serial 1 (with the 1900 leap year bug, offset by 1)
+          const excelEpoch = new Date(1899, 11, 30); // Dec 30, 1899
+          const msPerDay = 24 * 60 * 60 * 1000;
+          const d = new Date(excelEpoch.getTime() + serial * msPerDay);
+          const yy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          result = `${yy}-${mm}-${dd}`;
+        } else if (t.includes('/')) {
           const parts = t.split('/');
           if (parts.length === 3) {
             const expandYear = (v: string) => {
@@ -723,7 +734,9 @@ export default function Solicitacoes() {
         const codigoSigtap = s(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP']).replace(/\D/g, '');
         const cnesSol = s(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE']).replace(/\D/g, '') || null;
         const cnesExec = s(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE']).replace(/\D/g, '') || null;
-        const dataSol = parseDate(s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']));
+        const rawDtSol = s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']);
+        const dataSol = parseDate(rawDtSol);
+        if (parsedList.length < 5) console.log(`[Import Debug] DT_SOLICITACAO raw="${rawDtSol}" parsed="${dataSol}"`);
         const dataAut = parseDate(s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']));
         const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
