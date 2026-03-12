@@ -854,10 +854,11 @@ export default function Solicitacoes() {
           if (found) procId = found.id;
         }
 
-        // Verificar duplicata
+        // Verificar duplicata - incluindo especialidade para evitar falsos positivos
         const idLocal = pr.obs.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
+        const espFromObs = pr.obs.match(/ESP:\s*([^|]+)/)?.[1]?.trim() || '';
         const datePart = pr.dataSol || '';
-        const dupKey = `${pacienteId}|${procId || ''}|${pr.cid || ''}|${datePart}|${idLocal}`;
+        const dupKey = buildDupKey(pacienteId, procId || '', pr.cid || '', datePart, idLocal, espFromObs);
         if (existingKeys.has(dupKey)) {
           dupCount++;
           continue;
