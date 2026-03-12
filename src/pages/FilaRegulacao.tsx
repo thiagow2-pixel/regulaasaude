@@ -158,8 +158,7 @@ export default function FilaRegulacao() {
     ? solsAgendadas?.filter(s => pacienteIds.has(s.paciente_id))
     : solsAgendadas;
 
-  const urgentes = filteredPendentes?.filter(s => s.prioridade === 'urgente').length ?? 0;
-  const prioritarios = filteredPendentes?.filter(s => s.prioridade === 'prioritario').length ?? 0;
+  const prioritarios = filteredPendentes?.filter(s => s.prioridade === 'prioritario' || s.prioridade === 'urgente').length ?? 0;
   const eletivos = filteredPendentes?.filter(s => s.prioridade === 'eletivo').length ?? 0;
 
   const tempoEspera = (data: string | null) => {
