@@ -806,6 +806,24 @@ export default function Solicitacoes() {
         let competencia: string | null = null;
         if (dataSol && dataSol.length >= 7) competencia = dataSol.substring(0, 7);
 
+        // ── Filtrar exames laboratoriais — manter apenas consultas, cirurgias e exames de imagem ──
+        const espUpper = especialidade.toUpperCase();
+        const LAB_KEYWORDS = [
+          'ÁCIDO ÚRICO', 'ACIDO URICO', 'ANTIBIOGRAMA', 'BILIRRUBINA', 'CREATININA',
+          'CULTURA DE', 'DOSAGEM', 'FOSFATASE', 'GAMA-GLUTAMIL', 'GLICOSE', 'GLICEMIA',
+          'HEMOGLOBINA GLICADA', 'HEMOGRAMA', 'HORMÔNIO', 'HORMONIO', 'IMUNOFENOTIPAGEM',
+          'LIPIDOGRAMA', 'COLESTEROL', 'TRIGLICERÍDEO', 'TRIGLICERIDEOS',
+          'PARASITOLÓGICO', 'PARASITOLOGICO', 'PARCIAL DE URINA', 'EAS',
+          'PESQUISA DE SANGUE OCULTO', 'PROTEÍNA C REATIVA', 'PROTEINA C REATIVA',
+          'PROTEÍNAS TOTAIS', 'PROTEINAS TOTAIS', 'PSA', 'ANTÍGENO PROSTÁTICO',
+          'ANTIGENO PROSTATICO', 'TESTOSTERONA', 'TIREOIDI', 'T3', 'T4',
+          'HBA1C', 'PCR',
+        ];
+        const isLabExam = LAB_KEYWORDS.some(kw => espUpper.includes(kw));
+        if (isLabExam) {
+          continue; // Pular exames laboratoriais
+        }
+
         parsedList.push({ cpf, cns, nome, cid, hipotese, codigoSigtap, cnesSol, cnesExec, dataSol, dataAut, dataExec, prioridade, status, obs: obsArr.join(' | '), competencia, procIdFromEsp });
       }
 
