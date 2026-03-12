@@ -18,7 +18,6 @@ interface DashboardStats {
   solicitacoes_analise: number;
   solicitacoes_aprovadas: number;
   solicitacoes_negadas: number;
-  fila_urgente: number;
   fila_prioritario: number;
   fila_eletivo: number;
   transferencias_hoje: number;
