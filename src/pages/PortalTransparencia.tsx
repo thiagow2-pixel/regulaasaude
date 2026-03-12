@@ -133,8 +133,7 @@ export default function PortalTransparencia() {
     const naFila = sols.filter(s => ['pendente', 'em_analise'].includes(s.status)).length;
     const agendados = sols.filter(s => s.status === 'agendada').length;
     const realizados = sols.filter(s => s.status === 'realizada').length;
-    const urgentes = sols.filter(s => s.prioridade === 'urgente' && ['pendente', 'em_analise'].includes(s.status)).length;
-    setStats({ naFila, agendados, realizados, urgentes });
+    setStats({ naFila, agendados, realizados });
 
     // Agrupar por Especialidade/Exame (mesma lógica do módulo Solicitações)
     const grouped: Record<string, FilaAgrupada> = {};
