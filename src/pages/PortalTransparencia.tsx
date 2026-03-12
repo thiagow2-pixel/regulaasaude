@@ -16,6 +16,9 @@ import { HelpSystem } from '@/components/HelpSystem';
 
 interface FilaAgrupada {
   procedimento: string;
+  solicitados: number;
+  agendados: number;
+  realizados: number;
   urgente: number;
   prioritario: number;
   eletivo: number;
