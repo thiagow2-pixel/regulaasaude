@@ -19,7 +19,6 @@ interface FilaAgrupada {
   solicitados: number;
   agendados: number;
   realizados: number;
-  urgente: number;
   prioritario: number;
   eletivo: number;
   total: number;
