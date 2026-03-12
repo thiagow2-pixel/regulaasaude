@@ -127,7 +127,7 @@ export default function PortalTransparencia() {
     // Agrupar por procedimento e contar prioridades
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of (filaData.data ?? []) as any[]) {
-      const proc = sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
+      const proc = sol.hipotese_diagnostica ?? sol.procedimentos?.descricao ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
       grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
       grouped[proc].total += 1;
@@ -215,7 +215,7 @@ export default function PortalTransparencia() {
           .lte('data_solicitacao', sol.data_solicitacao);
         posicao = count ?? null;
       }
-      const procName = sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
+      const procName = sol.hipotese_diagnostica ?? sol.procedimentos?.descricao ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
