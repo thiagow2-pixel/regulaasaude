@@ -139,14 +139,15 @@ export default function PortalTransparencia() {
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of sols as any[]) {
       const proc = getLabel(sol);
-      if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
+      if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
       const g = grouped[proc];
       // Status
       if (['pendente', 'em_analise'].includes(sol.status)) g.solicitados += 1;
       else if (sol.status === 'agendada') g.agendados += 1;
       else if (sol.status === 'realizada') g.realizados += 1;
-      // Prioridade
-      g[sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
+      // Prioridade — urgente tratado como prioritario
+      const prio = sol.prioridade === 'urgente' ? 'prioritario' : sol.prioridade;
+      g[prio as 'prioritario' | 'eletivo'] += 1;
       g.total += 1;
     }
     const agrupada = Object.values(grouped).sort((a, b) => b.total - a.total);
