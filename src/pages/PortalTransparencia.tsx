@@ -224,13 +224,17 @@ export default function PortalTransparencia() {
     for (const sol of (sols ?? []) as any[]) {
       let posicao: number | null = null;
       if (['pendente', 'em_analise'].includes(sol.status)) {
-        // Calculate position: count requests created before this one
-        const { count } = await supabase
+        // Posição na fila POR ESPECIALIDADE (procedimento_id)
+        let q = supabase
           .from('solicitacoes')
           .select('id', { count: 'exact', head: true })
           .eq('municipio_id', municipio.id)
           .in('status', ['pendente', 'em_analise'])
           .lte('data_solicitacao', sol.data_solicitacao);
+        if (sol.procedimento_id) {
+          q = q.eq('procedimento_id', sol.procedimento_id);
+        }
+        const { count } = await q;
         posicao = count ?? null;
       }
       const procName = getLabel(sol);
