@@ -868,14 +868,21 @@ export default function Solicitacoes() {
         if (!pacienteId) { skippedCount++; continue; }
 
         let procId: string | null = pr.procIdFromEsp || null;
+        let obsFixed = pr.obs;
         if (!procId && pr.codigoSigtap && allProcedimentos) {
           const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap);
-          if (found) procId = found.id;
+          if (found) {
+            procId = found.id;
+            // Se não tem ESP: nas observações, adicionar o nome do procedimento SIGTAP
+            if (!obsFixed.includes('ESP:')) {
+              obsFixed = `ESP: ${found.descricao} | ${obsFixed}`;
+            }
+          }
         }
 
         // Verificar duplicata - incluindo especialidade para evitar falsos positivos
-        const idLocal = pr.obs.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
-        const espFromObs = pr.obs.match(/ESP:\s*([^|]+)/)?.[1]?.trim() || '';
+        const idLocal = obsFixed.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
+        const espFromObs = obsFixed.match(/ESP:\s*([^|]+)/)?.[1]?.trim() || '';
         const datePart = pr.dataSol || '';
         const dupKey = buildDupKey(pacienteId, procId || '', pr.cid || '', datePart, idLocal, espFromObs);
         if (existingKeys.has(dupKey)) {
@@ -900,7 +907,7 @@ export default function Solicitacoes() {
           solicitante_id: profile.id,
           cid10: pr.cid || null,
           hipotese_diagnostica: pr.hipotese || null,
-          observacoes: pr.obs || null,
+          observacoes: obsFixed || null,
           procedimento_id: procId,
           prioridade: pr.prioridade,
           retorno: false,
