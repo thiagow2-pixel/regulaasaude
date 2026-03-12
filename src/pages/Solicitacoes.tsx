@@ -842,7 +842,7 @@ export default function Solicitacoes() {
               <TableRow className="bg-muted/40">
                 <TableHead>Protocolo</TableHead>
                 <TableHead>Paciente</TableHead>
-                <TableHead>Procedimento</TableHead>
+                <TableHead>Especialidade / Exame</TableHead>
                 <TableHead>Prioridade</TableHead>
                 <TableHead>Retorno</TableHead>
                 <TableHead>Status</TableHead>
