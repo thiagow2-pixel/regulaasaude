@@ -588,6 +588,7 @@ export default function Solicitacoes() {
         dataSol: string; dataAut: string; dataExec: string;
         prioridade: Prioridade; status: Status;
         obs: string; competencia: string | null;
+        procIdFromEsp: string | null;
       }
       const parsedList: Parsed[] = [];
       const newPacsMap = new Map<string, Record<string, any>>();
@@ -641,12 +642,11 @@ export default function Solicitacoes() {
         'ergometr': ['ergometr', 'teste ergom'],
       };
 
-      const converterEspecialidade = (cboName: string): string => {
-        if (!cboName || !allProcedimentos || allProcedimentos.length === 0) return cboName;
+      const converterEspecialidade = (cboName: string): { nome: string; procId: string | null } => {
+        if (!cboName || !allProcedimentos || allProcedimentos.length === 0) return { nome: cboName, procId: null };
         const cboLower = cboName.toLowerCase()
-          .normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // remove acentos
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-        // Encontrar keywords que correspondem ao CBO
         let matchKeywords: string[] = [];
         for (const [cboKey, keywords] of Object.entries(CBO_KEYWORDS)) {
           if (cboLower.includes(cboKey.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) {
@@ -656,25 +656,24 @@ export default function Solicitacoes() {
         }
 
         if (matchKeywords.length === 0) {
-          // Fallback: usar palavras do próprio CBO como keywords
           matchKeywords = cboLower.replace(/medico|médico|de|e|do|da|em/gi, '').trim().split(/\s+/).filter(w => w.length > 3);
         }
 
-        if (matchKeywords.length === 0) return cboName;
+        if (matchKeywords.length === 0) return { nome: cboName, procId: null };
 
-        // Buscar no procedimentos cadastrados
         for (const proc of allProcedimentos) {
           const descLower = proc.descricao.toLowerCase()
             .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
           for (const kw of matchKeywords) {
             const kwNorm = kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             if (descLower.includes(kwNorm)) {
-              return proc.descricao;
+              console.log(`[Import] CBO "${cboName}" → Procedimento "${proc.descricao}" (id: ${proc.id})`);
+              return { nome: proc.descricao, procId: proc.id };
             }
           }
         }
 
-        return cboName; // Se não encontrou, mantém o original
+        return { nome: cboName, procId: null };
       };
 
       for (const row of importData) {
@@ -691,7 +690,9 @@ export default function Solicitacoes() {
         const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
         const especialidadeRaw = s(row['DS_CBO_OCUPACAO']).trim();
-        const especialidade = converterEspecialidade(especialidadeRaw);
+        const espResult = converterEspecialidade(especialidadeRaw);
+        const especialidade = espResult.nome;
+        const procIdFromEsp = espResult.procId;
         const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
         const nomeSol = s(row['NO_CNES_SOLICITANTE']);
         const nomeExec = s(row['NO_CNES_EXECUTANTE']);
@@ -754,7 +755,7 @@ export default function Solicitacoes() {
         let competencia: string | null = null;
         if (dataSol && dataSol.length >= 7) competencia = dataSol.substring(0, 7);
 
-        parsedList.push({ cpf, cns, nome, cid, hipotese, codigoSigtap, cnesSol, cnesExec, dataSol, dataAut, dataExec, prioridade, status, obs: obsArr.join(' | '), competencia });
+        parsedList.push({ cpf, cns, nome, cid, hipotese, codigoSigtap, cnesSol, cnesExec, dataSol, dataAut, dataExec, prioridade, status, obs: obsArr.join(' | '), competencia, procIdFromEsp });
       }
 
       // ── 3) Criar pacientes novos em lotes de 100 ──
@@ -814,8 +815,8 @@ export default function Solicitacoes() {
         if (!pacienteId && pr.nome) pacienteId = nomeIdx.get(pr.nome.toLowerCase()) || '';
         if (!pacienteId) { skippedCount++; continue; }
 
-        let procId: string | null = null;
-        if (pr.codigoSigtap && allProcedimentos) {
+        let procId: string | null = pr.procIdFromEsp || null;
+        if (!procId && pr.codigoSigtap && allProcedimentos) {
           const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap);
           if (found) procId = found.id;
         }
