@@ -366,7 +366,7 @@ export default function Dashboard() {
                       <p className="text-sm text-muted-foreground">Em Fila de Regulação</p>
                       <p className="text-3xl font-bold text-foreground mt-1">{totalFila}</p>
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3 text-red-500" /> {stats.fila_urgente} urgentes
+                        <Activity className="w-3 h-3" /> {stats.fila_prioritario} prioritários
                       </p>
                     </div>
                     <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20">
