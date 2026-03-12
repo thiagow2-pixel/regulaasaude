@@ -1410,12 +1410,37 @@ export default function Solicitacoes() {
             </div>
 
             {importData.length > 0 && (() => {
-              // Resolve: use DS_CBO_OCUPACAO (specialty/exam name) from CSV, fallback to SIGTAP code resolution
+              // Resolve: convert DS_CBO_OCUPACAO to matching procedure name, fallback to raw CBO or SIGTAP
+              const CBO_KW_PREVIEW: Record<string, string[]> = {
+                'angiolog': ['angiolog','vascular'], 'cardiolog': ['cardiolog'], 'dermatolog': ['dermatolog'],
+                'endocrinolog': ['endocrinolog'], 'gastroenterolog': ['gastroenterolog','gastro'],
+                'ginecolog': ['ginecolog'], 'neurolog': ['neurolog'], 'oftalmolog': ['oftalmolog'],
+                'ortoped': ['ortoped','traumatolog'], 'otorrinolaring': ['otorrinolaring','otorrino'],
+                'pneumolog': ['pneumolog'], 'proctolog': ['proctolog','coloproctolog'],
+                'psiquiatr': ['psiquiatr'], 'reumatolog': ['reumatolog'], 'urolog': ['urolog'],
+                'cirurg': ['cirurg'], 'fisioter': ['fisioter','fisiatri'], 'fonoaudi': ['fonoaudi'],
+                'psicolog': ['psicolog'], 'nutrici': ['nutrici','nutricao'], 'nefrol': ['nefrol'],
+                'hematolog': ['hematolog'], 'oncolog': ['oncolog'], 'pediatr': ['pediatr'],
+                'mastolog': ['mastolog'], 'geriatr': ['geriatr'], 'infectolog': ['infectolog'],
+              };
+              const convertPreview = (cboName: string): string => {
+                if (!cboName || !allProcedimentos?.length) return cboName;
+                const norm = cboName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                let kws: string[] = [];
+                for (const [k, v] of Object.entries(CBO_KW_PREVIEW)) {
+                  if (norm.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) { kws = v; break; }
+                }
+                if (!kws.length) kws = norm.replace(/medico|de|e|do|da|em/gi,'').trim().split(/\s+/).filter(w => w.length > 3);
+                if (!kws.length) return cboName;
+                for (const proc of allProcedimentos) {
+                  const d = proc.descricao.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                  for (const kw of kws) { if (d.includes(kw.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) return proc.descricao; }
+                }
+                return cboName;
+              };
               const resolveProc = (row: Record<string, string>) => {
-                // Priority: specialty name from CBO column (e.g. "Médico angiologista")
                 const cbo = String(row['DS_CBO_OCUPACAO'] || '').trim();
-                if (cbo) return cbo;
-                // Fallback: try to resolve SIGTAP code to procedure name
+                if (cbo) return convertPreview(cbo);
                 const code = String(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP'] || '').replace(/\D/g, '');
                 if (!code || !allProcedimentos) return code || '—';
                 const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === code);
