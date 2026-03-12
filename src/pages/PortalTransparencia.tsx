@@ -105,14 +105,16 @@ export default function PortalTransparencia() {
 
   const getLabel = (sol: any): string => {
     const obs = sol.observacoes ?? '';
-    // 1) ESP: (novo formato)
+    // 1) Especialidade importada (DS_CBO_OCUPACAO) — ESP: ou CBO:
     const espMatch = obs.match(/ESP:\s*([^|]+)/);
     if (espMatch) return espMatch[1].trim();
-    // 2) CBO: (formato antigo importado) — ex: "CBO: Médico angiologista"
     const cboMatch = obs.match(/CBO:\s*([^|]+)/);
     if (cboMatch) return cboMatch[1].trim();
-    // 3) Procedimento SIGTAP vinculado
-    if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
+    // 2) Procedimento SIGTAP vinculado
+    if (sol.procedimentos) return `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '');
+    // 3) Hipótese diagnóstica / CID
+    if (sol.hipotese_diagnostica) return sol.hipotese_diagnostica;
+    if (sol.cid10) return `CID: ${sol.cid10}`;
     return 'Procedimento não especificado';
   };
 
