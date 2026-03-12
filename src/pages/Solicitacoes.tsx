@@ -777,6 +777,25 @@ export default function Solicitacoes() {
           return { nome: CBO_FRIENDLY[matchedCboKey], procId: null };
         }
 
+        // Fallback final: limpar "Médico(a) em/de/do/da" e formatar como "Consulta em [Especialidade]"
+        const cleaned = cboName
+          .replace(/^m[eé]dico\(?a?\)?\s*(em|de|do|da|e)?\s*/i, '')
+          .replace(/^cirurgi[aã]o\(?[aã]?\)?\s*(em|de|do|da|e)?\s*/i, '')
+          .replace(/^profissional\s*(de|em)?\s*/i, '')
+          .replace(/^t[eé]cnico\(?a?\)?\s*(em|de|do|da|e)?\s*/i, '')
+          .trim();
+        
+        if (cleaned.length > 2) {
+          const capitalizado = cleaned
+            .split(' ')
+            .map(w => w.length <= 2 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+            .join(' ');
+          const prefix = cboName.toLowerCase().includes('cirurg') ? '' : 'Consulta em ';
+          const nomeFinal = `${prefix}${capitalizado}`;
+          console.log(`[Import] CBO "${cboName}" → Auto-clean "${nomeFinal}"`);
+          return { nome: nomeFinal, procId: null };
+        }
+
         return { nome: cboName, procId: null };
       };
 
