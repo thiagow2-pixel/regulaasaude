@@ -148,6 +148,8 @@ export default function PortalTransparencia() {
     setFila(agrupada);
     setLoadingStats(false);
   };
+
+  const formatarCPF = (v: string) => {
     const nums = v.replace(/\D/g, '').slice(0, 11);
     if (nums.length <= 3) return nums;
     if (nums.length <= 6) return `${nums.slice(0,3)}.${nums.slice(3)}`;
