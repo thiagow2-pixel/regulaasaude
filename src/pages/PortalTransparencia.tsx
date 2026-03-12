@@ -467,10 +467,6 @@ export default function PortalTransparencia() {
             <div className="flex flex-wrap items-center gap-4 px-1">
               <span className="text-xs text-muted-foreground font-medium">Legenda:</span>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="w-5 h-5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold flex items-center justify-center">N</span>
-                Urgente — risco imediato à saúde
-              </span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="w-5 h-5 rounded-full bg-yellow-100 text-yellow-700 text-[10px] font-bold flex items-center justify-center">N</span>
                 Prioritário — condição que requer atenção breve
               </span>
