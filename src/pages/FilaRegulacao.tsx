@@ -349,7 +349,7 @@ export default function FilaRegulacao() {
                         </TableCell>
                         <TableCell className="text-sm">{fmtDate(sol.data_solicitacao)}</TableCell>
                         <TableCell>
-                          <span className={`text-sm font-medium ${sol.prioridade === 'urgente' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          <span className="text-sm font-medium text-muted-foreground">
                             {tempoEspera(sol.data_solicitacao)}
                           </span>
                         </TableCell>

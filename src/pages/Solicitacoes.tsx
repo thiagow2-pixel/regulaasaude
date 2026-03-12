@@ -1486,8 +1486,7 @@ export default function Solicitacoes() {
               const resolveCarater = (row: Record<string, string>) => {
                 const c = String(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || '');
                 if (c === '1' || c.toLowerCase().includes('eletiv')) return 'Eletivo';
-                if (c === '2' || c.toLowerCase().includes('urgên') || c.toLowerCase().includes('urgente')) return 'Urgente';
-                if (c.toLowerCase().includes('priorit')) return 'Prioritário';
+                if (c === '2' || c.toLowerCase().includes('urgên') || c.toLowerCase().includes('urgente') || c.toLowerCase().includes('priorit')) return 'Prioritário';
                 return c || 'Eletivo';
               };
 
