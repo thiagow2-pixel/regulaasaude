@@ -328,7 +328,7 @@ export default function FilaRegulacao() {
                     return (
                       <TableRow
                         key={sol.id}
-                        className={`hover:bg-muted/30 transition-colors ${sol.prioridade === 'urgente' ? 'bg-destructive/5' : ''}`}
+                        className="hover:bg-muted/30 transition-colors"
                       >
                         <TableCell>
                           <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
