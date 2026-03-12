@@ -12,7 +12,7 @@ export function fmtDate(value: string | null | undefined): string {
   // ISO yyyy-mm-dd
   if (raw.includes('-')) {
     const [y, m, d] = raw.split('-');
-    if (y && m && d) return `${d}/${m}/${y}`;
+    if (y && m && d) return `${d}-${m}-${y}`;
   }
   // yyyymmdd
   if (raw.length === 8 && /^\d+$/.test(raw)) {
