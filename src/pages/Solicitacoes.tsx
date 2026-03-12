@@ -179,15 +179,25 @@ export default function Solicitacoes() {
     queryFn: async () => {
       const term = search.trim();
       let matchingPatientIds: string[] = [];
+      let matchingProcIds: string[] = [];
 
-      // If searching, find patients matching by name or CPF
       if (term) {
+        // Find patients matching by name or CPF
         const { data: matchedPacientes } = await supabase
           .from('pacientes')
           .select('id')
           .or(`nome.ilike.%${term}%,cpf.ilike.%${term}%`)
           .limit(200);
         matchingPatientIds = (matchedPacientes ?? []).map(p => p.id);
+
+        // Find procedures matching by code or description (especialidade)
+        const { data: matchedProcs } = await supabase
+          .from('procedimentos')
+          .select('id')
+          .or(`codigo.ilike.%${term}%,descricao.ilike.%${term}%`)
+          .eq('ativo', true)
+          .limit(200);
+        matchingProcIds = (matchedProcs ?? []).map(p => p.id);
       }
 
       let q = supabase.from('solicitacoes').select('*, pacientes(nome, cpf, telefone), procedimentos(codigo, descricao)', { count: 'exact' });
@@ -195,10 +205,16 @@ export default function Solicitacoes() {
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
 
       if (term) {
-        // Build filter: protocolo match OR patient match
-        const filters: string[] = [`protocolo.ilike.%${term}%`];
+        // Build filter: protocolo OR patient OR procedure OR observacoes (ESP:/CBO:)
+        const filters: string[] = [
+          `protocolo.ilike.%${term}%`,
+          `observacoes.ilike.%${term}%`,
+        ];
         if (matchingPatientIds.length > 0) {
           filters.push(`paciente_id.in.(${matchingPatientIds.join(',')})`);
+        }
+        if (matchingProcIds.length > 0) {
+          filters.push(`procedimento_id.in.(${matchingProcIds.join(',')})`);
         }
         q = q.or(filters.join(','));
       }
@@ -983,7 +999,7 @@ export default function Solicitacoes() {
         <CardContent className="p-4 flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Buscar por nome, CPF ou protocolo..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
+            <Input placeholder="Buscar por nome, CPF, protocolo ou especialidade..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
           </div>
           <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(0); }}>
             <SelectTrigger className="w-44"><SelectValue placeholder="Status" /></SelectTrigger>
