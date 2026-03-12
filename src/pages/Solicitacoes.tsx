@@ -1311,37 +1311,72 @@ export default function Solicitacoes() {
               <p className="mt-1 text-muted-foreground">Também aceita o formato antigo (DOCUMENTO_PACIENTE, CODIGO_SIGTAP) e arquivos Excel (.xlsx).</p>
             </div>
 
-            {importData.length > 0 && (
-              <div className="border border-border rounded-lg overflow-hidden">
-                <div className="overflow-x-auto max-h-[300px]">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-muted/40">
-                        <TableHead className="text-xs">#</TableHead>
-                        {Object.keys(importData[0]).slice(0, 6).map(col => (
-                          <TableHead key={col} className="text-xs whitespace-nowrap">{col}</TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {importData.slice(0, 20).map((row, idx) => (
-                        <TableRow key={idx}>
-                          <TableCell className="text-xs text-muted-foreground">{idx + 1}</TableCell>
-                          {Object.keys(importData[0]).slice(0, 6).map(col => (
-                            <TableCell key={col} className="text-xs max-w-[150px] truncate">{String(row[col] ?? '')}</TableCell>
-                          ))}
+            {importData.length > 0 && (() => {
+              // Resolve procedure codes to names for preview
+              const resolveProc = (row: Record<string, string>) => {
+                const code = String(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP'] || '').replace(/\D/g, '');
+                if (!code || !allProcedimentos) return code || '—';
+                const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === code);
+                return found ? `${found.codigo} — ${found.descricao}` : code;
+              };
+              const resolveStatus = (row: Record<string, string>) => {
+                const st = String(row['CO_STATUS'] || row['NO_STATUS'] || '1');
+                if (st === '1' || st.toLowerCase().includes('pendente')) return 'Pendente';
+                if (st === '2' || st.toLowerCase().includes('agendad')) return 'Agendada';
+                if (['3','4','7'].includes(st) || st.toLowerCase().includes('cancel')) return 'Cancelada';
+                if (['5','6'].includes(st) || st.toLowerCase().includes('realiz')) return 'Realizada';
+                return st;
+              };
+              const resolveCarater = (row: Record<string, string>) => {
+                const c = String(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || '');
+                if (c === '1' || c.toLowerCase().includes('eletiv')) return 'Eletivo';
+                if (c === '2' || c.toLowerCase().includes('urgên') || c.toLowerCase().includes('urgente')) return 'Urgente';
+                if (c.toLowerCase().includes('priorit')) return 'Prioritário';
+                return c || 'Eletivo';
+              };
+
+              return (
+                <div className="border border-border rounded-lg overflow-hidden">
+                  <div className="overflow-x-auto max-h-[300px]">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40">
+                          <TableHead className="text-xs">#</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Paciente</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">CPF</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Procedimento</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">CID</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Caráter</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Data Solic.</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Status</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {importData.slice(0, 30).map((row, idx) => (
+                          <TableRow key={idx}>
+                            <TableCell className="text-xs text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="text-xs font-medium max-w-[160px] truncate">{row['NO_PACIENTE'] || row['Nome'] || row['NOME'] || '—'}</TableCell>
+                            <TableCell className="text-xs font-mono">{row['NU_CPF_PACIENTE'] || row['CPF'] || '—'}</TableCell>
+                            <TableCell className="text-xs max-w-[220px] truncate" title={resolveProc(row)}>
+                              {resolveProc(row)}
+                            </TableCell>
+                            <TableCell className="text-xs font-mono">{row['CO_CID'] || row['CID10'] || '—'}</TableCell>
+                            <TableCell className="text-xs">{resolveCarater(row)}</TableCell>
+                            <TableCell className="text-xs">{row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO'] || '—'}</TableCell>
+                            <TableCell className="text-xs">{resolveStatus(row)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {importData.length > 30 && (
+                    <p className="text-xs text-muted-foreground p-2 text-center border-t border-border">
+                      Mostrando 30 de {importData.length} registros
+                    </p>
+                  )}
                 </div>
-                {importData.length > 20 && (
-                  <p className="text-xs text-muted-foreground p-2 text-center border-t border-border">
-                    Mostrando 20 de {importData.length} registros
-                  </p>
-                )}
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           <DialogFooter>
