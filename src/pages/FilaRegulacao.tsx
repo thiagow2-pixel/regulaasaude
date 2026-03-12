@@ -323,16 +323,22 @@ export default function FilaRegulacao() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredPendentes?.map((sol, idx) => {
-                    const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
-                    return (
-                      <TableRow
-                        key={sol.id}
-                        className="hover:bg-muted/30 transition-colors"
-                      >
-                        <TableCell>
-                          <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
-                        </TableCell>
+                  (() => {
+                    // Calcular posição por especialidade (procedimento_id)
+                    const posCounter = new Map<string, number>();
+                    return filteredPendentes?.map((sol) => {
+                      const procKey = sol.procedimento_id ?? '__sem_proc__';
+                      const pos = (posCounter.get(procKey) ?? 0) + 1;
+                      posCounter.set(procKey, pos);
+                      const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
+                      return (
+                        <TableRow
+                          key={sol.id}
+                          className="hover:bg-muted/30 transition-colors"
+                        >
+                          <TableCell>
+                            <span className="text-lg font-bold text-muted-foreground">#{pos}</span>
+                          </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 font-mono text-xs font-semibold text-primary">
                             <Hash className="w-3 h-3" />{sol.protocolo ?? '—'}
