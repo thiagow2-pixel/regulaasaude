@@ -16,8 +16,9 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
 import {
-  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash
+  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash, Search, Stethoscope
 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 
 type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
 type StatusSol = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
