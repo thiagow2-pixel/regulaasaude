@@ -424,7 +424,7 @@ export default function PortalTransparencia() {
                         <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                       </TableCell></TableRow>
                     ) : fila.length === 0 ? (
-                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         Nenhuma solicitação encontrada.
                       </TableCell></TableRow>
                     ) : fila.map((f, i) => (
