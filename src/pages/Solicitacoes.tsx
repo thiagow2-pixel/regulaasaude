@@ -935,6 +935,20 @@ export default function Solicitacoes() {
                             tipo="solicitacao"
                           />
                         )}
+                        {sol.status === 'agendada' && (() => {
+                          const link = gerarLinkWhatsApp(sol);
+                          return link ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                              onClick={() => window.open(link, '_blank')}
+                              title="Enviar agendamento via WhatsApp"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </Button>
+                          ) : null;
+                        })()}
                         <Button size="sm" variant="ghost" onClick={() => handleOpen(sol)} className="h-8 w-8 p-0">
                           <Edit className="w-4 h-4" />
                         </Button>
