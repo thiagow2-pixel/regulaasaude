@@ -116,6 +116,43 @@ export default function PortalTransparencia() {
     return 'Procedimento não especificado';
   };
 
+  /** Agrupa especialidades similares para a fila pública (ex: todas ultrassonografias viram "ULTRASSONOGRAFIA") */
+  const getGroupLabel = (label: string): string => {
+    const upper = label.toUpperCase();
+    const groups: [string, string][] = [
+      ['ULTRASSONOGRAFIA', 'ULTRASSONOGRAFIA'],
+      ['ULTRASSOM', 'ULTRASSONOGRAFIA'],
+      ['TOMOGRAFIA', 'TOMOGRAFIA'],
+      ['RESSONÂNCIA', 'RESSONÂNCIA MAGNÉTICA'],
+      ['RESSONANCIA', 'RESSONÂNCIA MAGNÉTICA'],
+      ['RAIO-X', 'RAIO-X'],
+      ['RAIO X', 'RAIO-X'],
+      ['RADIOGRAFIA', 'RAIO-X'],
+      ['ENDOSCOPIA', 'ENDOSCOPIA'],
+      ['COLONOSCOPIA', 'COLONOSCOPIA'],
+      ['ECOCARDIOGRAMA', 'ECOCARDIOGRAMA'],
+      ['ELETROCARDIOGRAMA', 'ELETROCARDIOGRAMA'],
+      ['MAMOGRAFIA', 'MAMOGRAFIA'],
+      ['DENSITOMETRIA', 'DENSITOMETRIA ÓSSEA'],
+      ['CINTILOGRAFIA', 'CINTILOGRAFIA'],
+      ['ARTROSCOPIA', 'ARTROSCOPIA'],
+      ['ARTROPLASTIA', 'ARTROPLASTIA / PRÓTESE ARTICULAR'],
+      ['AUDIOMETRIA', 'AUDIOMETRIA'],
+      ['ELETROENCEFALOGRAMA', 'ELETROENCEFALOGRAMA'],
+      ['ELETRONEUROMIOGRAFIA', 'ELETRONEUROMIOGRAFIA'],
+      ['ESPIROMETRIA', 'ESPIROMETRIA'],
+      ['HOLTER', 'HOLTER'],
+      ['MAPA', 'MAPA (MONIT. PRESSÃO)'],
+      ['POLISSONOGRAFIA', 'POLISSONOGRAFIA'],
+      ['BIÓPSIA', 'BIÓPSIA'],
+      ['BIOPSIA', 'BIÓPSIA'],
+    ];
+    for (const [keyword, group] of groups) {
+      if (upper.includes(keyword)) return group;
+    }
+    return label;
+  };
+
   const carregarDados = async (mid: string) => {
     setLoadingStats(true);
 
@@ -145,10 +182,11 @@ export default function PortalTransparencia() {
     const realizados = sols.filter(s => s.status === 'realizada').length;
     setStats({ naFila, agendados, realizados });
 
-    // Agrupar por Especialidade/Exame (mesma lógica do módulo Solicitações)
+    // Agrupar por categoria (agrupa ultrassonografias, tomografias, etc.)
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of sols as any[]) {
-      const proc = getLabel(sol);
+      const rawLabel = getLabel(sol);
+      const proc = getGroupLabel(rawLabel);
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
       const g = grouped[proc];
       // Status
