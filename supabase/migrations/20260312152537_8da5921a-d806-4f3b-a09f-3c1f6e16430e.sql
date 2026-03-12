@@ -1,0 +1,76 @@
+
+-- Limpar dependências primeiro
+DELETE FROM public.fila_regulacao 
+WHERE solicitacao_id IN (
+  SELECT id FROM public.solicitacoes 
+  WHERE observacoes ILIKE '%Dor em membro%'
+     OR observacoes ILIKE '%Transtornos femuropatelares%'
+     OR observacoes ILIKE '%Transtornos de discos intervertebrais%'
+     OR observacoes ILIKE '%Médico anestesiologista%'
+     OR observacoes ILIKE '%Outras dorsopatias não classificadas%'
+     OR observacoes ILIKE '%Entorse e distensão envolvendo ligamento cruzado%'
+     OR observacoes ILIKE '%Leiomioma do utero%'
+     OR observacoes ILIKE '%Transtorno cognitivo leve%'
+     OR observacoes ILIKE '%Endometriose%'
+     OR observacoes ILIKE '%Luxação entorse e distensão das articulações%'
+     OR observacoes ILIKE '%Síndrome cervicobraquial%'
+     OR observacoes ILIKE '%Escoliose%'
+     OR observacoes ILIKE '%Tumefação massa ou tumoração%'
+     OR observacoes ILIKE '%Exame medico e consulta com finalidades administrativas%'
+     OR observacoes ILIKE '%Dor na coluna torácica%'
+     OR observacoes ILIKE '%Seqüelas de traumatismo intracraniano%'
+     OR observacoes ILIKE '%Neoplasia malígna do fígado%'
+     OR observacoes ILIKE '%Cervicalgia%'
+     OR observacoes ILIKE '%Epilepsia e síndrome epiléptica%'
+     OR observacoes ILIKE '%Exame de saúde ocupacional%'
+     OR observacoes ILIKE '%Transtornos dos tecidos moles relacionados com o uso excessivo%'
+);
+
+DELETE FROM public.viagem_passageiros 
+WHERE solicitacao_id IN (
+  SELECT id FROM public.solicitacoes 
+  WHERE observacoes ILIKE '%Dor em membro%'
+     OR observacoes ILIKE '%Transtornos femuropatelares%'
+     OR observacoes ILIKE '%Transtornos de discos intervertebrais%'
+     OR observacoes ILIKE '%Médico anestesiologista%'
+     OR observacoes ILIKE '%Outras dorsopatias não classificadas%'
+     OR observacoes ILIKE '%Entorse e distensão envolvendo ligamento cruzado%'
+     OR observacoes ILIKE '%Leiomioma do utero%'
+     OR observacoes ILIKE '%Transtorno cognitivo leve%'
+     OR observacoes ILIKE '%Endometriose%'
+     OR observacoes ILIKE '%Luxação entorse e distensão das articulações%'
+     OR observacoes ILIKE '%Síndrome cervicobraquial%'
+     OR observacoes ILIKE '%Escoliose%'
+     OR observacoes ILIKE '%Tumefação massa ou tumoração%'
+     OR observacoes ILIKE '%Exame medico e consulta com finalidades administrativas%'
+     OR observacoes ILIKE '%Dor na coluna torácica%'
+     OR observacoes ILIKE '%Seqüelas de traumatismo intracraniano%'
+     OR observacoes ILIKE '%Neoplasia malígna do fígado%'
+     OR observacoes ILIKE '%Cervicalgia%'
+     OR observacoes ILIKE '%Epilepsia e síndrome epiléptica%'
+     OR observacoes ILIKE '%Exame de saúde ocupacional%'
+     OR observacoes ILIKE '%Transtornos dos tecidos moles relacionados com o uso excessivo%'
+);
+
+DELETE FROM public.solicitacoes 
+WHERE observacoes ILIKE '%Dor em membro%'
+   OR observacoes ILIKE '%Transtornos femuropatelares%'
+   OR observacoes ILIKE '%Transtornos de discos intervertebrais%'
+   OR observacoes ILIKE '%Médico anestesiologista%'
+   OR observacoes ILIKE '%Outras dorsopatias não classificadas%'
+   OR observacoes ILIKE '%Entorse e distensão envolvendo ligamento cruzado%'
+   OR observacoes ILIKE '%Leiomioma do utero%'
+   OR observacoes ILIKE '%Transtorno cognitivo leve%'
+   OR observacoes ILIKE '%Endometriose%'
+   OR observacoes ILIKE '%Luxação entorse e distensão das articulações%'
+   OR observacoes ILIKE '%Síndrome cervicobraquial%'
+   OR observacoes ILIKE '%Escoliose%'
+   OR observacoes ILIKE '%Tumefação massa ou tumoração%'
+   OR observacoes ILIKE '%Exame medico e consulta com finalidades administrativas%'
+   OR observacoes ILIKE '%Dor na coluna torácica%'
+   OR observacoes ILIKE '%Seqüelas de traumatismo intracraniano%'
+   OR observacoes ILIKE '%Neoplasia malígna do fígado%'
+   OR observacoes ILIKE '%Cervicalgia%'
+   OR observacoes ILIKE '%Epilepsia e síndrome epiléptica%'
+   OR observacoes ILIKE '%Exame de saúde ocupacional%'
+   OR observacoes ILIKE '%Transtornos dos tecidos moles relacionados com o uso excessivo%';
