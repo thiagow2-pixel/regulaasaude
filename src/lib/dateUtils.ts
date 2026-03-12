@@ -16,7 +16,7 @@ export function fmtDate(value: string | null | undefined): string {
   }
   // yyyymmdd
   if (raw.length === 8 && /^\d+$/.test(raw)) {
-    return `${raw.slice(6,8)}/${raw.slice(4,6)}/${raw.slice(0,4)}`;
+    return `${raw.slice(6,8)}-${raw.slice(4,6)}-${raw.slice(0,4)}`;
   }
   return raw;
 }
