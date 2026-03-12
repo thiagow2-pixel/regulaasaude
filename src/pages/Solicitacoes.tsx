@@ -642,12 +642,11 @@ export default function Solicitacoes() {
         'ergometr': ['ergometr', 'teste ergom'],
       };
 
-      const converterEspecialidade = (cboName: string): string => {
-        if (!cboName || !allProcedimentos || allProcedimentos.length === 0) return cboName;
+      const converterEspecialidade = (cboName: string): { nome: string; procId: string | null } => {
+        if (!cboName || !allProcedimentos || allProcedimentos.length === 0) return { nome: cboName, procId: null };
         const cboLower = cboName.toLowerCase()
-          .normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // remove acentos
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-        // Encontrar keywords que correspondem ao CBO
         let matchKeywords: string[] = [];
         for (const [cboKey, keywords] of Object.entries(CBO_KEYWORDS)) {
           if (cboLower.includes(cboKey.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) {
@@ -657,25 +656,24 @@ export default function Solicitacoes() {
         }
 
         if (matchKeywords.length === 0) {
-          // Fallback: usar palavras do próprio CBO como keywords
           matchKeywords = cboLower.replace(/medico|médico|de|e|do|da|em/gi, '').trim().split(/\s+/).filter(w => w.length > 3);
         }
 
-        if (matchKeywords.length === 0) return cboName;
+        if (matchKeywords.length === 0) return { nome: cboName, procId: null };
 
-        // Buscar no procedimentos cadastrados
         for (const proc of allProcedimentos) {
           const descLower = proc.descricao.toLowerCase()
             .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
           for (const kw of matchKeywords) {
             const kwNorm = kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             if (descLower.includes(kwNorm)) {
-              return proc.descricao;
+              console.log(`[Import] CBO "${cboName}" → Procedimento "${proc.descricao}" (id: ${proc.id})`);
+              return { nome: proc.descricao, procId: proc.id };
             }
           }
         }
 
-        return cboName; // Se não encontrou, mantém o original
+        return { nome: cboName, procId: null };
       };
 
       for (const row of importData) {
