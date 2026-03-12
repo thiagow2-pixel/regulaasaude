@@ -732,9 +732,9 @@ export default function Solicitacoes() {
         const cid = s(row['CO_CID'] || row['CID10'] || row['CID']);
         const cidNome = s(row['NO_CID']);
         const codigoSigtap = s(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP']).replace(/\D/g, '');
-        const cnesSol = s(row['CO_CNES_SOLICITANTE'] || row['CNES_SOLICITANTE']).replace(/\D/g, '') || null;
-        const cnesExec = s(row['CO_CNES_EXECUTANTE'] || row['CNES_EXECUTANTE']).replace(/\D/g, '') || null;
-        const dataSol = parseDate(s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']));
+        const rawDtSol = s(row['DT_SOLICITACAO'] || row['DATA_SOLICITACAO']);
+        const dataSol = parseDate(rawDtSol);
+        if (parsedList.length < 5) console.log(`[Import Debug] DT_SOLICITACAO raw="${rawDtSol}" parsed="${dataSol}"`);
         const dataAut = parseDate(s(row['DT_AUTORIZACAO'] || row['DATA_AUTORIZACAO']));
         const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
