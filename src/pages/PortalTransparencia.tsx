@@ -124,7 +124,7 @@ export default function PortalTransparencia() {
     // Buscar TODAS as solicitações (pendente, em_analise, agendada, realizada)
     const { data: allSols } = await supabase
       .from('solicitacoes')
-      .select('prioridade, status, procedimento_id, observacoes, procedimentos(descricao)')
+      .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, procedimentos(codigo, descricao)')
       .eq('municipio_id', mid)
       .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
       .limit(10000);
