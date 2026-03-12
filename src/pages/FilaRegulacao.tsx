@@ -324,7 +324,7 @@ export default function FilaRegulacao() {
                   </TableRow>
                 ) : (
                   filteredPendentes?.map((sol, idx) => {
-                    const pConf = prioridadeConfig[sol.prioridade];
+                    const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
                     return (
                       <TableRow
                         key={sol.id}
