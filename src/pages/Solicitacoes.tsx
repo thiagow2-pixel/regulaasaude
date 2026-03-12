@@ -597,10 +597,10 @@ export default function Solicitacoes() {
         const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
         const especialidade = s(row['DS_CBO_OCUPACAO']).trim();
-        const hipotese = especialidade || cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
+        const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
         const nomeSol = s(row['NO_CNES_SOLICITANTE']);
         const nomeExec = s(row['NO_CNES_EXECUTANTE']);
-        const cbo = s(row['DS_CBO_OCUPACAO'] || row['CO_CBO_OCUPACAO']);
+        const cbo = s(row['CO_CBO_OCUPACAO']);
         const mod = s(row['NO_MODALIDADE_ASSISTENCIAL'] || row['CO_MODALIDADE_ASSISTENCIAL']);
         const just = s(row['DS_JUSTIFICATIVA']);
 
