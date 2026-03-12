@@ -692,15 +692,63 @@ export default function Solicitacoes() {
         'ergometr': ['ergometr', 'teste ergom'],
       };
 
+      // Nomes amigáveis para quando CBO não casa com nenhum procedimento SIGTAP
+      const CBO_FRIENDLY: Record<string, string> = {
+        'angiolog': 'Consulta em Angiologia',
+        'cardiolog': 'Consulta em Cardiologia',
+        'dermatolog': 'Consulta em Dermatologia',
+        'endocrinolog': 'Consulta em Endocrinologia',
+        'gastroenterolog': 'Consulta em Gastroenterologia',
+        'geriatr': 'Consulta em Geriatria',
+        'ginecolog': 'Consulta em Ginecologia',
+        'hematolog': 'Consulta em Hematologia',
+        'infectolog': 'Consulta em Infectologia',
+        'mastolog': 'Consulta em Mastologia',
+        'nefrol': 'Consulta em Nefrologia',
+        'neurolog': 'Consulta em Neurologia',
+        'neurocirurg': 'Consulta em Neurocirurgia',
+        'nutrol': 'Consulta em Nutrologia',
+        'obstetr': 'Consulta em Obstetrícia',
+        'oftalmolog': 'Consulta em Oftalmologia',
+        'oncolog': 'Consulta em Oncologia',
+        'ortoped': 'Consulta em Ortopedia',
+        'otorrinolaring': 'Consulta em Otorrinolaringologia',
+        'pediatr': 'Consulta em Pediatria',
+        'pneumolog': 'Consulta em Pneumologia',
+        'proctolog': 'Consulta em Proctologia',
+        'psiquiatr': 'Consulta em Psiquiatria',
+        'reumatolog': 'Consulta em Reumatologia',
+        'urolog': 'Consulta em Urologia',
+        'cirurg': 'Consulta em Cirurgia',
+        'fisioter': 'Fisioterapia',
+        'fonoaudi': 'Fonoaudiologia',
+        'psicolog': 'Consulta em Psicologia',
+        'nutrici': 'Consulta em Nutrição',
+        'alergolog': 'Consulta em Alergologia',
+        'radiol': 'Consulta em Radiologia',
+        'ultrassonograf': 'Ultrassonografia',
+        'tomograf': 'Tomografia',
+        'ressonância': 'Ressonância Magnética',
+        'endoscop': 'Endoscopia',
+        'colonoscop': 'Colonoscopia',
+        'mamograf': 'Mamografia',
+        'densitometr': 'Densitometria',
+        'eletrocardiog': 'Eletrocardiograma',
+        'ecocardiog': 'Ecocardiograma',
+        'ergometr': 'Teste Ergométrico',
+      };
+
       const converterEspecialidade = (cboName: string): { nome: string; procId: string | null } => {
         if (!cboName || !allProcedimentos || allProcedimentos.length === 0) return { nome: cboName, procId: null };
         const cboLower = cboName.toLowerCase()
           .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
         let matchKeywords: string[] = [];
+        let matchedCboKey: string | null = null;
         for (const [cboKey, keywords] of Object.entries(CBO_KEYWORDS)) {
           if (cboLower.includes(cboKey.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) {
             matchKeywords = keywords;
+            matchedCboKey = cboKey;
             break;
           }
         }
@@ -721,6 +769,12 @@ export default function Solicitacoes() {
               return { nome: proc.descricao, procId: proc.id };
             }
           }
+        }
+
+        // Fallback: usar nome amigável ao invés do CBO bruto
+        if (matchedCboKey && CBO_FRIENDLY[matchedCboKey]) {
+          console.log(`[Import] CBO "${cboName}" → Friendly "${CBO_FRIENDLY[matchedCboKey]}"`);
+          return { nome: CBO_FRIENDLY[matchedCboKey], procId: null };
         }
 
         return { nome: cboName, procId: null };
