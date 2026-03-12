@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
-type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
+type Prioridade = 'prioritario' | 'eletivo';
 type StatusSol = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
 interface Solicitacao {
@@ -40,9 +40,8 @@ interface Paciente { id: string; nome: string; }
 interface Procedimento { id: string; codigo: string; descricao: string; }
 
 const prioridadeConfig = {
-  urgente:     { label: 'Urgente',     className: 'bg-destructive/10 text-destructive border border-destructive/20', emoji: '🔴', order: 1 },
-  prioritario: { label: 'Prioritário', className: 'bg-accent text-accent-foreground border border-border', emoji: '🟡', order: 2 },
-  eletivo:     { label: 'Eletivo',     className: 'bg-primary/10 text-primary border border-primary/20', emoji: '🔵', order: 3 },
+  prioritario: { label: 'Prioritário', className: 'bg-accent text-accent-foreground border border-border', emoji: '🟡', order: 1 },
+  eletivo:     { label: 'Eletivo',     className: 'bg-primary/10 text-primary border border-primary/20', emoji: '🔵', order: 2 },
 };
 
 function todayBrasilia(): string {
@@ -159,8 +158,7 @@ export default function FilaRegulacao() {
     ? solsAgendadas?.filter(s => pacienteIds.has(s.paciente_id))
     : solsAgendadas;
 
-  const urgentes = filteredPendentes?.filter(s => s.prioridade === 'urgente').length ?? 0;
-  const prioritarios = filteredPendentes?.filter(s => s.prioridade === 'prioritario').length ?? 0;
+  const prioritarios = filteredPendentes?.filter(s => s.prioridade === 'prioritario' || s.prioridade === 'urgente').length ?? 0;
   const eletivos = filteredPendentes?.filter(s => s.prioridade === 'eletivo').length ?? 0;
 
   const tempoEspera = (data: string | null) => {
@@ -247,7 +245,6 @@ export default function FilaRegulacao() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todos">Todas prioridades</SelectItem>
-                  <SelectItem value="urgente">🔴 Urgentes</SelectItem>
                   <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
                   <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
                 </SelectContent>
@@ -271,16 +268,7 @@ export default function FilaRegulacao() {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="shadow-card border-destructive/20" style={{ backgroundColor: 'hsl(var(--destructive) / 0.05)' }}>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-destructive">Urgentes na Fila</p>
-              <p className="text-3xl font-bold text-destructive">{urgentes}</p>
-            </div>
-            <AlertCircle className="w-8 h-8 text-destructive opacity-50" />
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 gap-4">
         <Card className="shadow-card border-border bg-accent">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
@@ -336,11 +324,11 @@ export default function FilaRegulacao() {
                   </TableRow>
                 ) : (
                   filteredPendentes?.map((sol, idx) => {
-                    const pConf = prioridadeConfig[sol.prioridade];
+                    const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
                     return (
                       <TableRow
                         key={sol.id}
-                        className={`hover:bg-muted/30 transition-colors ${sol.prioridade === 'urgente' ? 'bg-destructive/5' : ''}`}
+                        className="hover:bg-muted/30 transition-colors"
                       >
                         <TableCell>
                           <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
@@ -361,7 +349,7 @@ export default function FilaRegulacao() {
                         </TableCell>
                         <TableCell className="text-sm">{fmtDate(sol.data_solicitacao)}</TableCell>
                         <TableCell>
-                          <span className={`text-sm font-medium ${sol.prioridade === 'urgente' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          <span className="text-sm font-medium text-muted-foreground">
                             {tempoEspera(sol.data_solicitacao)}
                           </span>
                         </TableCell>
@@ -409,7 +397,7 @@ export default function FilaRegulacao() {
                   </TableRow>
                 ) : (
                   filteredAgendadas?.map(sol => {
-                    const pConf = prioridadeConfig[sol.prioridade];
+                    const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
                     const pode = podeRealizar(sol);
                     const agStr = sol.data_agendamento ? sol.data_agendamento.split('T')[0] : null;
                     const isHoje = agStr === todayBrasilia();

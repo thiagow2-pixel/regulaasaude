@@ -30,7 +30,7 @@ import { fmtDate } from '@/lib/dateUtils';
 import * as XLSX from 'xlsx';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
+type Prioridade = 'prioritario' | 'eletivo';
 type Status = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
 interface Solicitacao {
@@ -71,7 +71,6 @@ interface ProcItem {
 const PAGE_SIZE = 15;
 
 const prioridadeConfig: Record<Prioridade, { label: string; className: string; emoji: string }> = {
-  urgente:    { label: 'Urgente',     className: 'bg-red-100 text-red-700 border-red-200',       emoji: '🔴' },
   prioritario:{ label: 'Prioritário', className: 'bg-yellow-100 text-yellow-700 border-yellow-200', emoji: '🟡' },
   eletivo:    { label: 'Eletivo',     className: 'bg-blue-100 text-blue-700 border-blue-200',    emoji: '🔵' },
 };
@@ -706,8 +705,7 @@ export default function Solicitacoes() {
 
         const carater = s(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || row['CODIGO_CARTER_SOLICITACAO']);
         let prioridade: Prioridade = 'eletivo';
-        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên')) prioridade = 'urgente';
-        else if (carater.toLowerCase().includes('priorit')) prioridade = 'prioritario';
+        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên') || carater.toLowerCase().includes('priorit')) prioridade = 'prioritario';
 
         const stRaw = s(row['CO_STATUS'] || row['NO_STATUS'] || row['STATUS'] || '1');
         let status: Status = 'pendente';
@@ -991,7 +989,7 @@ export default function Solicitacoes() {
                   </TableCell>
                 </TableRow>
               ) : data?.data?.map(sol => {
-                const pConf = prioridadeConfig[sol.prioridade];
+                const pConf = prioridadeConfig[sol.prioridade as Prioridade] ?? prioridadeConfig.prioritario;
                 const sConf = statusConfig[sol.status] ?? statusConfig['pendente'];
                 const StatusIcon = sConf.icon;
                 const procLabel = getProcLabel(sol);
@@ -1488,8 +1486,7 @@ export default function Solicitacoes() {
               const resolveCarater = (row: Record<string, string>) => {
                 const c = String(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || '');
                 if (c === '1' || c.toLowerCase().includes('eletiv')) return 'Eletivo';
-                if (c === '2' || c.toLowerCase().includes('urgên') || c.toLowerCase().includes('urgente')) return 'Urgente';
-                if (c.toLowerCase().includes('priorit')) return 'Prioritário';
+                if (c === '2' || c.toLowerCase().includes('urgên') || c.toLowerCase().includes('urgente') || c.toLowerCase().includes('priorit')) return 'Prioritário';
                 return c || 'Eletivo';
               };
 

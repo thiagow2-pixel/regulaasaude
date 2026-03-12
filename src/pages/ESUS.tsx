@@ -346,7 +346,7 @@ export default function ESUS() {
                   { campo: 'procedimento_id → codigo', label: 'Código SIGTAP', origem: 'Selecionado na solicitação', esus: 'codigoProcedimento' },
                   { campo: 'cid10', label: 'CID-10', origem: 'Informado na solicitação', esus: 'cid10Principal' },
                   { campo: 'cnes_padrao (config)', label: 'CNES Solicitante', origem: 'Configuração e-SUS', esus: 'cnesUnidadeSolicitante' },
-                  { campo: 'prioridade', label: 'Tipo de Regulação', origem: 'Eletivo/Prioritário/Urgente', esus: 'tipoRegulacao' },
+                  { campo: 'prioridade', label: 'Tipo de Regulação', origem: 'Eletivo/Prioritário', esus: 'tipoRegulacao' },
                   { campo: 'competencia_atual (config)', label: 'Competência', origem: 'Configuração e-SUS (AAAAMM)', esus: 'competencia' },
                   { campo: 'paciente → cns', label: 'CNS do Paciente', origem: 'Cadastro do paciente', esus: 'cnsPaciente' },
                   { campo: 'hipotese_diagnostica', label: 'Justificativa Clínica', origem: 'Informado na solicitação', esus: 'justificativa' },

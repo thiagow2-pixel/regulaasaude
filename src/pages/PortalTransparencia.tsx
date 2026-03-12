@@ -19,7 +19,6 @@ interface FilaAgrupada {
   solicitados: number;
   agendados: number;
   realizados: number;
-  urgente: number;
   prioritario: number;
   eletivo: number;
   total: number;
@@ -48,7 +47,6 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 const PRIORIDADE_LABELS: Record<string, { label: string; color: string }> = {
-  urgente:     { label: 'Urgente',     color: 'bg-red-100 text-red-700' },
   prioritario: { label: 'Prioritário', color: 'bg-yellow-100 text-yellow-700' },
   eletivo:     { label: 'Eletivo',     color: 'bg-blue-100 text-blue-700' },
 };
@@ -62,7 +60,7 @@ export default function PortalTransparencia() {
   const [municipioNaoEncontrado, setMunicipioNaoEncontrado] = useState(false);
   const [abaAtiva, setAbaAtiva] = useState<'fila' | 'consulta'>('fila');
 
-  const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0, urgentes: 0 });
+  const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0 });
   const [fila, setFila] = useState<FilaAgrupada[]>([]);
   const [loadingStats, setLoadingStats] = useState(false);
 
@@ -135,21 +133,21 @@ export default function PortalTransparencia() {
     const naFila = sols.filter(s => ['pendente', 'em_analise'].includes(s.status)).length;
     const agendados = sols.filter(s => s.status === 'agendada').length;
     const realizados = sols.filter(s => s.status === 'realizada').length;
-    const urgentes = sols.filter(s => s.prioridade === 'urgente' && ['pendente', 'em_analise'].includes(s.status)).length;
-    setStats({ naFila, agendados, realizados, urgentes });
+    setStats({ naFila, agendados, realizados });
 
     // Agrupar por Especialidade/Exame (mesma lógica do módulo Solicitações)
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of sols as any[]) {
       const proc = getLabel(sol);
-      if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
+      if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
       const g = grouped[proc];
       // Status
       if (['pendente', 'em_analise'].includes(sol.status)) g.solicitados += 1;
       else if (sol.status === 'agendada') g.agendados += 1;
       else if (sol.status === 'realizada') g.realizados += 1;
-      // Prioridade
-      g[sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
+      // Prioridade — urgente tratado como prioritario
+      const prio = sol.prioridade === 'urgente' ? 'prioritario' : sol.prioridade;
+      g[prio as 'prioritario' | 'eletivo'] += 1;
       g.total += 1;
     }
     const agrupada = Object.values(grouped).sort((a, b) => b.total - a.total);
@@ -377,12 +375,11 @@ export default function PortalTransparencia() {
         {/* Seção: Fila de Regulação */}
         {abaAtiva === 'fila' && (
           <>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
                 { label: 'Agendados', value: stats.agendados, icon: CheckCircle2, colorClass: 'text-green-600' },
                 { label: 'Realizados', value: stats.realizados, icon: FileText, colorClass: 'text-teal-600' },
-                { label: 'Urgentes na Fila', value: stats.urgentes, icon: AlertCircle, colorClass: 'text-destructive' },
               ].map(c => (
                 <Card key={c.label} className="shadow-card border-border">
                   <CardContent className="p-4 flex items-center gap-3">
@@ -416,7 +413,6 @@ export default function PortalTransparencia() {
                       <TableHead className="text-center text-orange-600">Solicitados</TableHead>
                       <TableHead className="text-center text-purple-600">Agendados</TableHead>
                       <TableHead className="text-center text-teal-600">Realizados</TableHead>
-                      <TableHead className="text-center text-red-700">Urgente</TableHead>
                       <TableHead className="text-center text-yellow-700">Prioritário</TableHead>
                       <TableHead className="text-center text-blue-700">Eletivo</TableHead>
                       <TableHead className="text-center font-bold">Total</TableHead>
@@ -428,7 +424,7 @@ export default function PortalTransparencia() {
                         <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                       </TableCell></TableRow>
                     ) : fila.length === 0 ? (
-                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         Nenhuma solicitação encontrada.
                       </TableCell></TableRow>
                     ) : fila.map((f, i) => (
@@ -447,11 +443,6 @@ export default function PortalTransparencia() {
                         <TableCell className="text-center">
                           {f.realizados > 0
                             ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-700">{f.realizados}</span>
-                            : <span className="text-muted-foreground text-xs">0</span>}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {f.urgente > 0
-                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">{f.urgente}</span>
                             : <span className="text-muted-foreground text-xs">0</span>}
                         </TableCell>
                         <TableCell className="text-center">
@@ -475,10 +466,6 @@ export default function PortalTransparencia() {
             {/* Legenda */}
             <div className="flex flex-wrap items-center gap-4 px-1">
               <span className="text-xs text-muted-foreground font-medium">Legenda:</span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="w-5 h-5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold flex items-center justify-center">N</span>
-                Urgente — risco imediato à saúde
-              </span>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="w-5 h-5 rounded-full bg-yellow-100 text-yellow-700 text-[10px] font-bold flex items-center justify-center">N</span>
                 Prioritário — condição que requer atenção breve
@@ -572,7 +559,7 @@ export default function PortalTransparencia() {
                           <TableBody>
                             {resultados.map((r, i) => {
                               const s = STATUS_LABELS[r.status] ?? { label: r.status, color: 'bg-muted text-muted-foreground' };
-                              const p = PRIORIDADE_LABELS[r.prioridade] ?? { label: r.prioridade, color: 'bg-muted text-muted-foreground' };
+                              const p = PRIORIDADE_LABELS[r.prioridade] ?? PRIORIDADE_LABELS['prioritario'];
                               return (
                                 <TableRow key={i} className="hover:bg-muted/30">
                                   <TableCell className="font-mono text-sm font-medium text-primary">{r.protocolo ?? '—'}</TableCell>

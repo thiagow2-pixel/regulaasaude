@@ -18,7 +18,6 @@ interface DashboardStats {
   solicitacoes_analise: number;
   solicitacoes_aprovadas: number;
   solicitacoes_negadas: number;
-  fila_urgente: number;
   fila_prioritario: number;
   fila_eletivo: number;
   transferencias_hoje: number;
@@ -39,7 +38,6 @@ const emptyStats: DashboardStats = {
   solicitacoes_analise: 0,
   solicitacoes_aprovadas: 0,
   solicitacoes_negadas: 0,
-  fila_urgente: 0,
   fila_prioritario: 0,
   fila_eletivo: 0,
   transferencias_hoje: 0,
@@ -127,8 +125,7 @@ export default function Dashboard() {
         .eq('municipio_id', profile.municipio_id)
         .is('saida_fila', null)
         .then(({ data }) => {
-          s.fila_urgente = data?.filter(r => r.prioridade === 'urgente').length ?? 0;
-          s.fila_prioritario = data?.filter(r => r.prioridade === 'prioritario').length ?? 0;
+          s.fila_prioritario = data?.filter(r => r.prioridade === 'prioritario' || r.prioridade === 'urgente').length ?? 0;
           s.fila_eletivo = data?.filter(r => r.prioridade === 'eletivo').length ?? 0;
         }));
     }
@@ -205,7 +202,7 @@ export default function Dashboard() {
     );
   }
 
-  const totalFila = stats.fila_urgente + stats.fila_prioritario + stats.fila_eletivo;
+  const totalFila = stats.fila_prioritario + stats.fila_eletivo;
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-6">
@@ -369,7 +366,7 @@ export default function Dashboard() {
                       <p className="text-sm text-muted-foreground">Em Fila de Regulação</p>
                       <p className="text-3xl font-bold text-foreground mt-1">{totalFila}</p>
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3 text-red-500" /> {stats.fila_urgente} urgentes
+                        <Activity className="w-3 h-3" /> {stats.fila_prioritario} prioritários
                       </p>
                     </div>
                     <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20">
@@ -416,7 +413,6 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="space-y-3">
               {[
-                { prioridade: 'urgente', label: 'Urgentes', value: stats.fila_urgente, color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
                 { prioridade: 'prioritario', label: 'Prioritários', value: stats.fila_prioritario, color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' },
                 { prioridade: 'eletivo', label: 'Eletivos', value: stats.fila_eletivo, color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
               ].map(item => (
