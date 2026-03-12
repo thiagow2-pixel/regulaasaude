@@ -575,8 +575,8 @@ export default function PortalTransparencia() {
                                   </TableCell>
                                   <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
                                   <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
-                                  <TableCell className="text-sm text-muted-foreground">{fmtDate(r.data_solicitacao)}</TableCell>
-                                  <TableCell className="text-sm text-muted-foreground">{fmtDate(r.data_agendamento)}</TableCell>
+                                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{fmtDate(r.data_solicitacao)}</TableCell>
+                                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{fmtDate(r.data_agendamento)}</TableCell>
                                 </TableRow>
                               );
                             })}
