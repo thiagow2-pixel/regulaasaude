@@ -894,10 +894,10 @@ export default function Solicitacoes() {
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes-select'] });
-      const desc = createdPacientes > 0
-        ? `${solRows.length} solicitações importadas, ${createdPacientes} pacientes cadastrados automaticamente.`
-        : `De ${importData.length} registros, ${solRows.length} importados com sucesso.`;
-      toast({ title: `${solRows.length} solicitações importadas!`, description: desc });
+      const parts = [`${solRows.length} importadas`];
+      if (dupCount > 0) parts.push(`${dupCount} duplicatas ignoradas`);
+      if (createdPacientes > 0) parts.push(`${createdPacientes} pacientes criados`);
+      toast({ title: `${solRows.length} solicitações importadas!`, description: parts.join(', ') + '.' });
       setShowImport(false);
       setImportData([]);
       setImportFileName('');
