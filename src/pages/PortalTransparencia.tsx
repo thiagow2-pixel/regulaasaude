@@ -125,12 +125,13 @@ export default function PortalTransparencia() {
       urgentes: urgentes.count ?? 0,
     });
 
-    // Agrupar por procedimento e contar prioridades
+    // Agrupar por procedimento/especialidade (NÃO por diagnóstico)
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of (filaData.data ?? []) as any[]) {
       const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
       const esp = espMatch ? espMatch[1].trim() : null;
-      const proc = esp ?? sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
+      // Prioridade: 1) ESP importada, 2) Procedimento SIGTAP vinculado, 3) Genérico
+      const proc = esp ?? sol.procedimentos?.descricao ?? 'Procedimento não especificado';
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
       grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
       grouped[proc].total += 1;
