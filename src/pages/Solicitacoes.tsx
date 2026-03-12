@@ -808,16 +808,32 @@ export default function Solicitacoes() {
 
       // ── 4) Montar solicitações ──
       // ── 4b) Buscar solicitações existentes para evitar duplicatas ──
-      const { data: existingSols } = await supabase
-        .from('solicitacoes')
-        .select('paciente_id, procedimento_id, cid10, data_solicitacao, observacoes')
-        .eq('municipio_id', profile.municipio_id!);
+      // Buscar existentes com paginação para evitar o limite de 1000
+      let allExistingSols: any[] = [];
+      let page = 0;
+      const PAGE_SIZE = 1000;
+      while (true) {
+        const { data: batch } = await supabase
+          .from('solicitacoes')
+          .select('paciente_id, procedimento_id, cid10, data_solicitacao, observacoes')
+          .eq('municipio_id', profile.municipio_id!)
+          .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+        if (!batch || batch.length === 0) break;
+        allExistingSols = allExistingSols.concat(batch);
+        if (batch.length < PAGE_SIZE) break;
+        page++;
+      }
+
+      const buildDupKey = (pacId: string, procId: string, cid: string, datePart: string, idLocal: string, esp: string) => {
+        return `${pacId}|${procId}|${cid}|${datePart}|${idLocal}|${esp}`;
+      };
 
       const existingKeys = new Set(
-        (existingSols ?? []).map(s => {
+        allExistingSols.map(s => {
           const idLocal = s.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
+          const espMatch = s.observacoes?.match(/ESP:\s*([^|]+)/)?.[1]?.trim() || '';
           const datePart = s.data_solicitacao ? s.data_solicitacao.substring(0, 10) : '';
-          return `${s.paciente_id}|${s.procedimento_id || ''}|${s.cid10 || ''}|${datePart}|${idLocal}`;
+          return buildDupKey(s.paciente_id, s.procedimento_id || '', s.cid10 || '', datePart, idLocal, espMatch);
         })
       );
 
