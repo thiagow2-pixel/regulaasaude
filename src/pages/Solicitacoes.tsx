@@ -891,6 +891,7 @@ export default function Solicitacoes() {
           'PROTEÍNAS TOTAIS', 'PROTEINAS TOTAIS', 'PSA', 'ANTÍGENO PROSTÁTICO',
           'ANTIGENO PROSTATICO', 'TESTOSTERONA', 'TIREOIDI', 'T3', 'T4',
           'HBA1C', 'PCR',
+          'RADIOLOGIA', 'DIAGNÓSTICO POR IMAGEM', 'DIAGNOSTICO POR IMAGEM', 'RADIOLOGISTA', 'IMAGINOLOGISTA',
         ];
         const isLabExam = LAB_KEYWORDS.some(kw => espUpper.includes(kw));
         if (isLabExam) {
