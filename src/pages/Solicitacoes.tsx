@@ -806,6 +806,24 @@ export default function Solicitacoes() {
         let competencia: string | null = null;
         if (dataSol && dataSol.length >= 7) competencia = dataSol.substring(0, 7);
 
+        // ── Filtrar exames laboratoriais — manter apenas consultas, cirurgias e exames de imagem ──
+        const espUpper = especialidade.toUpperCase();
+        const LAB_KEYWORDS = [
+          'ÁCIDO ÚRICO', 'ACIDO URICO', 'ANTIBIOGRAMA', 'BILIRRUBINA', 'CREATININA',
+          'CULTURA DE', 'DOSAGEM', 'FOSFATASE', 'GAMA-GLUTAMIL', 'GLICOSE', 'GLICEMIA',
+          'HEMOGLOBINA GLICADA', 'HEMOGRAMA', 'HORMÔNIO', 'HORMONIO', 'IMUNOFENOTIPAGEM',
+          'LIPIDOGRAMA', 'COLESTEROL', 'TRIGLICERÍDEO', 'TRIGLICERIDEOS',
+          'PARASITOLÓGICO', 'PARASITOLOGICO', 'PARCIAL DE URINA', 'EAS',
+          'PESQUISA DE SANGUE OCULTO', 'PROTEÍNA C REATIVA', 'PROTEINA C REATIVA',
+          'PROTEÍNAS TOTAIS', 'PROTEINAS TOTAIS', 'PSA', 'ANTÍGENO PROSTÁTICO',
+          'ANTIGENO PROSTATICO', 'TESTOSTERONA', 'TIREOIDI', 'T3', 'T4',
+          'HBA1C', 'PCR',
+        ];
+        const isLabExam = LAB_KEYWORDS.some(kw => espUpper.includes(kw));
+        if (isLabExam) {
+          continue; // Pular exames laboratoriais
+        }
+
         parsedList.push({ cpf, cns, nome, cid, hipotese, codigoSigtap, cnesSol, cnesExec, dataSol, dataAut, dataExec, prioridade, status, obs: obsArr.join(' | '), competencia, procIdFromEsp });
       }
 
@@ -889,6 +907,7 @@ export default function Solicitacoes() {
       const solRows: any[] = [];
       let skippedCount = 0;
       let dupCount = 0;
+      const labSkippedCount = importData.length - parsedList.length;
 
       for (const pr of parsedList) {
         let pacienteId = '';
@@ -951,7 +970,8 @@ export default function Solicitacoes() {
       }
 
       if (dupCount > 0) console.log(`[Import] ${dupCount} duplicatas ignoradas`);
-      console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${dupCount} duplicatas, ${createdPacientes} pacientes criados`);
+      if (labSkippedCount > 0) console.log(`[Import] ${labSkippedCount} exames laboratoriais ignorados`);
+      console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${dupCount} duplicatas, ${labSkippedCount} lab ignorados, ${createdPacientes} pacientes criados`);
 
       if (solRows.length === 0) {
         toast({ title: dupCount > 0 ? 'Todos já importados' : 'Nenhum registro importado', description: dupCount > 0 ? `${dupCount} registros já existem no sistema.` : `${skippedCount} registros não puderam ser associados.`, variant: dupCount > 0 ? 'default' : 'destructive' });
@@ -971,6 +991,7 @@ export default function Solicitacoes() {
       queryClient.invalidateQueries({ queryKey: ['pacientes-select'] });
       const parts = [`${solRows.length} importadas`];
       if (dupCount > 0) parts.push(`${dupCount} duplicatas ignoradas`);
+      if (labSkippedCount > 0) parts.push(`${labSkippedCount} exames laboratoriais filtrados`);
       if (createdPacientes > 0) parts.push(`${createdPacientes} pacientes criados`);
       toast({ title: `${solRows.length} solicitações importadas!`, description: parts.join(', ') + '.' });
       setShowImport(false);
