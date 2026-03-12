@@ -1,0 +1,1 @@
+DELETE FROM public.solicitacoes WHERE id IN ('6462cdb5-c768-4b7a-bb6e-219ec27a2a53', '44501ab3-bf51-4220-b2d6-319572f92c06');
