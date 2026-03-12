@@ -559,7 +559,7 @@ export default function PortalTransparencia() {
                           <TableBody>
                             {resultados.map((r, i) => {
                               const s = STATUS_LABELS[r.status] ?? { label: r.status, color: 'bg-muted text-muted-foreground' };
-                              const p = PRIORIDADE_LABELS[r.prioridade] ?? { label: r.prioridade, color: 'bg-muted text-muted-foreground' };
+                              const p = PRIORIDADE_LABELS[r.prioridade] ?? PRIORIDADE_LABELS['prioritario'];
                               return (
                                 <TableRow key={i} className="hover:bg-muted/30">
                                   <TableCell className="font-mono text-sm font-medium text-primary">{r.protocolo ?? '—'}</TableCell>
