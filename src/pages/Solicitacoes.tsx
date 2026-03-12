@@ -1348,7 +1348,7 @@ export default function Solicitacoes() {
                           <TableHead className="text-xs">#</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">Paciente</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">CPF</TableHead>
-                          <TableHead className="text-xs whitespace-nowrap">Procedimento</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Especialidade / Exame</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">CID</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">Caráter</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">Data Solic.</TableHead>
