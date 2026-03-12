@@ -408,14 +408,24 @@ export default function Solicitacoes() {
   const getPacienteTelefone = (sol: any): string | null => {
     return sol?.pacientes?.telefone ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.telefone ?? null;
   };
+  const getEspecialidade = (sol: any): string | null => {
+    // Extrair "ESP: ..." das observações (salvo na importação)
+    const obs = sol?.observacoes ?? '';
+    const match = obs.match(/ESP:\s*([^|]+)/);
+    return match ? match[1].trim() : null;
+  };
   const getProcLabel = (sol: any) => {
-    // Priorizar especialidade/exame (hipotese_diagnostica) sobre código SIGTAP genérico
-    if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
+    // 1) Especialidade importada (DS_CBO_OCUPACAO)
+    const esp = getEspecialidade(sol);
+    if (esp) return esp;
+    // 2) Procedimento SIGTAP vinculado
     if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
     if (sol?.procedimento_id) {
       const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
       if (p) return `${p.codigo} — ${p.descricao}`;
     }
+    // 3) Hipótese diagnóstica / CID
+    if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
     if (sol?.cid10) return `CID: ${sol.cid10}`;
     return null;
   };
@@ -597,10 +607,10 @@ export default function Solicitacoes() {
         const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
         const especialidade = s(row['DS_CBO_OCUPACAO']).trim();
-        const hipotese = especialidade || cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
+        const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
         const nomeSol = s(row['NO_CNES_SOLICITANTE']);
         const nomeExec = s(row['NO_CNES_EXECUTANTE']);
-        const cbo = s(row['DS_CBO_OCUPACAO'] || row['CO_CBO_OCUPACAO']);
+        const cbo = s(row['CO_CBO_OCUPACAO']);
         const mod = s(row['NO_MODALIDADE_ASSISTENCIAL'] || row['CO_MODALIDADE_ASSISTENCIAL']);
         const just = s(row['DS_JUSTIFICATIVA']);
 
@@ -649,6 +659,7 @@ export default function Solicitacoes() {
         }
 
         const obsArr = [
+          especialidade ? `ESP: ${especialidade}` : '',
           idLocal ? `ID_LOCAL: ${idLocal}` : '', hipotese,
           cbo ? `CBO: ${cbo}` : '', mod ? `MOD: ${mod}` : '',
           nomeSol ? `SOL: ${nomeSol}` : '', nomeExec ? `EXEC: ${nomeExec}` : '',

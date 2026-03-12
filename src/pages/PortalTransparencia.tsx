@@ -112,7 +112,7 @@ export default function PortalTransparencia() {
       supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
         .eq('municipio_id', mid).eq('prioridade', 'urgente').in('status', ['pendente', 'em_analise']),
       supabase.from('solicitacoes')
-        .select('prioridade, procedimento_id, hipotese_diagnostica, cid10, procedimentos(descricao)')
+        .select('prioridade, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(descricao)')
         .eq('municipio_id', mid)
         .in('status', ['pendente', 'em_analise', 'agendada']),
     ]);
@@ -127,7 +127,9 @@ export default function PortalTransparencia() {
     // Agrupar por procedimento e contar prioridades
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of (filaData.data ?? []) as any[]) {
-      const proc = sol.hipotese_diagnostica ?? sol.procedimentos?.descricao ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
+      const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
+      const esp = espMatch ? espMatch[1].trim() : null;
+      const proc = esp ?? sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
       grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
       grouped[proc].total += 1;
@@ -196,7 +198,7 @@ export default function PortalTransparencia() {
     // Buscar solicitações do paciente com procedimento
     const { data: sols } = await supabase
       .from('solicitacoes')
-      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, procedimentos(descricao)')
+      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(descricao)')
       .eq('paciente_id', paciente.id)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -215,7 +217,9 @@ export default function PortalTransparencia() {
           .lte('data_solicitacao', sol.data_solicitacao);
         posicao = count ?? null;
       }
-      const procName = sol.hipotese_diagnostica ?? sol.procedimentos?.descricao ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
+      const espMatch2 = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
+      const esp2 = espMatch2 ? espMatch2[1].trim() : null;
+      const procName = esp2 ?? sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
