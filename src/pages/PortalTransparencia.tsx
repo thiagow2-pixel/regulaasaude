@@ -60,7 +60,7 @@ export default function PortalTransparencia() {
   const [municipioNaoEncontrado, setMunicipioNaoEncontrado] = useState(false);
   const [abaAtiva, setAbaAtiva] = useState<'fila' | 'consulta'>('fila');
 
-  const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0, urgentes: 0 });
+  const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0 });
   const [fila, setFila] = useState<FilaAgrupada[]>([]);
   const [loadingStats, setLoadingStats] = useState(false);
 
