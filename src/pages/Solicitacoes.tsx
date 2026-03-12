@@ -1470,7 +1470,7 @@ export default function Solicitacoes() {
               <p>• <strong>CO_CARATER_SOLICITACAO:</strong> 1 = Eletivo, 2 = Urgência</p>
               <p>• <strong>CO_STATUS / NO_STATUS:</strong> 1=Pendente, 2=Agendada, 3=Cancelada, 5=Atendido</p>
               <p>• <strong>CO_CNES_SOLICITANTE / CO_CNES_EXECUTANTE:</strong> CNES (7 dígitos)</p>
-              <p>• <strong>DT_SOLICITACAO / DT_AUTORIZACAO / DT_EXECUCAO:</strong> Data no formato YYYY-MM-DD</p>
+              <p>• <strong>DT_SOLICITACAO / DT_AUTORIZACAO / DT_EXECUCAO:</strong> Data (DD/MM/YYYY, DD-MM-YYYY ou YYYY-MM-DD)</p>
               <p className="mt-1 text-muted-foreground">Também aceita o formato antigo (DOCUMENTO_PACIENTE, CODIGO_SIGTAP) e arquivos Excel (.xlsx).</p>
             </div>
 
