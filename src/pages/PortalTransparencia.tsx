@@ -201,7 +201,7 @@ export default function PortalTransparencia() {
     // Buscar solicitações do paciente com procedimento
     const { data: sols } = await supabase
       .from('solicitacoes')
-      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(descricao)')
+      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(codigo, descricao)')
       .eq('paciente_id', paciente.id)
       .order('created_at', { ascending: false })
       .limit(20);
