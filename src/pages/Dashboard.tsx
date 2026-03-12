@@ -413,7 +413,6 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="space-y-3">
               {[
-                { prioridade: 'urgente', label: 'Urgentes', value: stats.fila_urgente, color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
                 { prioridade: 'prioritario', label: 'Prioritários', value: stats.fila_prioritario, color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' },
                 { prioridade: 'eletivo', label: 'Eletivos', value: stats.fila_eletivo, color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
               ].map(item => (
