@@ -173,11 +173,14 @@ export default function FilaRegulacao() {
 
   const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find(p => p.id === sol?.paciente_id)?.nome ?? '...';
   const getProcLabel = (sol: any) => {
-    // 1) Especialidade importada (ESP: ...) nas observações
     const obs = sol?.observacoes ?? '';
+    // 1) ESP: (novo formato)
     const espMatch = obs.match(/ESP:\s*([^|]+)/);
     if (espMatch) return espMatch[1].trim();
-    // 2) Procedimento SIGTAP vinculado
+    // 2) CBO: (formato antigo)
+    const cboMatch = obs.match(/CBO:\s*([^|]+)/);
+    if (cboMatch) return cboMatch[1].trim();
+    // 3) Procedimento SIGTAP vinculado
     if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
     if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
     if (sol?.cid10) return `CID: ${sol.cid10}`;

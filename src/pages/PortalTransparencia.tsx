@@ -104,10 +104,14 @@ export default function PortalTransparencia() {
   }, [ibge]);
 
   const getLabel = (sol: any): string => {
-    // 1) Especialidade importada (DS_CBO_OCUPACAO salva como ESP: nas observações)
-    const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
+    const obs = sol.observacoes ?? '';
+    // 1) ESP: (novo formato)
+    const espMatch = obs.match(/ESP:\s*([^|]+)/);
     if (espMatch) return espMatch[1].trim();
-    // 2) Procedimento SIGTAP vinculado
+    // 2) CBO: (formato antigo importado) — ex: "CBO: Médico angiologista"
+    const cboMatch = obs.match(/CBO:\s*([^|]+)/);
+    if (cboMatch) return cboMatch[1].trim();
+    // 3) Procedimento SIGTAP vinculado
     if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
     return 'Procedimento não especificado';
   };
