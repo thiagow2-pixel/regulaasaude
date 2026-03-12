@@ -127,7 +127,9 @@ export default function PortalTransparencia() {
     // Agrupar por procedimento e contar prioridades
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of (filaData.data ?? []) as any[]) {
-      const proc = sol.hipotese_diagnostica ?? sol.procedimentos?.descricao ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
+      const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
+      const esp = espMatch ? espMatch[1].trim() : null;
+      const proc = esp ?? sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não informado');
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
       grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
       grouped[proc].total += 1;
