@@ -553,7 +553,7 @@ export default function PortalTransparencia() {
                           <TableHeader>
                             <TableRow className="bg-muted/40">
                               <TableHead>Protocolo</TableHead>
-                              <TableHead>Procedimento</TableHead>
+                              <TableHead>Especialidade / Exame</TableHead>
                               <TableHead>Posição na Fila</TableHead>
                               <TableHead>Prioridade</TableHead>
                               <TableHead>Status</TableHead>
