@@ -125,11 +125,36 @@ export default function FilaRegulacao() {
   });
 
   // ── Helpers ──
-  // Para enfermeiros, filtrar apenas solicitações de pacientes do seu posto
   const pacienteIds = new Set(pacientes?.map(p => p.id) ?? []);
-  const filteredPendentes = isEnfermeiro
-    ? solsPendentes?.filter(s => pacienteIds.has(s.paciente_id))
-    : solsPendentes;
+
+  // Build unique specialty list from pending solicitations
+  const especialidades = (() => {
+    const map = new Map<string, string>();
+    solsPendentes?.forEach(s => {
+      if (s.procedimentos) {
+        map.set(s.procedimento_id, `${s.procedimentos.codigo} — ${s.procedimentos.descricao}`);
+      }
+    });
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  })();
+
+  // Apply filters: enfermeiro, prioridade, especialidade, search
+  const filteredPendentes = (() => {
+    let list = solsPendentes ?? [];
+    if (isEnfermeiro) list = list.filter(s => pacienteIds.has(s.paciente_id));
+    if (filterEspecialidade !== 'todos') list = list.filter(s => s.procedimento_id === filterEspecialidade);
+    if (searchText.trim()) {
+      const q = searchText.toLowerCase();
+      list = list.filter(s => {
+        const nome = (s.pacientes?.nome ?? '').toLowerCase();
+        const proto = (s.protocolo ?? '').toLowerCase();
+        const proc = s.procedimentos ? `${s.procedimentos.codigo} ${s.procedimentos.descricao}`.toLowerCase() : '';
+        return nome.includes(q) || proto.includes(q) || proc.includes(q);
+      });
+    }
+    return list;
+  })();
+
   const filteredAgendadas = isEnfermeiro
     ? solsAgendadas?.filter(s => pacienteIds.has(s.paciente_id))
     : solsAgendadas;
