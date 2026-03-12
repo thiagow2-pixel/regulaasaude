@@ -755,7 +755,7 @@ export default function Solicitacoes() {
         let competencia: string | null = null;
         if (dataSol && dataSol.length >= 7) competencia = dataSol.substring(0, 7);
 
-        parsedList.push({ cpf, cns, nome, cid, hipotese, codigoSigtap, cnesSol, cnesExec, dataSol, dataAut, dataExec, prioridade, status, obs: obsArr.join(' | '), competencia });
+        parsedList.push({ cpf, cns, nome, cid, hipotese, codigoSigtap, cnesSol, cnesExec, dataSol, dataAut, dataExec, prioridade, status, obs: obsArr.join(' | '), competencia, procIdFromEsp });
       }
 
       // ── 3) Criar pacientes novos em lotes de 100 ──
