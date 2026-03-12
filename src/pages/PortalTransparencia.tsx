@@ -16,6 +16,9 @@ import { HelpSystem } from '@/components/HelpSystem';
 
 interface FilaAgrupada {
   procedimento: string;
+  solicitados: number;
+  agendados: number;
+  realizados: number;
   urgente: number;
   prioritario: number;
   eletivo: number;
@@ -100,44 +103,48 @@ export default function PortalTransparencia() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ibge]);
 
+  const getLabel = (sol: any): string => {
+    const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
+    if (espMatch) return espMatch[1].trim();
+    if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
+    return 'Procedimento não especificado';
+  };
+
   const carregarDados = async (mid: string) => {
     setLoadingStats(true);
-    const [naFila, agendados, realizados, urgentes, filaData] = await Promise.all([
-      supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
-        .eq('municipio_id', mid).in('status', ['pendente', 'em_analise']),
-      supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
-        .eq('municipio_id', mid).eq('status', 'agendada'),
-      supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
-        .eq('municipio_id', mid).eq('status', 'realizada'),
-      supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
-        .eq('municipio_id', mid).eq('prioridade', 'urgente').in('status', ['pendente', 'em_analise']),
-      supabase.from('solicitacoes')
-        .select('prioridade, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(codigo, descricao)')
-        .eq('municipio_id', mid)
-        .in('status', ['pendente', 'em_analise', 'agendada'])
-        .limit(5000),
-    ]);
 
-    setStats({
-      naFila: naFila.count ?? 0,
-      agendados: agendados.count ?? 0,
-      realizados: realizados.count ?? 0,
-      urgentes: urgentes.count ?? 0,
-    });
+    // Buscar TODAS as solicitações (pendente, em_analise, agendada, realizada)
+    const { data: allSols } = await supabase
+      .from('solicitacoes')
+      .select('prioridade, status, procedimento_id, observacoes, procedimentos(descricao)')
+      .eq('municipio_id', mid)
+      .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
+      .limit(10000);
 
-    // Agrupar usando mesma lógica do módulo Solicitações (getProcLabel)
+    const sols = allSols ?? [];
+
+    // Stats
+    const naFila = sols.filter(s => ['pendente', 'em_analise'].includes(s.status)).length;
+    const agendados = sols.filter(s => s.status === 'agendada').length;
+    const realizados = sols.filter(s => s.status === 'realizada').length;
+    const urgentes = sols.filter(s => s.prioridade === 'urgente' && ['pendente', 'em_analise'].includes(s.status)).length;
+    setStats({ naFila, agendados, realizados, urgentes });
+
+    // Agrupar por Especialidade/Exame (mesma lógica do módulo Solicitações)
     const grouped: Record<string, FilaAgrupada> = {};
-    for (const sol of (filaData.data ?? []) as any[]) {
-      // 1) ESP importada, 2) Procedimento SIGTAP vinculado, 3) Hipótese, 4) CID, 5) Genérico
-      const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
-      const esp = espMatch ? espMatch[1].trim() : null;
-      const procDesc = sol.procedimentos?.descricao ?? null;
-      const proc = esp ?? procDesc ?? 'Procedimento não especificado';
-      if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
-      grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
-      grouped[proc].total += 1;
+    for (const sol of sols as any[]) {
+      const proc = getLabel(sol);
+      if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
+      const g = grouped[proc];
+      // Status
+      if (['pendente', 'em_analise'].includes(sol.status)) g.solicitados += 1;
+      else if (sol.status === 'agendada') g.agendados += 1;
+      else if (sol.status === 'realizada') g.realizados += 1;
+      // Prioridade
+      g[sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
+      g.total += 1;
     }
-    const agrupada = Object.values(grouped).sort((a, b) => b.urgente - a.urgente || b.total - a.total);
+    const agrupada = Object.values(grouped).sort((a, b) => b.total - a.total);
     setFila(agrupada);
     setLoadingStats(false);
   };
@@ -220,9 +227,7 @@ export default function PortalTransparencia() {
           .lte('data_solicitacao', sol.data_solicitacao);
         posicao = count ?? null;
       }
-      const espMatch2 = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
-      const esp2 = espMatch2 ? espMatch2[1].trim() : null;
-      const procName = esp2 ?? sol.procedimentos?.descricao ?? 'Procedimento não especificado';
+      const procName = getLabel(sol);
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
@@ -399,7 +404,10 @@ export default function PortalTransparencia() {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40">
-                      <TableHead>Procedimento</TableHead>
+                      <TableHead>Especialidade / Exame</TableHead>
+                      <TableHead className="text-center text-orange-600">Solicitados</TableHead>
+                      <TableHead className="text-center text-purple-600">Agendados</TableHead>
+                      <TableHead className="text-center text-teal-600">Realizados</TableHead>
                       <TableHead className="text-center text-red-700">Urgente</TableHead>
                       <TableHead className="text-center text-yellow-700">Prioritário</TableHead>
                       <TableHead className="text-center text-blue-700">Eletivo</TableHead>
@@ -408,16 +416,31 @@ export default function PortalTransparencia() {
                   </TableHeader>
                   <TableBody>
                     {loadingStats ? (
-                      <TableRow><TableCell colSpan={5} className="text-center py-8">
+                      <TableRow><TableCell colSpan={8} className="text-center py-8">
                         <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                       </TableCell></TableRow>
                     ) : fila.length === 0 ? (
-                      <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        Nenhuma solicitação na fila.
+                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                        Nenhuma solicitação encontrada.
                       </TableCell></TableRow>
                     ) : fila.map((f, i) => (
                       <TableRow key={i} className="hover:bg-muted/30">
                         <TableCell className="text-sm font-medium text-foreground">{f.procedimento}</TableCell>
+                        <TableCell className="text-center">
+                          {f.solicitados > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700">{f.solicitados}</span>
+                            : <span className="text-muted-foreground text-xs">0</span>}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {f.agendados > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-700">{f.agendados}</span>
+                            : <span className="text-muted-foreground text-xs">0</span>}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {f.realizados > 0
+                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-700">{f.realizados}</span>
+                            : <span className="text-muted-foreground text-xs">0</span>}
+                        </TableCell>
                         <TableCell className="text-center">
                           {f.urgente > 0
                             ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">{f.urgente}</span>
@@ -530,7 +553,7 @@ export default function PortalTransparencia() {
                           <TableHeader>
                             <TableRow className="bg-muted/40">
                               <TableHead>Protocolo</TableHead>
-                              <TableHead>Procedimento</TableHead>
+                              <TableHead>Especialidade / Exame</TableHead>
                               <TableHead>Posição na Fila</TableHead>
                               <TableHead>Prioridade</TableHead>
                               <TableHead>Status</TableHead>
