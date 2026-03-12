@@ -408,14 +408,24 @@ export default function Solicitacoes() {
   const getPacienteTelefone = (sol: any): string | null => {
     return sol?.pacientes?.telefone ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.telefone ?? null;
   };
+  const getEspecialidade = (sol: any): string | null => {
+    // Extrair "ESP: ..." das observações (salvo na importação)
+    const obs = sol?.observacoes ?? '';
+    const match = obs.match(/ESP:\s*([^|]+)/);
+    return match ? match[1].trim() : null;
+  };
   const getProcLabel = (sol: any) => {
-    // Priorizar especialidade/exame (hipotese_diagnostica) sobre código SIGTAP genérico
-    if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
+    // 1) Especialidade importada (DS_CBO_OCUPACAO)
+    const esp = getEspecialidade(sol);
+    if (esp) return esp;
+    // 2) Procedimento SIGTAP vinculado
     if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
     if (sol?.procedimento_id) {
       const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
       if (p) return `${p.codigo} — ${p.descricao}`;
     }
+    // 3) Hipótese diagnóstica / CID
+    if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
     if (sol?.cid10) return `CID: ${sol.cid10}`;
     return null;
   };
