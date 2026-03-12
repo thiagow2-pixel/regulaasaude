@@ -16,8 +16,9 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
 import {
-  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash
+  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash, Search, Stethoscope
 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 
 type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
 type StatusSol = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
@@ -54,6 +55,8 @@ export default function FilaRegulacao() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
+  const [filterEspecialidade, setFilterEspecialidade] = useState<string>('todos');
+  const [searchText, setSearchText] = useState('');
   const [filterView, setFilterView] = useState<'fila' | 'agendadas'>('fila');
   const [confirmRealizadaId, setConfirmRealizadaId] = useState<string | null>(null);
 
@@ -122,11 +125,36 @@ export default function FilaRegulacao() {
   });
 
   // ── Helpers ──
-  // Para enfermeiros, filtrar apenas solicitações de pacientes do seu posto
   const pacienteIds = new Set(pacientes?.map(p => p.id) ?? []);
-  const filteredPendentes = isEnfermeiro
-    ? solsPendentes?.filter(s => pacienteIds.has(s.paciente_id))
-    : solsPendentes;
+
+  // Build unique specialty list from pending solicitations
+  const especialidades = (() => {
+    const map = new Map<string, string>();
+    solsPendentes?.forEach(s => {
+      if (s.procedimentos) {
+        map.set(s.procedimento_id, `${s.procedimentos.codigo} — ${s.procedimentos.descricao}`);
+      }
+    });
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  })();
+
+  // Apply filters: enfermeiro, prioridade, especialidade, search
+  const filteredPendentes = (() => {
+    let list = solsPendentes ?? [];
+    if (isEnfermeiro) list = list.filter(s => pacienteIds.has(s.paciente_id));
+    if (filterEspecialidade !== 'todos') list = list.filter(s => s.procedimento_id === filterEspecialidade);
+    if (searchText.trim()) {
+      const q = searchText.toLowerCase();
+      list = list.filter(s => {
+        const nome = (s.pacientes?.nome ?? '').toLowerCase();
+        const proto = (s.protocolo ?? '').toLowerCase();
+        const proc = s.procedimentos ? `${s.procedimentos.codigo} ${s.procedimentos.descricao}`.toLowerCase() : '';
+        return nome.includes(q) || proto.includes(q) || proc.includes(q);
+      });
+    }
+    return list;
+  })();
+
   const filteredAgendadas = isEnfermeiro
     ? solsAgendadas?.filter(s => pacienteIds.has(s.paciente_id))
     : solsAgendadas;
@@ -192,20 +220,47 @@ export default function FilaRegulacao() {
           </div>
 
           {filterView === 'fila' && (
-            <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
-              <SelectTrigger className="w-44">
-                <SelectValue placeholder="Filtrar prioridade" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todas prioridades</SelectItem>
-                <SelectItem value="urgente">🔴 Urgentes</SelectItem>
-                <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
-                <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
-              </SelectContent>
-            </Select>
+            <>
+              <Select value={filterEspecialidade} onValueChange={setFilterEspecialidade}>
+                <SelectTrigger className="w-56">
+                  <Stethoscope className="w-4 h-4 mr-1.5 text-muted-foreground" />
+                  <SelectValue placeholder="Especialidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todas especialidades</SelectItem>
+                  {especialidades.map(([id, label]) => (
+                    <SelectItem key={id} value={id} className="text-xs">{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
+                <SelectTrigger className="w-44">
+                  <SelectValue placeholder="Filtrar prioridade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todas prioridades</SelectItem>
+                  <SelectItem value="urgente">🔴 Urgentes</SelectItem>
+                  <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
+                  <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
           )}
         </div>
       </div>
+
+      {/* Search */}
+      {filterView === 'fila' && (
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar paciente, protocolo ou procedimento..."
+            className="pl-9"
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
+          />
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-4">
