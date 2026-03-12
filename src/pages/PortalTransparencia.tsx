@@ -211,23 +211,41 @@ export default function PortalTransparencia() {
     const realizados = sols.filter(s => s.status === 'realizada').length;
     setStats({ naFila, agendados, realizados });
 
-    // Agrupar por categoria (agrupa ultrassonografias, tomografias, etc.)
-    const grouped: Record<string, FilaAgrupada> = {};
+    // Agrupar por categoria + sub-especialidade
+    const grouped: Record<string, { main: FilaAgrupada; subs: Record<string, FilaAgrupada> }> = {};
     for (const sol of sols as any[]) {
       const rawLabel = getLabel(sol);
-      const proc = getGroupLabel(rawLabel);
-      if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
-      const g = grouped[proc];
+      const groupName = getGroupLabel(rawLabel);
+      if (!grouped[groupName]) {
+        grouped[groupName] = {
+          main: { procedimento: groupName, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0, subs: [] },
+          subs: {}
+        };
+      }
+      const g = grouped[groupName].main;
+      // Sub-especialidade (se diferente do grupo)
+      const subName = rawLabel !== groupName ? rawLabel : groupName;
+      if (!grouped[groupName].subs[subName]) {
+        grouped[groupName].subs[subName] = { procedimento: subName, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
+      }
+      const sub = grouped[groupName].subs[subName];
       // Status
-      if (['pendente', 'em_analise'].includes(sol.status)) g.solicitados += 1;
-      else if (sol.status === 'agendada') g.agendados += 1;
-      else if (sol.status === 'realizada') g.realizados += 1;
-      // Prioridade — urgente tratado como prioritario
+      if (['pendente', 'em_analise'].includes(sol.status)) { g.solicitados += 1; sub.solicitados += 1; }
+      else if (sol.status === 'agendada') { g.agendados += 1; sub.agendados += 1; }
+      else if (sol.status === 'realizada') { g.realizados += 1; sub.realizados += 1; }
+      // Prioridade
       const prio = sol.prioridade === 'urgente' ? 'prioritario' : sol.prioridade;
       g[prio as 'prioritario' | 'eletivo'] += 1;
+      sub[prio as 'prioritario' | 'eletivo'] += 1;
       g.total += 1;
+      sub.total += 1;
     }
-    const agrupada = Object.values(grouped).sort((a, b) => b.total - a.total);
+    const agrupada = Object.values(grouped)
+      .map(({ main, subs }) => ({
+        ...main,
+        subs: Object.values(subs).sort((a, b) => b.total - a.total),
+      }))
+      .sort((a, b) => b.total - a.total);
     setFila(agrupada);
     setLoadingStats(false);
   };
