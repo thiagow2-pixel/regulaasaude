@@ -989,7 +989,7 @@ export default function Solicitacoes() {
                   </TableCell>
                 </TableRow>
               ) : data?.data?.map(sol => {
-                const pConf = prioridadeConfig[sol.prioridade];
+                const pConf = prioridadeConfig[sol.prioridade as Prioridade] ?? prioridadeConfig.prioritario;
                 const sConf = statusConfig[sol.status] ?? statusConfig['pendente'];
                 const StatusIcon = sConf.icon;
                 const procLabel = getProcLabel(sol);
