@@ -269,15 +269,6 @@ export default function FilaRegulacao() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-4">
-        <Card className="shadow-card border-destructive/20" style={{ backgroundColor: 'hsl(var(--destructive) / 0.05)' }}>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-destructive">Urgentes na Fila</p>
-              <p className="text-3xl font-bold text-destructive">{urgentes}</p>
-            </div>
-            <AlertCircle className="w-8 h-8 text-destructive opacity-50" />
-          </CardContent>
-        </Card>
         <Card className="shadow-card border-border bg-accent">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
