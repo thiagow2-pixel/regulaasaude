@@ -220,20 +220,47 @@ export default function FilaRegulacao() {
           </div>
 
           {filterView === 'fila' && (
-            <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
-              <SelectTrigger className="w-44">
-                <SelectValue placeholder="Filtrar prioridade" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todas prioridades</SelectItem>
-                <SelectItem value="urgente">🔴 Urgentes</SelectItem>
-                <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
-                <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
-              </SelectContent>
-            </Select>
+            <>
+              <Select value={filterEspecialidade} onValueChange={setFilterEspecialidade}>
+                <SelectTrigger className="w-56">
+                  <Stethoscope className="w-4 h-4 mr-1.5 text-muted-foreground" />
+                  <SelectValue placeholder="Especialidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todas especialidades</SelectItem>
+                  {especialidades.map(([id, label]) => (
+                    <SelectItem key={id} value={id} className="text-xs">{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
+                <SelectTrigger className="w-44">
+                  <SelectValue placeholder="Filtrar prioridade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todas prioridades</SelectItem>
+                  <SelectItem value="urgente">🔴 Urgentes</SelectItem>
+                  <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
+                  <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
           )}
         </div>
       </div>
+
+      {/* Search */}
+      {filterView === 'fila' && (
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar paciente, protocolo ou procedimento..."
+            className="pl-9"
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
+          />
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-4">
