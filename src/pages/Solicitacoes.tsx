@@ -405,16 +405,32 @@ export default function Solicitacoes() {
   // ── Helpers ──
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
   const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.nome ?? '...';
+  const getPacienteTelefone = (sol: any): string | null => {
+    return sol?.pacientes?.telefone ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.telefone ?? null;
+  };
   const getProcLabel = (sol: any) => {
     if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
     if (sol?.procedimento_id) {
       const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
       if (p) return `${p.codigo} — ${p.descricao}`;
     }
-    // Fallback: extract from hipotese_diagnostica or CID
     if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
     if (sol?.cid10) return `CID: ${sol.cid10}`;
     return null;
+  };
+
+  const gerarLinkWhatsApp = (sol: any) => {
+    const telefone = getPacienteTelefone(sol);
+    if (!telefone) return null;
+    const num = telefone.replace(/\D/g, '');
+    const fone = num.length <= 11 ? `55${num}` : num;
+    const nome = getPacienteName(sol);
+    const dataAg = sol.data_agendamento ? fmtDate(sol.data_agendamento) : '';
+    const proc = getProcLabel(sol);
+    const msg = encodeURIComponent(
+      `Olá ${nome}! 🏥\n\nInformamos que sua consulta/procedimento${proc ? ` (${proc})` : ''} foi *agendada* para o dia *${dataAg}*.\n\nPor favor, compareça ao local indicado com seus documentos.\n\nQualquer dúvida, entre em contato conosco.\n\nAtenciosamente,\nSecretaria de Saúde`
+    );
+    return `https://wa.me/${fone}?text=${msg}`;
   };
 
   // ── Excel Import Handlers ──
