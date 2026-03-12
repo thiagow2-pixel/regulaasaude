@@ -30,7 +30,7 @@ import { fmtDate } from '@/lib/dateUtils';
 import * as XLSX from 'xlsx';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
+type Prioridade = 'prioritario' | 'eletivo';
 type Status = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
 interface Solicitacao {
