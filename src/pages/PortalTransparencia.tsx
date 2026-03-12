@@ -22,6 +22,7 @@ interface FilaAgrupada {
   prioritario: number;
   eletivo: number;
   total: number;
+  subs?: FilaAgrupada[]; // sub-especialidades dentro do grupo
 }
 
 interface ConsultaIndividual {
