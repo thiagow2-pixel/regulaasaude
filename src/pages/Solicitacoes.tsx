@@ -991,6 +991,7 @@ export default function Solicitacoes() {
       queryClient.invalidateQueries({ queryKey: ['pacientes-select'] });
       const parts = [`${solRows.length} importadas`];
       if (dupCount > 0) parts.push(`${dupCount} duplicatas ignoradas`);
+      if (labSkippedCount > 0) parts.push(`${labSkippedCount} exames laboratoriais filtrados`);
       if (createdPacientes > 0) parts.push(`${createdPacientes} pacientes criados`);
       toast({ title: `${solRows.length} solicitações importadas!`, description: parts.join(', ') + '.' });
       setShowImport(false);
