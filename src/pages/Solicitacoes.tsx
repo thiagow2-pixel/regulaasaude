@@ -24,7 +24,7 @@ import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
   XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
-  CalendarDays, Upload, FileSpreadsheet, Building2
+  CalendarDays, Upload, FileSpreadsheet, Building2, MessageCircle
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import * as XLSX from 'xlsx';
@@ -55,7 +55,7 @@ interface Solicitacao {
   competencia: string | null;
 }
 
-interface Paciente { id: string; nome: string; cns: string | null; cpf: string | null; }
+interface Paciente { id: string; nome: string; cns: string | null; cpf: string | null; telefone: string | null; }
 interface PostoSaude { id: string; nome: string; cnes: string | null; }
 interface UnidadeSaude { id: string; nome: string; cnes: string | null; }
 interface Procedimento { id: string; codigo: string; descricao: string; complexidade: string | null; }
@@ -141,7 +141,7 @@ export default function Solicitacoes() {
   const { data: pacientes } = useQuery({
     queryKey: ['pacientes-select'],
     queryFn: async () => {
-      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf').eq('ativo', true).order('nome').limit(500);
+      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf, telefone').eq('ativo', true).order('nome').limit(500);
       return (data ?? []) as Paciente[];
     },
   });
@@ -191,7 +191,7 @@ export default function Solicitacoes() {
         matchingPatientIds = (matchedPacientes ?? []).map(p => p.id);
       }
 
-      let q = supabase.from('solicitacoes').select('*, pacientes(nome, cpf), procedimentos(codigo, descricao)', { count: 'exact' });
+      let q = supabase.from('solicitacoes').select('*, pacientes(nome, cpf, telefone), procedimentos(codigo, descricao)', { count: 'exact' });
       if (filterStatus !== 'todos') q = q.eq('status', filterStatus as Status);
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
 
@@ -405,16 +405,32 @@ export default function Solicitacoes() {
   // ── Helpers ──
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
   const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.nome ?? '...';
+  const getPacienteTelefone = (sol: any): string | null => {
+    return sol?.pacientes?.telefone ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.telefone ?? null;
+  };
   const getProcLabel = (sol: any) => {
     if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
     if (sol?.procedimento_id) {
       const p = allProcedimentos?.find((p: any) => p.id === sol.procedimento_id);
       if (p) return `${p.codigo} — ${p.descricao}`;
     }
-    // Fallback: extract from hipotese_diagnostica or CID
     if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
     if (sol?.cid10) return `CID: ${sol.cid10}`;
     return null;
+  };
+
+  const gerarLinkWhatsApp = (sol: any) => {
+    const telefone = getPacienteTelefone(sol);
+    if (!telefone) return null;
+    const num = telefone.replace(/\D/g, '');
+    const fone = num.length <= 11 ? `55${num}` : num;
+    const nome = getPacienteName(sol);
+    const dataAg = sol.data_agendamento ? fmtDate(sol.data_agendamento) : '';
+    const proc = getProcLabel(sol);
+    const msg = encodeURIComponent(
+      `Olá ${nome}! 🏥\n\nInformamos que sua consulta/procedimento${proc ? ` (${proc})` : ''} foi *agendada* para o dia *${dataAg}*.\n\nPor favor, compareça ao local indicado com seus documentos.\n\nQualquer dúvida, entre em contato conosco.\n\nAtenciosamente,\nSecretaria de Saúde`
+    );
+    return `https://wa.me/${fone}?text=${msg}`;
   };
 
   // ── Excel Import Handlers ──
@@ -919,6 +935,20 @@ export default function Solicitacoes() {
                             tipo="solicitacao"
                           />
                         )}
+                        {sol.status === 'agendada' && (() => {
+                          const link = gerarLinkWhatsApp(sol);
+                          return link ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                              onClick={() => window.open(link, '_blank')}
+                              title="Enviar agendamento via WhatsApp"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </Button>
+                          ) : null;
+                        })()}
                         <Button size="sm" variant="ghost" onClick={() => handleOpen(sol)} className="h-8 w-8 p-0">
                           <Edit className="w-4 h-4" />
                         </Button>
