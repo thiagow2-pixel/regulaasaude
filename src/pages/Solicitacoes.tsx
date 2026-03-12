@@ -705,8 +705,7 @@ export default function Solicitacoes() {
 
         const carater = s(row['CO_CARATER_SOLICITACAO'] || row['NO_CARATER_SOLICITACAO'] || row['CODIGO_CARTER_SOLICITACAO']);
         let prioridade: Prioridade = 'eletivo';
-        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên')) prioridade = 'urgente';
-        else if (carater.toLowerCase().includes('priorit')) prioridade = 'prioritario';
+        if (carater === '2' || carater.toLowerCase().includes('urgente') || carater.toLowerCase().includes('urgên') || carater.toLowerCase().includes('priorit')) prioridade = 'prioritario';
 
         const stRaw = s(row['CO_STATUS'] || row['NO_STATUS'] || row['STATUS'] || '1');
         let status: Status = 'pendente';
