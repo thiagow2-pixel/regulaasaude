@@ -649,6 +649,7 @@ export default function Solicitacoes() {
         }
 
         const obsArr = [
+          especialidade ? `ESP: ${especialidade}` : '',
           idLocal ? `ID_LOCAL: ${idLocal}` : '', hipotese,
           cbo ? `CBO: ${cbo}` : '', mod ? `MOD: ${mod}` : '',
           nomeSol ? `SOL: ${nomeSol}` : '', nomeExec ? `EXEC: ${nomeExec}` : '',
