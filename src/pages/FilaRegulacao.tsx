@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
-type Prioridade = 'urgente' | 'prioritario' | 'eletivo';
+type Prioridade = 'prioritario' | 'eletivo';
 type StatusSol = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
 interface Solicitacao {
