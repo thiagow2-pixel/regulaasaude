@@ -104,16 +104,11 @@ export default function PortalTransparencia() {
   }, [ibge]);
 
   const getLabel = (sol: any): string => {
-    // Mesma lógica do getProcLabel do módulo Solicitações
-    // 1) Especialidade importada (ESP: nas observações)
+    // 1) Especialidade importada (DS_CBO_OCUPACAO salva como ESP: nas observações)
     const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
     if (espMatch) return espMatch[1].trim();
-    // 2) Procedimento SIGTAP vinculado via join
+    // 2) Procedimento SIGTAP vinculado
     if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
-    // 3) Hipótese diagnóstica (muitas vezes contém a especialidade)
-    if (sol.hipotese_diagnostica) return sol.hipotese_diagnostica;
-    // 4) CID
-    if (sol.cid10) return `CID: ${sol.cid10}`;
     return 'Procedimento não especificado';
   };
 
