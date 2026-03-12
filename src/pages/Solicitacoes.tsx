@@ -907,7 +907,7 @@ export default function Solicitacoes() {
       const solRows: any[] = [];
       let skippedCount = 0;
       let dupCount = 0;
-      const labSkipped = importData.length - parsedList.length - (importData.length - parsedList.length); // will count below
+      const labSkippedCount = importData.length - parsedList.length;
 
       for (const pr of parsedList) {
         let pacienteId = '';
