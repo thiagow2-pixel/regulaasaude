@@ -413,7 +413,6 @@ export default function PortalTransparencia() {
                       <TableHead className="text-center text-orange-600">Solicitados</TableHead>
                       <TableHead className="text-center text-purple-600">Agendados</TableHead>
                       <TableHead className="text-center text-teal-600">Realizados</TableHead>
-                      <TableHead className="text-center text-red-700">Urgente</TableHead>
                       <TableHead className="text-center text-yellow-700">Prioritário</TableHead>
                       <TableHead className="text-center text-blue-700">Eletivo</TableHead>
                       <TableHead className="text-center font-bold">Total</TableHead>
