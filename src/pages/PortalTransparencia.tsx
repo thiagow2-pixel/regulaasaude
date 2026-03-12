@@ -47,7 +47,6 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 const PRIORIDADE_LABELS: Record<string, { label: string; color: string }> = {
-  urgente:     { label: 'Urgente',     color: 'bg-red-100 text-red-700' },
   prioritario: { label: 'Prioritário', color: 'bg-yellow-100 text-yellow-700' },
   eletivo:     { label: 'Eletivo',     color: 'bg-blue-100 text-blue-700' },
 };
