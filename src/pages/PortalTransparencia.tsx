@@ -446,11 +446,6 @@ export default function PortalTransparencia() {
                             : <span className="text-muted-foreground text-xs">0</span>}
                         </TableCell>
                         <TableCell className="text-center">
-                          {f.urgente > 0
-                            ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">{f.urgente}</span>
-                            : <span className="text-muted-foreground text-xs">0</span>}
-                        </TableCell>
-                        <TableCell className="text-center">
                           {f.prioritario > 0
                             ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">{f.prioritario}</span>
                             : <span className="text-muted-foreground text-xs">0</span>}
