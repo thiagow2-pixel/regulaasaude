@@ -539,9 +539,28 @@ export default function Solicitacoes() {
             }
           }
         } else if (t.includes('-')) {
-          result = t.split('T')[0];
-        } else if (t.length === 8 && /^\d+$/.test(t)) {
-          result = `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`;
+          const dashParts = t.split('T')[0].split('-');
+          if (dashParts.length === 3) {
+            const expandYear = (v: string) => {
+              if (v.length <= 2) {
+                const n = parseInt(v, 10);
+                return n >= 26 ? `19${v.padStart(2,'0')}` : `20${v.padStart(2,'0')}`;
+              }
+              return v;
+            };
+            if (dashParts[0].length === 4) {
+              // yyyy-mm-dd (ISO)
+              result = `${dashParts[0]}-${dashParts[1].padStart(2,'0')}-${dashParts[2].padStart(2,'0')}`;
+            } else if (dashParts[2].length === 4 || (dashParts[2].length <= 2 && parseInt(dashParts[0]) <= 31)) {
+              // dd-mm-yyyy ou dd-mm-yy (BR)
+              const year = expandYear(dashParts[2]);
+              result = `${year}-${dashParts[1].padStart(2,'0')}-${dashParts[0].padStart(2,'0')}`;
+            } else {
+              result = t.split('T')[0];
+            }
+          } else {
+            result = t.split('T')[0];
+          }
         }
 
         // Validate
@@ -1451,7 +1470,7 @@ export default function Solicitacoes() {
               <p>• <strong>CO_CARATER_SOLICITACAO:</strong> 1 = Eletivo, 2 = Urgência</p>
               <p>• <strong>CO_STATUS / NO_STATUS:</strong> 1=Pendente, 2=Agendada, 3=Cancelada, 5=Atendido</p>
               <p>• <strong>CO_CNES_SOLICITANTE / CO_CNES_EXECUTANTE:</strong> CNES (7 dígitos)</p>
-              <p>• <strong>DT_SOLICITACAO / DT_AUTORIZACAO / DT_EXECUCAO:</strong> Data no formato YYYY-MM-DD</p>
+              <p>• <strong>DT_SOLICITACAO / DT_AUTORIZACAO / DT_EXECUCAO:</strong> Data (DD/MM/YYYY, DD-MM-YYYY ou YYYY-MM-DD)</p>
               <p className="mt-1 text-muted-foreground">Também aceita o formato antigo (DOCUMENTO_PACIENTE, CODIGO_SIGTAP) e arquivos Excel (.xlsx).</p>
             </div>
 
