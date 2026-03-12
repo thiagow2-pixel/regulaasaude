@@ -182,10 +182,11 @@ export default function PortalTransparencia() {
     const realizados = sols.filter(s => s.status === 'realizada').length;
     setStats({ naFila, agendados, realizados });
 
-    // Agrupar por Especialidade/Exame (mesma lógica do módulo Solicitações)
+    // Agrupar por categoria (agrupa ultrassonografias, tomografias, etc.)
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of sols as any[]) {
-      const proc = getLabel(sol);
+      const rawLabel = getLabel(sol);
+      const proc = getGroupLabel(rawLabel);
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
       const g = grouped[proc];
       // Status
