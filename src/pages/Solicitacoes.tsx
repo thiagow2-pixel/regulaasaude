@@ -805,8 +805,23 @@ export default function Solicitacoes() {
       }
 
       // ── 4) Montar solicitações ──
+      // ── 4b) Buscar solicitações existentes para evitar duplicatas ──
+      const { data: existingSols } = await supabase
+        .from('solicitacoes')
+        .select('paciente_id, procedimento_id, cid10, data_solicitacao, observacoes')
+        .eq('municipio_id', profile.municipio_id!);
+
+      const existingKeys = new Set(
+        (existingSols ?? []).map(s => {
+          const idLocal = s.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
+          const datePart = s.data_solicitacao ? s.data_solicitacao.substring(0, 10) : '';
+          return `${s.paciente_id}|${s.procedimento_id || ''}|${s.cid10 || ''}|${datePart}|${idLocal}`;
+        })
+      );
+
       const solRows: any[] = [];
       let skippedCount = 0;
+      let dupCount = 0;
 
       for (const pr of parsedList) {
         let pacienteId = '';
@@ -820,6 +835,16 @@ export default function Solicitacoes() {
           const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap);
           if (found) procId = found.id;
         }
+
+        // Verificar duplicata
+        const idLocal = pr.obs.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
+        const datePart = pr.dataSol || '';
+        const dupKey = `${pacienteId}|${procId || ''}|${pr.cid || ''}|${datePart}|${idLocal}`;
+        if (existingKeys.has(dupKey)) {
+          dupCount++;
+          continue;
+        }
+        existingKeys.add(dupKey); // Evitar duplicatas dentro do próprio lote
 
         let dataAgendamento: string | null = null;
         const agStr = pr.dataExec || pr.dataAut;
@@ -850,10 +875,11 @@ export default function Solicitacoes() {
         });
       }
 
-      console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${createdPacientes} pacientes criados`);
+      if (dupCount > 0) console.log(`[Import] ${dupCount} duplicatas ignoradas`);
+      console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${dupCount} duplicatas, ${createdPacientes} pacientes criados`);
 
       if (solRows.length === 0) {
-        toast({ title: 'Nenhum registro importado', description: `${skippedCount} registros não puderam ser associados. Verifique os logs do console (F12).`, variant: 'destructive' });
+        toast({ title: dupCount > 0 ? 'Todos já importados' : 'Nenhum registro importado', description: dupCount > 0 ? `${dupCount} registros já existem no sistema.` : `${skippedCount} registros não puderam ser associados.`, variant: dupCount > 0 ? 'default' : 'destructive' });
         setImporting(false);
         return;
       }
