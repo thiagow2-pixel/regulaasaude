@@ -970,7 +970,8 @@ export default function Solicitacoes() {
       }
 
       if (dupCount > 0) console.log(`[Import] ${dupCount} duplicatas ignoradas`);
-      console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${dupCount} duplicatas, ${createdPacientes} pacientes criados`);
+      if (labSkippedCount > 0) console.log(`[Import] ${labSkippedCount} exames laboratoriais ignorados`);
+      console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${dupCount} duplicatas, ${labSkippedCount} lab ignorados, ${createdPacientes} pacientes criados`);
 
       if (solRows.length === 0) {
         toast({ title: dupCount > 0 ? 'Todos já importados' : 'Nenhum registro importado', description: dupCount > 0 ? `${dupCount} registros já existem no sistema.` : `${skippedCount} registros não puderam ser associados.`, variant: dupCount > 0 ? 'default' : 'destructive' });
