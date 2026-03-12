@@ -1096,10 +1096,10 @@ export default function Solicitacoes() {
                         <StatusIcon className="w-3 h-3" />{sConf.label}
                       </span>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                       {sol.data_solicitacao ? fmtDate(sol.data_solicitacao) : '—'}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                       {sol.data_agendamento ? fmtDate(sol.data_agendamento) : '—'}
                     </TableCell>
                     <TableCell className="text-right">
