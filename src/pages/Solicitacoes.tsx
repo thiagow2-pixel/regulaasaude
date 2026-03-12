@@ -71,7 +71,6 @@ interface ProcItem {
 const PAGE_SIZE = 15;
 
 const prioridadeConfig: Record<Prioridade, { label: string; className: string; emoji: string }> = {
-  urgente:    { label: 'Urgente',     className: 'bg-red-100 text-red-700 border-red-200',       emoji: '🔴' },
   prioritario:{ label: 'Prioritário', className: 'bg-yellow-100 text-yellow-700 border-yellow-200', emoji: '🟡' },
   eletivo:    { label: 'Eletivo',     className: 'bg-blue-100 text-blue-700 border-blue-200',    emoji: '🔵' },
 };
