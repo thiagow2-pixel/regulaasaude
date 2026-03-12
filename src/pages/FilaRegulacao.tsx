@@ -40,9 +40,8 @@ interface Paciente { id: string; nome: string; }
 interface Procedimento { id: string; codigo: string; descricao: string; }
 
 const prioridadeConfig = {
-  urgente:     { label: 'Urgente',     className: 'bg-destructive/10 text-destructive border border-destructive/20', emoji: '🔴', order: 1 },
-  prioritario: { label: 'Prioritário', className: 'bg-accent text-accent-foreground border border-border', emoji: '🟡', order: 2 },
-  eletivo:     { label: 'Eletivo',     className: 'bg-primary/10 text-primary border border-primary/20', emoji: '🔵', order: 3 },
+  prioritario: { label: 'Prioritário', className: 'bg-accent text-accent-foreground border border-border', emoji: '🟡', order: 1 },
+  eletivo:     { label: 'Eletivo',     className: 'bg-primary/10 text-primary border border-primary/20', emoji: '🔵', order: 2 },
 };
 
 function todayBrasilia(): string {
