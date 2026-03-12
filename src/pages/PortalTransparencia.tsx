@@ -222,8 +222,7 @@ export default function PortalTransparencia() {
       }
       const espMatch2 = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
       const esp2 = espMatch2 ? espMatch2[1].trim() : null;
-      const procDesc2 = sol.procedimentos?.descricao ? `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '') : null;
-      const procName = esp2 ?? procDesc2 ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não especificado');
+      const procName = esp2 ?? sol.procedimentos?.descricao ?? 'Procedimento não especificado';
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
