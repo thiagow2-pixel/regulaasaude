@@ -397,7 +397,7 @@ export default function FilaRegulacao() {
                   </TableRow>
                 ) : (
                   filteredAgendadas?.map(sol => {
-                    const pConf = prioridadeConfig[sol.prioridade];
+                    const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
                     const pode = podeRealizar(sol);
                     const agStr = sol.data_agendamento ? sol.data_agendamento.split('T')[0] : null;
                     const isHoje = agStr === todayBrasilia();
