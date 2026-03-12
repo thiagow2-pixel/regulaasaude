@@ -815,8 +815,8 @@ export default function Solicitacoes() {
         if (!pacienteId && pr.nome) pacienteId = nomeIdx.get(pr.nome.toLowerCase()) || '';
         if (!pacienteId) { skippedCount++; continue; }
 
-        let procId: string | null = null;
-        if (pr.codigoSigtap && allProcedimentos) {
+        let procId: string | null = pr.procIdFromEsp || null;
+        if (!procId && pr.codigoSigtap && allProcedimentos) {
           const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap);
           if (found) procId = found.id;
         }
