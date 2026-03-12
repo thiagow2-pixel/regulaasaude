@@ -375,12 +375,11 @@ export default function PortalTransparencia() {
         {/* Seção: Fila de Regulação */}
         {abaAtiva === 'fila' && (
           <>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
                 { label: 'Agendados', value: stats.agendados, icon: CheckCircle2, colorClass: 'text-green-600' },
                 { label: 'Realizados', value: stats.realizados, icon: FileText, colorClass: 'text-teal-600' },
-                { label: 'Urgentes na Fila', value: stats.urgentes, icon: AlertCircle, colorClass: 'text-destructive' },
               ].map(c => (
                 <Card key={c.label} className="shadow-card border-border">
                   <CardContent className="p-4 flex items-center gap-3">
