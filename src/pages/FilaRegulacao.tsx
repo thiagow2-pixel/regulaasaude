@@ -55,6 +55,8 @@ export default function FilaRegulacao() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
+  const [filterEspecialidade, setFilterEspecialidade] = useState<string>('todos');
+  const [searchText, setSearchText] = useState('');
   const [filterView, setFilterView] = useState<'fila' | 'agendadas'>('fila');
   const [confirmRealizadaId, setConfirmRealizadaId] = useState<string | null>(null);
 
