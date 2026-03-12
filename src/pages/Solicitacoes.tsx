@@ -524,7 +524,18 @@ export default function Solicitacoes() {
         const t = raw.trim();
         let result = '';
 
-        if (t.includes('/')) {
+        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01)
+        if (/^\d{5}(\.\d+)?$/.test(t)) {
+          const serial = parseFloat(t);
+          // Excel epoch: 1900-01-01 is serial 1 (with the 1900 leap year bug, offset by 1)
+          const excelEpoch = new Date(1899, 11, 30); // Dec 30, 1899
+          const msPerDay = 24 * 60 * 60 * 1000;
+          const d = new Date(excelEpoch.getTime() + serial * msPerDay);
+          const yy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          result = `${yy}-${mm}-${dd}`;
+        } else if (t.includes('/')) {
           const parts = t.split('/');
           if (parts.length === 3) {
             const expandYear = (v: string) => {
