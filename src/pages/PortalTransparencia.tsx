@@ -135,7 +135,7 @@ export default function PortalTransparencia() {
       allSols = allSols.concat(batch);
       hasMore = batch.length === PAGE;
       page++;
-      if (page > 20) break; // safety: max 20k
+      if (page > 100) break; // safety: max 100k
     }
 
     const sols = allSols;
