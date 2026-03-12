@@ -217,7 +217,9 @@ export default function PortalTransparencia() {
           .lte('data_solicitacao', sol.data_solicitacao);
         posicao = count ?? null;
       }
-      const procName = sol.hipotese_diagnostica ?? sol.procedimentos?.descricao ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
+      const espMatch2 = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
+      const esp2 = espMatch2 ? espMatch2[1].trim() : null;
+      const procName = esp2 ?? sol.procedimentos?.descricao ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : '—');
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
