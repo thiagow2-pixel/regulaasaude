@@ -690,7 +690,9 @@ export default function Solicitacoes() {
         const dataExec = parseDate(s(row['DT_EXECUCAO'] || row['DATA_EXECUCAO']));
         const idLocal = s(row['CO_IDENTIFICADOR_LOCAL'] || row['IDENTIFICADOR_LOCAL']);
         const especialidadeRaw = s(row['DS_CBO_OCUPACAO']).trim();
-        const especialidade = converterEspecialidade(especialidadeRaw);
+        const espResult = converterEspecialidade(especialidadeRaw);
+        const especialidade = espResult.nome;
+        const procIdFromEsp = espResult.procId;
         const hipotese = cidNome || s(row['Diagnóstico'] || row['Hipótese'] || row['Diagnostico']);
         const nomeSol = s(row['NO_CNES_SOLICITANTE']);
         const nomeExec = s(row['NO_CNES_EXECUTANTE']);
