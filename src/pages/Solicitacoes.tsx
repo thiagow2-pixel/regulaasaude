@@ -191,7 +191,7 @@ export default function Solicitacoes() {
         matchingPatientIds = (matchedPacientes ?? []).map(p => p.id);
       }
 
-      let q = supabase.from('solicitacoes').select('*, pacientes(nome, cpf), procedimentos(codigo, descricao)', { count: 'exact' });
+      let q = supabase.from('solicitacoes').select('*, pacientes(nome, cpf, telefone), procedimentos(codigo, descricao)', { count: 'exact' });
       if (filterStatus !== 'todos') q = q.eq('status', filterStatus as Status);
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
 
