@@ -112,7 +112,7 @@ export default function PortalTransparencia() {
       supabase.from('solicitacoes').select('id', { count: 'exact', head: true })
         .eq('municipio_id', mid).eq('prioridade', 'urgente').in('status', ['pendente', 'em_analise']),
       supabase.from('solicitacoes')
-        .select('prioridade, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(descricao)')
+        .select('prioridade, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(codigo, descricao)')
         .eq('municipio_id', mid)
         .in('status', ['pendente', 'em_analise', 'agendada'])
         .limit(5000),
@@ -125,13 +125,14 @@ export default function PortalTransparencia() {
       urgentes: urgentes.count ?? 0,
     });
 
-    // Agrupar por procedimento/especialidade (NÃO por diagnóstico)
+    // Agrupar usando mesma lógica do módulo Solicitações (getProcLabel)
     const grouped: Record<string, FilaAgrupada> = {};
     for (const sol of (filaData.data ?? []) as any[]) {
+      // 1) ESP importada, 2) Procedimento SIGTAP vinculado, 3) Hipótese, 4) CID, 5) Genérico
       const espMatch = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
       const esp = espMatch ? espMatch[1].trim() : null;
-      // Prioridade: 1) ESP importada, 2) Procedimento SIGTAP vinculado, 3) Genérico
-      const proc = esp ?? sol.procedimentos?.descricao ?? 'Procedimento não especificado';
+      const procDesc = sol.procedimentos?.descricao ? `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '') : null;
+      const proc = esp ?? procDesc ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não especificado');
       if (!grouped[proc]) grouped[proc] = { procedimento: proc, urgente: 0, prioritario: 0, eletivo: 0, total: 0 };
       grouped[proc][sol.prioridade as 'urgente' | 'prioritario' | 'eletivo'] += 1;
       grouped[proc].total += 1;
@@ -200,7 +201,7 @@ export default function PortalTransparencia() {
     // Buscar solicitações do paciente com procedimento
     const { data: sols } = await supabase
       .from('solicitacoes')
-      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(descricao)')
+      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(codigo, descricao)')
       .eq('paciente_id', paciente.id)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -221,7 +222,8 @@ export default function PortalTransparencia() {
       }
       const espMatch2 = (sol.observacoes ?? '').match(/ESP:\s*([^|]+)/);
       const esp2 = espMatch2 ? espMatch2[1].trim() : null;
-      const procName = esp2 ?? sol.procedimentos?.descricao ?? 'Procedimento não especificado';
+      const procDesc2 = sol.procedimentos?.descricao ? `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '') : null;
+      const procName = esp2 ?? procDesc2 ?? sol.hipotese_diagnostica ?? (sol.cid10 ? `CID: ${sol.cid10}` : 'Procedimento não especificado');
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
