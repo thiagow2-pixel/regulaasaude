@@ -907,7 +907,7 @@ export default function Solicitacoes() {
           solicitante_id: profile.id,
           cid10: pr.cid || null,
           hipotese_diagnostica: pr.hipotese || null,
-          observacoes: pr.obs || null,
+          observacoes: obsFixed || null,
           procedimento_id: procId,
           prioridade: pr.prioridade,
           retorno: false,
