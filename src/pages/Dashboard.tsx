@@ -38,7 +38,6 @@ const emptyStats: DashboardStats = {
   solicitacoes_analise: 0,
   solicitacoes_aprovadas: 0,
   solicitacoes_negadas: 0,
-  fila_urgente: 0,
   fila_prioritario: 0,
   fila_eletivo: 0,
   transferencias_hoje: 0,
