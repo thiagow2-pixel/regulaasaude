@@ -105,14 +105,16 @@ export default function PortalTransparencia() {
 
   const getLabel = (sol: any): string => {
     const obs = sol.observacoes ?? '';
-    // 1) ESP: (novo formato)
+    // 1) Especialidade importada (DS_CBO_OCUPACAO) — ESP: ou CBO:
     const espMatch = obs.match(/ESP:\s*([^|]+)/);
     if (espMatch) return espMatch[1].trim();
-    // 2) CBO: (formato antigo importado) — ex: "CBO: Médico angiologista"
     const cboMatch = obs.match(/CBO:\s*([^|]+)/);
     if (cboMatch) return cboMatch[1].trim();
-    // 3) Procedimento SIGTAP vinculado
-    if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
+    // 2) Procedimento SIGTAP vinculado
+    if (sol.procedimentos) return `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '');
+    // 3) Hipótese diagnóstica / CID
+    if (sol.hipotese_diagnostica) return sol.hipotese_diagnostica;
+    if (sol.cid10) return `CID: ${sol.cid10}`;
     return 'Procedimento não especificado';
   };
 
@@ -122,7 +124,7 @@ export default function PortalTransparencia() {
     // Buscar TODAS as solicitações (pendente, em_analise, agendada, realizada)
     const { data: allSols } = await supabase
       .from('solicitacoes')
-      .select('prioridade, status, procedimento_id, observacoes, procedimentos(descricao)')
+      .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, procedimentos(codigo, descricao)')
       .eq('municipio_id', mid)
       .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
       .limit(10000);
