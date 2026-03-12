@@ -601,8 +601,6 @@ export default function PortalTransparencia() {
                         );
                       });
                     })()}
-                      </TableRow>
-                    ))}
                   </TableBody>
                 </Table>
               </CardContent>
