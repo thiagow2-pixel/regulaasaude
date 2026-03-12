@@ -245,7 +245,6 @@ export default function FilaRegulacao() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todos">Todas prioridades</SelectItem>
-                  <SelectItem value="urgente">🔴 Urgentes</SelectItem>
                   <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
                   <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
                 </SelectContent>
