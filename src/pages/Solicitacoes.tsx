@@ -1312,12 +1312,16 @@ export default function Solicitacoes() {
             </div>
 
             {importData.length > 0 && (() => {
-              // Resolve procedure codes to names for preview
+              // Resolve: use DS_CBO_OCUPACAO (specialty/exam name) from CSV, fallback to SIGTAP code resolution
               const resolveProc = (row: Record<string, string>) => {
+                // Priority: specialty name from CBO column (e.g. "Médico angiologista")
+                const cbo = String(row['DS_CBO_OCUPACAO'] || '').trim();
+                if (cbo) return cbo;
+                // Fallback: try to resolve SIGTAP code to procedure name
                 const code = String(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP'] || '').replace(/\D/g, '');
                 if (!code || !allProcedimentos) return code || '—';
                 const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === code);
-                return found ? `${found.codigo} — ${found.descricao}` : code;
+                return found ? found.descricao : code;
               };
               const resolveStatus = (row: Record<string, string>) => {
                 const st = String(row['CO_STATUS'] || row['NO_STATUS'] || '1');
@@ -1344,7 +1348,7 @@ export default function Solicitacoes() {
                           <TableHead className="text-xs">#</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">Paciente</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">CPF</TableHead>
-                          <TableHead className="text-xs whitespace-nowrap">Procedimento</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Especialidade / Exame</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">CID</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">Caráter</TableHead>
                           <TableHead className="text-xs whitespace-nowrap">Data Solic.</TableHead>
