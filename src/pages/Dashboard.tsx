@@ -125,8 +125,7 @@ export default function Dashboard() {
         .eq('municipio_id', profile.municipio_id)
         .is('saida_fila', null)
         .then(({ data }) => {
-          s.fila_urgente = data?.filter(r => r.prioridade === 'urgente').length ?? 0;
-          s.fila_prioritario = data?.filter(r => r.prioridade === 'prioritario').length ?? 0;
+          s.fila_prioritario = data?.filter(r => r.prioridade === 'prioritario' || r.prioridade === 'urgente').length ?? 0;
           s.fila_eletivo = data?.filter(r => r.prioridade === 'eletivo').length ?? 0;
         }));
     }
