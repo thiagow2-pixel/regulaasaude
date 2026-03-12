@@ -409,10 +409,14 @@ export default function Solicitacoes() {
     return sol?.pacientes?.telefone ?? pacientes?.find((p: any) => p.id === sol?.paciente_id)?.telefone ?? null;
   };
   const getEspecialidade = (sol: any): string | null => {
-    // Extrair "ESP: ..." das observações (salvo na importação)
     const obs = sol?.observacoes ?? '';
-    const match = obs.match(/ESP:\s*([^|]+)/);
-    return match ? match[1].trim() : null;
+    // Novo formato: ESP:
+    const espMatch = obs.match(/ESP:\s*([^|]+)/);
+    if (espMatch) return espMatch[1].trim();
+    // Formato antigo: CBO:
+    const cboMatch = obs.match(/CBO:\s*([^|]+)/);
+    if (cboMatch) return cboMatch[1].trim();
+    return null;
   };
   const getProcLabel = (sol: any) => {
     // 1) Especialidade importada (DS_CBO_OCUPACAO)
