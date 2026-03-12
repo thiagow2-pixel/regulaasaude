@@ -114,7 +114,8 @@ export default function PortalTransparencia() {
       supabase.from('solicitacoes')
         .select('prioridade, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(descricao)')
         .eq('municipio_id', mid)
-        .in('status', ['pendente', 'em_analise', 'agendada']),
+        .in('status', ['pendente', 'em_analise', 'agendada'])
+        .limit(5000),
     ]);
 
     setStats({
