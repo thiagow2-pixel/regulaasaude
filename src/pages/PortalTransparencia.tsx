@@ -243,12 +243,12 @@ export default function PortalTransparencia() {
       const groupName = getGroupLabel(rawLabel);
       const procCode = sol.procedimentos?.codigo ?? '—';
       const procDesc = sol.procedimentos?.descricao ?? rawLabel;
-      const cpfVal = (sol as any).pacientes?.cpf ?? null;
-      const procKey = sol.procedimento_id ?? `${groupName}::${procCode}::${procDesc}`;
+      const cpfVal = (sol as any)._cpf_masked ?? '***.***.***-**';
+      const procKey = `${groupName}::${procCode}::${procDesc}`;
 
       const item = {
         data_solicitacao: sol.data_solicitacao,
-        cpf_masked: maskCPF(cpfVal),
+        cpf_masked: cpfVal,
         codigo_procedimento: procCode,
         descricao_procedimento: procDesc,
         cid: sol.cid10 ?? '—',
