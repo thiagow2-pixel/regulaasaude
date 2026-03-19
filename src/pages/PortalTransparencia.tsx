@@ -813,7 +813,7 @@ export default function PortalTransparencia() {
           <p className="mt-1">Código IBGE: <span className="font-mono">{municipio?.codigo_ibge}</span> · Dados protegidos pela LGPD (Lei nº 13.709/2018)</p>
         </div>
       </main>
-      <HelpSystem context="portal" />
+      <HelpSystem context="portal" municipioId={municipio?.id} />
     </div>
   );
 }
