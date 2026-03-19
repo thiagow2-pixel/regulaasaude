@@ -53,7 +53,7 @@ const MODULOS_DISPONIVEIS = [
   { id: 'almoxarifado',         label: '📦 Almoxarifado' },
   { id: 'vigilancia',           label: '🦠 Vigilância Epidemiológica' },
   { id: 'esus',                 label: '🔗 e-SUS' },
-  { id: 'relatorios',           label: '📈 Relatórios' },
+  { id: 'policlinica',           label: '🏥 Policlínica' },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
