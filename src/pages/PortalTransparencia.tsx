@@ -208,23 +208,20 @@ export default function PortalTransparencia() {
 
   const carregarDados = async (mid: string) => {
     setLoadingStats(true);
-    const PAGE = 1000;
-    let sols: any[] = [];
-    let page = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const { data } = await supabase
-        .from('solicitacoes')
-        .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, protocolo, data_solicitacao, procedimentos(codigo, descricao), pacientes!inner(cpf)')
-        .eq('municipio_id', mid)
-        .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
-        .order('data_solicitacao', { ascending: true })
-        .range(page * PAGE, (page + 1) * PAGE - 1);
-      const batch = data ?? [];
-      sols = sols.concat(batch);
-      hasMore = batch.length === PAGE;
-      page++;
-    }
+    // Use secure RPC function - no direct table access
+    const { data: rpcData } = await supabase.rpc('portal_fila_publica', { p_municipio_id: mid });
+    const sols = (rpcData ?? []).map((r: any) => ({
+      prioridade: r.prioridade,
+      status: r.status,
+      observacoes: r.observacoes,
+      hipotese_diagnostica: r.hipotese_diagnostica,
+      cid10: r.cid10,
+      protocolo: r.protocolo,
+      data_solicitacao: r.data_solicitacao,
+      procedimentos: r.procedimento_codigo ? { codigo: r.procedimento_codigo, descricao: r.procedimento_descricao } : null,
+      pacientes: { cpf: null }, // CPF already masked by server
+      _cpf_masked: r.cpf_masked,
+    }));
     setAllSols(sols);
     setUltimaAtualizacao(new Date().toLocaleString('pt-BR'));
 
@@ -246,12 +243,12 @@ export default function PortalTransparencia() {
       const groupName = getGroupLabel(rawLabel);
       const procCode = sol.procedimentos?.codigo ?? '—';
       const procDesc = sol.procedimentos?.descricao ?? rawLabel;
-      const cpfVal = (sol as any).pacientes?.cpf ?? null;
-      const procKey = sol.procedimento_id ?? `${groupName}::${procCode}::${procDesc}`;
+      const cpfVal = (sol as any)._cpf_masked ?? '***.***.***-**';
+      const procKey = `${groupName}::${procCode}::${procDesc}`;
 
       const item = {
         data_solicitacao: sol.data_solicitacao,
-        cpf_masked: maskCPF(cpfVal),
+        cpf_masked: cpfVal,
         codigo_procedimento: procCode,
         descricao_procedimento: procDesc,
         cid: sol.cid10 ?? '—',
@@ -392,62 +389,31 @@ export default function PortalTransparencia() {
     const cpfHash = btoa(cpfLimpo).slice(0, 20);
     await supabase.from('portal_consultas_log').insert({ cpf_hash: cpfHash, municipio_id: municipio.id });
 
-    const cpfFormatado = formatarCPF(cpf);
-    const { data: pacientes } = await supabase
-      .from('pacientes')
-      .select('id, nome, data_nascimento, cpf')
-      .eq('municipio_id', municipio.id)
-      .eq('ativo', true)
-      .or(`cpf.eq.${cpfLimpo},cpf.eq.${cpfFormatado}`);
+    // Use secure RPC function - validates CPF + DOB server-side
+    const { data: rpcResults, error } = await supabase.rpc('portal_consulta_paciente', {
+      p_cpf: cpfLimpo,
+      p_data_nascimento: dataNasc,
+      p_municipio_id: municipio.id,
+    });
 
-    if (!pacientes || pacientes.length === 0) {
+    if (error || !rpcResults || rpcResults.length === 0) {
       setTentativas(novasTentativas);
-      setErroConsulta('Nenhum paciente encontrado com este CPF neste município.');
+      setErroConsulta('Nenhum paciente encontrado. Verifique CPF e data de nascimento.');
       setConsultando(false);
       return;
     }
 
-    const paciente = pacientes.find(p => p.data_nascimento?.slice(0, 10) === dataNasc);
-    if (!paciente) {
-      setTentativas(novasTentativas);
-      setErroConsulta('Data de nascimento não confere. Verifique os dados.');
-      setConsultando(false);
-      return;
-    }
+    setNomePaciente((rpcResults as any[])[0].nome_paciente);
 
-    setNomePaciente(paciente.nome);
-
-    const { data: sols } = await supabase
-      .from('solicitacoes')
-      .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(codigo, descricao)')
-      .eq('paciente_id', paciente.id)
-      .order('created_at', { ascending: false })
-      .limit(20);
-
-    const solsComPosicao: ConsultaIndividual[] = [];
-    for (const sol of (sols ?? []) as any[]) {
-      let posicao: number | null = null;
-      if (['pendente', 'em_analise'].includes(sol.status)) {
-        let q = supabase
-          .from('solicitacoes')
-          .select('id', { count: 'exact', head: true })
-          .eq('municipio_id', municipio.id)
-          .in('status', ['pendente', 'em_analise'])
-          .lte('data_solicitacao', sol.data_solicitacao);
-        if (sol.procedimento_id) q = q.eq('procedimento_id', sol.procedimento_id);
-        const { count } = await q;
-        posicao = count ?? null;
-      }
-      solsComPosicao.push({
-        protocolo: sol.protocolo,
-        prioridade: sol.prioridade,
-        status: sol.status,
-        data_solicitacao: sol.data_solicitacao,
-        data_agendamento: sol.data_agendamento,
-        procedimento: getLabel(sol),
-        posicao_fila: posicao,
-      });
-    }
+    const solsComPosicao: ConsultaIndividual[] = (rpcResults as any[]).map((r: any) => ({
+      protocolo: r.protocolo,
+      prioridade: r.prioridade,
+      status: r.status,
+      data_solicitacao: r.data_solicitacao,
+      data_agendamento: r.data_agendamento,
+      procedimento: r.procedimento_descricao ?? 'Não especificado',
+      posicao_fila: r.posicao_fila,
+    }));
 
     setResultados(solsComPosicao);
     setTentativas(0);
