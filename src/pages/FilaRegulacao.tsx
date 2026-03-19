@@ -138,6 +138,7 @@ export default function FilaRegulacao() {
   })();
 
   // Apply filters: enfermeiro, prioridade, especialidade, search
+  // Then sort: prioritários first, then by data_solicitacao (oldest first) within each procedimento
   const filteredPendentes = (() => {
     let list = solsPendentes ?? [];
     if (isEnfermeiro) list = list.filter(s => pacienteIds.has(s.paciente_id));
@@ -151,6 +152,15 @@ export default function FilaRegulacao() {
         return nome.includes(q) || proto.includes(q) || proc.includes(q);
       });
     }
+    // Sort: prioridade (prioritario/urgente first), then data_solicitacao ascending (oldest first)
+    list = [...list].sort((a, b) => {
+      const prioA = (prioridadeConfig[a.prioridade] ?? prioridadeConfig.prioritario).order;
+      const prioB = (prioridadeConfig[b.prioridade] ?? prioridadeConfig.prioritario).order;
+      if (prioA !== prioB) return prioA - prioB;
+      const dateA = a.data_solicitacao ? new Date(a.data_solicitacao).getTime() : 0;
+      const dateB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
+      return dateA - dateB;
+    });
     return list;
   })();
 
