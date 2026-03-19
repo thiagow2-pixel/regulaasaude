@@ -103,7 +103,7 @@ export default function PoliclinicaConsulta() {
     const { data } = await query;
     setAtendimentos(data ?? []);
     setLoading(false);
-  }, []);
+  }, [medicoEspecialidade]);
 
   useEffect(() => { load(); }, [load]);
 
