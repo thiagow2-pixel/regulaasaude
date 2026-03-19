@@ -108,6 +108,7 @@ export default function Solicitacoes() {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 400);
   const [page, setPage] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Solicitacao | null>(null);
