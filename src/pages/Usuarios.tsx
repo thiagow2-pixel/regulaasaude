@@ -323,6 +323,7 @@ export default function Usuarios() {
                     <div>
                       <p className="font-medium text-sm">{u.nome}</p>
                       <p className="text-xs text-muted-foreground">{u.email}</p>
+                      {u.crm && <p className="text-xs text-primary">CRM: {u.crm} • {ESPECIALIDADES_MEDICAS.find(e => e.codigo === u.especialidade)?.nome ?? u.especialidade}</p>}
                     </div>
                   </TableCell>
                   <TableCell>
