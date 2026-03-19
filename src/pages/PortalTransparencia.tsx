@@ -628,53 +628,14 @@ export default function PortalTransparencia() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Search type buttons */}
-              <div className="flex gap-2 justify-center flex-wrap">
-                {[
-                  { key: 'cpf' as const, label: 'Busca por CPF' },
-                  { key: 'protocolo' as const, label: 'Busca por Protocolo' },
-                  { key: 'procedimento' as const, label: 'Busca por Procedimento' },
-                ].map(b => (
-                  <Button
-                    key={b.key}
-                    variant={buscaTipo === b.key ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setBuscaTipo(b.key)}
-                    className="rounded-full"
-                  >
-                    {b.label}
-                  </Button>
-                ))}
+              {/* Search input */}
+              <div className="max-w-md mx-auto">
+                <Input
+                  placeholder="Buscar por nome do procedimento..."
+                  value={buscaFila}
+                  onChange={e => { setBuscaFila(e.target.value); setPaginaFila(1); setPaginaAtendidos(1); }}
+                />
               </div>
-
-              {/* Search input based on type */}
-              {buscaTipo === 'cpf' && (
-                <div className="max-w-md mx-auto">
-                  <Input
-                    placeholder="Digite os 3 primeiros dígitos do CPF..."
-                    value={buscaCPF}
-                    onChange={e => { setBuscaCPF(e.target.value); setPaginaFila(1); setPaginaAtendidos(1); }}
-                  />
-                </div>
-              )}
-              {buscaTipo === 'protocolo' && (
-                <div className="max-w-md mx-auto">
-                  <Input
-                    placeholder="Digite o número do protocolo..."
-                    value={buscaProtocolo}
-                    onChange={e => { setBuscaProtocolo(e.target.value); setPaginaFila(1); setPaginaAtendidos(1); }}
-                  />
-                </div>
-              )}
-              {buscaTipo === 'procedimento' && (
-                <div className="max-w-md mx-auto">
-                  <Input
-                    placeholder="Buscar por nome do procedimento..."
-                    value={buscaFila}
-                    onChange={e => { setBuscaFila(e.target.value); setPaginaFila(1); setPaginaAtendidos(1); }}
-                  />
-                </div>
-              )}
 
               {/* Specialty & Procedure filters */}
               <div className="flex gap-4 items-end flex-wrap">
