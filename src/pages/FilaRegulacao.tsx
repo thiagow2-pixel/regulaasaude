@@ -275,6 +275,15 @@ export default function FilaRegulacao() {
                   <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
                 </SelectContent>
               </Select>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 h-10"
+                onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+              >
+                {sortOrder === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+                {sortOrder === 'asc' ? 'Mais antiga' : 'Mais recente'}
+              </Button>
             </>
           )}
         </div>
