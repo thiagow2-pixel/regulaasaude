@@ -237,35 +237,8 @@ export default function Solicitacoes() {
     },
   });
 
-  // ── Queue positions for pending items ──
-  const { data: filaPositions } = useQuery({
-    queryKey: ['fila-positions-map'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('solicitacoes')
-        .select('id, prioridade, data_solicitacao, procedimento_id')
-        .eq('status', 'pendente')
-        .order('data_solicitacao', { ascending: true });
-      if (error) throw error;
-      const sorted = [...(data ?? [])].sort((a, b) => {
-        const prioA = a.prioridade === 'prioritario' ? 1 : 2;
-        const prioB = b.prioridade === 'prioritario' ? 1 : 2;
-        if (prioA !== prioB) return prioA - prioB;
-        const dA = a.data_solicitacao ? new Date(a.data_solicitacao).getTime() : 0;
-        const dB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
-        return dA - dB;
-      });
-      const posMap: Record<string, number> = {};
-      const counter = new Map<string, number>();
-      sorted.forEach(sol => {
-        const key = sol.procedimento_id ?? '__sem_proc__';
-        const pos = (counter.get(key) ?? 0) + 1;
-        counter.set(key, pos);
-        posMap[sol.id] = pos;
-      });
-      return posMap;
-    },
-  });
+
+
 
   const { data: solsPaciente } = useQuery({
     queryKey: ['sols-paciente', form.paciente_id],
@@ -555,8 +528,8 @@ export default function Solicitacoes() {
         const t = raw.trim();
         let result = '';
 
-        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01)
-        if (/^\d{5}(\.\d+)?$/.test(t)) {
+        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01, 45700 = 2025-02-08)
+        if (/^\d{4,5}(\.\d+)?$/.test(t)) {
           const serial = parseFloat(t);
           // Excel epoch: 1900-01-01 is serial 1 (with the 1900 leap year bug, offset by 1)
           const excelEpoch = new Date(1899, 11, 30); // Dec 30, 1899
@@ -621,12 +594,21 @@ export default function Solicitacoes() {
           }
         }
 
-        // Validate
+        // Validate result
         if (result) {
           const match = result.match(/^(\d{4})-(\d{2})-(\d{2})$/);
           if (match) {
             const yn = parseInt(match[1]), mn = parseInt(match[2]), dn = parseInt(match[3]);
-            if (mn < 1 || mn > 12 || dn < 1 || dn > 31 || yn < 1900 || yn > 2100) {
+            // Reject invalid dates and years before 2000 for health system data
+            if (mn < 1 || mn > 12 || dn < 1 || dn > 31 || yn < 2000 || yn > 2100) {
+              // If year is in 1900s, try adding 100 years (common Excel serial mismatch)
+              if (yn >= 1900 && yn < 2000) {
+                const fixedYear = yn + 100;
+                if (fixedYear <= 2100) {
+                  console.warn(`[Import] Data corrigida: "${raw}" ${yn} → ${fixedYear}`);
+                  return `${fixedYear}-${match[2]}-${match[3]}`;
+                }
+              }
               console.warn(`[Import] Data inválida descartada: "${raw}" -> "${result}"`);
               return '';
             }
@@ -1163,7 +1145,6 @@ export default function Solicitacoes() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">
-                <TableHead className="w-16">Fila</TableHead>
                 <TableHead>Protocolo</TableHead>
                 <TableHead>Paciente</TableHead>
                 <TableHead>Especialidade / Exame</TableHead>
@@ -1178,11 +1159,11 @@ export default function Solicitacoes() {
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 6 }).map((_, i) => (
-                  <TableRow key={i}>{Array.from({ length: 10 }).map((_, j) => <TableCell key={j}><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>)}</TableRow>
+                  <TableRow key={i}>{Array.from({ length: 9 }).map((_, j) => <TableCell key={j}><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>)}</TableRow>
                 ))
               ) : data?.data?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center py-12 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
                     <ClipboardList className="w-10 h-10 mx-auto mb-3 opacity-30" />
                     <p>Nenhuma solicitação encontrada.</p>
                   </TableCell>
@@ -1196,13 +1177,6 @@ export default function Solicitacoes() {
 
                 return (
                   <TableRow key={sol.id} className="hover:bg-muted/30 transition-colors">
-                    <TableCell>
-                      {sol.status === 'pendente' && filaPositions?.[sol.id] ? (
-                        <span className="text-sm font-bold text-muted-foreground">#{filaPositions[sol.id]}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-primary">
                         <Hash className="w-3 h-3" />{sol.protocolo ?? 'Gerando...'}
