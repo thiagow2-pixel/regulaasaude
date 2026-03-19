@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Users, Stethoscope, ClipboardList, ListOrdered,
   ArrowLeftRight, MapPin, Calendar, Syringe, Pill, Package, AlertTriangle,
   Building2, RefreshCw, FileBarChart, History, Settings, Shield,
-  ChevronLeft, Menu, LogOut, User, Bell, Sun, Moon, X
+  ChevronLeft, Menu, LogOut, User, Bell, Sun, Moon, X, HeartPulse
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
