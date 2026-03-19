@@ -237,35 +237,8 @@ export default function Solicitacoes() {
     },
   });
 
-  // ── Queue positions for pending items ──
-  const { data: filaPositions } = useQuery({
-    queryKey: ['fila-positions-map'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('solicitacoes')
-        .select('id, prioridade, data_solicitacao, procedimento_id')
-        .eq('status', 'pendente')
-        .order('data_solicitacao', { ascending: true });
-      if (error) throw error;
-      const sorted = [...(data ?? [])].sort((a, b) => {
-        const prioA = a.prioridade === 'prioritario' ? 1 : 2;
-        const prioB = b.prioridade === 'prioritario' ? 1 : 2;
-        if (prioA !== prioB) return prioA - prioB;
-        const dA = a.data_solicitacao ? new Date(a.data_solicitacao).getTime() : 0;
-        const dB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
-        return dA - dB;
-      });
-      const posMap: Record<string, number> = {};
-      const counter = new Map<string, number>();
-      sorted.forEach(sol => {
-        const key = sol.procedimento_id ?? '__sem_proc__';
-        const pos = (counter.get(key) ?? 0) + 1;
-        counter.set(key, pos);
-        posMap[sol.id] = pos;
-      });
-      return posMap;
-    },
-  });
+
+
 
   const { data: solsPaciente } = useQuery({
     queryKey: ['sols-paciente', form.paciente_id],
