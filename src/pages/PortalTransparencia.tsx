@@ -208,23 +208,20 @@ export default function PortalTransparencia() {
 
   const carregarDados = async (mid: string) => {
     setLoadingStats(true);
-    const PAGE = 1000;
-    let sols: any[] = [];
-    let page = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const { data } = await supabase
-        .from('solicitacoes')
-        .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, protocolo, data_solicitacao, procedimentos(codigo, descricao), pacientes!inner(cpf)')
-        .eq('municipio_id', mid)
-        .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
-        .order('data_solicitacao', { ascending: true })
-        .range(page * PAGE, (page + 1) * PAGE - 1);
-      const batch = data ?? [];
-      sols = sols.concat(batch);
-      hasMore = batch.length === PAGE;
-      page++;
-    }
+    // Use secure RPC function - no direct table access
+    const { data: rpcData } = await supabase.rpc('portal_fila_publica', { p_municipio_id: mid });
+    const sols = (rpcData ?? []).map((r: any) => ({
+      prioridade: r.prioridade,
+      status: r.status,
+      observacoes: r.observacoes,
+      hipotese_diagnostica: r.hipotese_diagnostica,
+      cid10: r.cid10,
+      protocolo: r.protocolo,
+      data_solicitacao: r.data_solicitacao,
+      procedimentos: r.procedimento_codigo ? { codigo: r.procedimento_codigo, descricao: r.procedimento_descricao } : null,
+      pacientes: { cpf: null }, // CPF already masked by server
+      _cpf_masked: r.cpf_masked,
+    }));
     setAllSols(sols);
     setUltimaAtualizacao(new Date().toLocaleString('pt-BR'));
 
