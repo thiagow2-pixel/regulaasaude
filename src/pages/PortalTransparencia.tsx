@@ -247,8 +247,7 @@ export default function PortalTransparencia() {
       const procDesc = sol.procedimentos?.descricao ?? rawLabel;
       const cpfVal = (sol as any).pacientes?.cpf ?? null;
 
-      const item: Omit<FilaIndividual, 'ordem'> = {
-        ordem: 0,
+      const item = {
         data_solicitacao: sol.data_solicitacao,
         cpf_masked: maskCPF(cpfVal),
         codigo_procedimento: procCode,
