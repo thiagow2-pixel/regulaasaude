@@ -1,8 +1,29 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Send, Loader2, Mic, MicOff } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { X, Send, Loader2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const VITA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/vita-chat`;
+
+/* ── TTS Helper (Web Speech Synthesis) ── */
+function speakText(text: string, onEnd?: () => void) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const clean = text.replace(/[💙🏥📋✅❌⚠️🔍]/g, '').trim();
+  if (!clean) return;
+  const utterance = new SpeechSynthesisUtterance(clean);
+  utterance.lang = 'pt-BR';
+  utterance.rate = 1;
+  utterance.pitch = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const ptVoice = voices.find(v => v.lang.startsWith('pt'));
+  if (ptVoice) utterance.voice = ptVoice;
+  if (onEnd) utterance.onend = onEnd;
+  window.speechSynthesis.speak(utterance);
+}
+
+function stopSpeaking() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
 
 /* ── Mascote animado SVG — Vita ── */
 function VitaMascot({ size = 40, animate = false }: { size?: number; animate?: boolean }) {
@@ -80,25 +101,39 @@ function createRecognition(): any | null {
 }
 
 /* ── Bolha de mensagem ── */
-function MessageBubble({ msg }: { msg: Message }) {
+function MessageBubble({ msg, isSpeaking, onSpeak }: { msg: Message; isSpeaking: boolean; onSpeak: (text: string) => void }) {
   const isUser = msg.role === 'user';
   return (
-    <div className={cn('flex gap-2 mb-3', isUser ? 'flex-row-reverse' : 'flex-row')}>
+    <div className={cn('flex gap-2 mb-3', isUser ? 'flex-row-reverse' : 'flex-row')} role="listitem">
       {!isUser && (
         <div className="flex-shrink-0 mt-auto">
           <VitaMascot size={28} />
         </div>
       )}
-      <div
-        className={cn(
-          'max-w-[78%] px-3 py-2 rounded-2xl text-sm leading-relaxed',
-          isUser
-            ? 'text-white rounded-br-none'
-            : 'bg-muted text-foreground rounded-bl-none'
+      <div className="flex flex-col gap-1 max-w-[78%]">
+        <div
+          className={cn(
+            'px-3 py-2 rounded-2xl text-sm leading-relaxed',
+            isUser
+              ? 'text-white rounded-br-none'
+              : 'bg-muted text-foreground rounded-bl-none'
+          )}
+          style={isUser ? { background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' } : {}}
+        >
+          {msg.content}
+        </div>
+        {/* TTS button per assistant message */}
+        {!isUser && msg.content && (
+          <button
+            onClick={() => onSpeak(msg.content)}
+            className="self-start flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1"
+            aria-label={isSpeaking ? 'Parar leitura em voz alta' : 'Ouvir esta mensagem'}
+            title={isSpeaking ? 'Parar leitura' : 'Ouvir mensagem'}
+          >
+            {isSpeaking ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+            <span>{isSpeaking ? 'Parar' : 'Ouvir'}</span>
+          </button>
         )}
-        style={isUser ? { background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))' } : {}}
-      >
-        {msg.content}
       </div>
     </div>
   );
@@ -112,15 +147,41 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
   const [loading, setLoading] = useState(false);
   const [presented, setPresented] = useState(false);
   const [listening, setListening] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
+  const lastMsgCountRef = useRef(0);
 
   const isPortal = context === 'portal';
   const subtitle = isPortal ? 'Portal da Transparência' : 'Assistente RegulaSaúde';
   const placeholder = isPortal ? 'Dúvidas sobre o portal...' : 'Pergunte à Vita...';
 
   const hasSTT = typeof window !== 'undefined' && (('SpeechRecognition' in window) || ('webkitSpeechRecognition' in window));
+  const hasTTS = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  // Load voices
+  useEffect(() => {
+    if (hasTTS) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+  }, []);
+
+  /* Auto-read new assistant messages when TTS is enabled */
+  useEffect(() => {
+    if (!ttsEnabled || !hasTTS) return;
+    if (messages.length > lastMsgCountRef.current) {
+      const lastMsg = messages[messages.length - 1];
+      if (lastMsg?.role === 'assistant' && lastMsg.content && !loading) {
+        const idx = messages.length - 1;
+        setSpeakingIdx(idx);
+        speakText(lastMsg.content, () => setSpeakingIdx(null));
+      }
+    }
+    lastMsgCountRef.current = messages.length;
+  }, [messages, loading, ttsEnabled]);
 
   /* Auto scroll */
   useEffect(() => {
@@ -140,12 +201,23 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
     }
   }, [open]);
 
-  /* Cleanup STT on unmount */
+  /* Cleanup STT and TTS on unmount */
   useEffect(() => {
     return () => {
       recognitionRef.current?.abort();
+      stopSpeaking();
     };
   }, []);
+
+  function handleSpeak(text: string, idx?: number) {
+    if (speakingIdx !== null) {
+      stopSpeaking();
+      setSpeakingIdx(null);
+      return;
+    }
+    setSpeakingIdx(idx ?? null);
+    speakText(text, () => setSpeakingIdx(null));
+  }
 
   function toggleListening() {
     if (listening) {
@@ -269,7 +341,7 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          aria-label="Abrir assistente Vita"
+          aria-label="Abrir assistente Vita — Acessibilidade por voz"
           className={cn(
             'fixed bottom-4 right-4 z-40 w-10 h-10 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 opacity-70 hover:opacity-100 hover:scale-110',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
@@ -284,7 +356,8 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
       {open && (
         <div
           role="dialog"
-          aria-label="Assistente Vita"
+          aria-label="Assistente Vita — Acessível para surdos, mudos e cegos"
+          aria-modal="true"
           className="fixed bottom-4 right-4 z-50 w-80 rounded-2xl shadow-2xl border border-border bg-card overflow-hidden animate-scale-in flex flex-col"
           style={{ height: '420px' }}
         >
@@ -299,13 +372,33 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
             <div className="flex-1 min-w-0">
               <p className="font-bold text-white text-sm">Vita</p>
               <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" aria-hidden="true" />
                 <p className="text-white/80 text-xs">{subtitle}</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
+              {/* TTS toggle */}
+              {hasTTS && (
+                <button
+                  onClick={() => {
+                    setTtsEnabled(prev => {
+                      if (prev) stopSpeaking();
+                      return !prev;
+                    });
+                    setSpeakingIdx(null);
+                  }}
+                  className={cn(
+                    'p-1 rounded-full transition-colors text-white',
+                    ttsEnabled ? 'bg-white/30' : 'hover:bg-white/20'
+                  )}
+                  aria-label={ttsEnabled ? 'Desativar leitura automática em voz alta' : 'Ativar leitura automática em voz alta (acessibilidade)'}
+                  title={ttsEnabled ? 'Voz ativada ✓' : 'Ativar leitura por voz'}
+                >
+                  {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+              )}
               <button
-                onClick={() => setOpen(false)}
+                onClick={() => { setOpen(false); stopSpeaking(); }}
                 className="p-1 rounded-full hover:bg-white/20 transition-colors text-white"
                 aria-label="Fechar assistente"
               >
@@ -314,19 +407,41 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
             </div>
           </div>
 
-          {/* Mensagens */}
-          <div className="flex-1 overflow-y-auto p-4">
+          {/* Accessibility bar */}
+          {isPortal && (
+            <div className="bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground border-b border-border flex items-center gap-2" role="status">
+              <span aria-hidden="true">♿</span>
+              <span>
+                {ttsEnabled ? 'Leitura por voz ativada' : 'Toque no 🔊 para ouvir as respostas'}
+                {hasSTT ? ' • Use o 🎤 para falar' : ''}
+              </span>
+            </div>
+          )}
+
+          {/* Mensagens — ARIA live region for screen readers */}
+          <div
+            className="flex-1 overflow-y-auto p-4"
+            role="list"
+            aria-label="Mensagens da conversa"
+            aria-live="polite"
+            aria-atomic="false"
+          >
             {messages.length === 0 && loading && (
-              <div className="flex flex-col items-center justify-center h-full text-center gap-3 text-muted-foreground">
+              <div className="flex flex-col items-center justify-center h-full text-center gap-3 text-muted-foreground" role="status" aria-label="Carregando assistente">
                 <VitaMascot size={56} animate />
                 <p className="text-sm">Carregando a Vita...</p>
               </div>
             )}
             {messages.map((msg, i) => (
-              <MessageBubble key={i} msg={msg} />
+              <MessageBubble
+                key={i}
+                msg={msg}
+                isSpeaking={speakingIdx === i}
+                onSpeak={(text) => handleSpeak(text, i)}
+              />
             ))}
             {loading && messages[messages.length - 1]?.role !== 'assistant' && (
-              <div className="flex items-center gap-2 mb-3">
+              <div className="flex items-center gap-2 mb-3" role="status" aria-label="Vita está digitando">
                 <VitaMascot size={28} />
                 <div className="bg-muted px-3 py-2 rounded-2xl rounded-bl-none flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce" style={{ animationDelay: '0ms' }} />
@@ -349,7 +464,7 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
                     ? 'bg-red-500 text-white animate-pulse'
                     : 'bg-muted text-muted-foreground hover:text-foreground hover:scale-105'
                 )}
-                aria-label={listening ? 'Parar gravação' : 'Falar com a Vita'}
+                aria-label={listening ? 'Parar gravação de voz' : 'Falar com a Vita (entrada por voz)'}
                 title={listening ? 'Gravando... clique para parar' : 'Falar com a Vita'}
                 disabled={loading}
               >
@@ -365,7 +480,7 @@ export function HelpSystem({ context }: HelpSystemProps = {}) {
               placeholder={listening ? 'Ouvindo...' : placeholder}
               disabled={loading}
               className="flex-1 text-sm bg-muted border-0 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-primary transition-all placeholder:text-muted-foreground text-foreground"
-              aria-label="Digite sua pergunta"
+              aria-label="Digite sua pergunta para a Vita"
             />
             <button
               onClick={handleSend}
