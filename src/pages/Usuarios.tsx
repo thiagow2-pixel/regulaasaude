@@ -177,7 +177,7 @@ export default function Usuarios() {
 
       toast({ title: 'Usuário criado!', description: `${form.email} — senha padrão: 123456` });
       setDialogCriar(false);
-      setForm({ nome: '', email: '', role: 'operacional', posto_id: '' });
+      setForm({ nome: '', email: '', role: 'operacional', posto_id: '', crm: '', especialidade: '' });
       setModulosSelecionados([]);
       fetchUsuarios();
     } catch (e) {
