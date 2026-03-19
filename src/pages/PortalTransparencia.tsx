@@ -234,11 +234,12 @@ export default function PortalTransparencia() {
     const realizados = sols.filter(s => s.status === 'realizada').length;
     setStats({ naFila, agendados, realizados });
 
-    // Build individual records
+    // Build individual records with position per specialty
     const filaItems: FilaIndividual[] = [];
     const atendidosItems: FilaIndividual[] = [];
-    let ordemFila = 0;
-    let ordemAtendidos = 0;
+    // Counters per specialty group for queue position
+    const filaCounterByEsp = new Map<string, number>();
+    const atendidosCounterByEsp = new Map<string, number>();
 
     for (const sol of sols as any[]) {
       const rawLabel = getLabel(sol);
@@ -260,15 +261,14 @@ export default function PortalTransparencia() {
         especialidade: groupName,
       };
 
-      if (['pendente', 'em_analise'].includes(sol.status)) {
-        ordemFila++;
-        filaItems.push({ ...item, ordem: ordemFila });
+      if (['pendente', 'em_analise', 'agendada'].includes(sol.status)) {
+        const pos = (filaCounterByEsp.get(groupName) ?? 0) + 1;
+        filaCounterByEsp.set(groupName, pos);
+        filaItems.push({ ...item, ordem: pos });
       } else if (sol.status === 'realizada') {
-        ordemAtendidos++;
-        atendidosItems.push({ ...item, ordem: ordemAtendidos });
-      } else if (sol.status === 'agendada') {
-        ordemFila++;
-        filaItems.push({ ...item, ordem: ordemFila });
+        const pos = (atendidosCounterByEsp.get(groupName) ?? 0) + 1;
+        atendidosCounterByEsp.set(groupName, pos);
+        atendidosItems.push({ ...item, ordem: pos });
       }
     }
 
