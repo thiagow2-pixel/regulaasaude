@@ -1136,7 +1136,6 @@ export default function Solicitacoes() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">
-                <TableHead className="w-16">Fila</TableHead>
                 <TableHead>Protocolo</TableHead>
                 <TableHead>Paciente</TableHead>
                 <TableHead>Especialidade / Exame</TableHead>
