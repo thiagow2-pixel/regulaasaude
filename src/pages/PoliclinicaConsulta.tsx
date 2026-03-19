@@ -16,7 +16,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import {
   Stethoscope, Search, FileSignature, Plus, Trash2,
-  Heart, Thermometer, Activity, UserCheck, History, Pill
+  Heart, Thermometer, Activity, UserCheck, History, Pill, Printer
 } from 'lucide-react';
 
 const ESPECIALIDADES: Record<string, string> = {
@@ -55,7 +55,11 @@ export default function PoliclinicaConsulta() {
   const [busca, setBusca] = useState('');
   const [filtroEsp, setFiltroEsp] = useState('todos');
 
-  // Evolução
+  // Auto-detect doctor specialty from profile
+  const medicoEspecialidade = (profile as any)?.especialidade as string | null;
+  const medicoCrm = (profile as any)?.crm as string | null;
+
+  // Evolução - auto-fill CRM
   const [evolucao, setEvolucao] = useState({
     anamnese: '', exame_fisico: '', hipotese_diagnostica: '', cid10: '', conduta: '', crm: '',
   });
@@ -67,18 +71,39 @@ export default function PoliclinicaConsulta() {
   const [historicoOpen, setHistoricoOpen] = useState(false);
   const [historico, setHistorico] = useState<any[]>([]);
 
+  // Auto-fill CRM on mount
+  useEffect(() => {
+    if (medicoCrm) {
+      setEvolucao(prev => ({ ...prev, crm: medicoCrm }));
+    }
+  }, [medicoCrm]);
+
+  // Auto-set specialty filter for doctors
+  useEffect(() => {
+    if (medicoEspecialidade) {
+      setFiltroEsp(medicoEspecialidade);
+    }
+  }, [medicoEspecialidade]);
+
   const load = useCallback(async () => {
     setLoading(true);
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const { data } = await supabase
+    let query = supabase
       .from('atendimentos' as any)
       .select('id, paciente_id, data_atendimento, tipo, status, especialidade, pacientes(nome, cpf, data_nascimento)')
       .gte('data_atendimento', today.toISOString())
       .in('status', ['aguardando_consulta', 'em_consulta'])
       .order('data_atendimento', { ascending: true }) as any;
+    
+    // If doctor has specialty, auto-filter
+    if (medicoEspecialidade) {
+      query = query.eq('especialidade', medicoEspecialidade);
+    }
+    
+    const { data } = await query;
     setAtendimentos(data ?? []);
     setLoading(false);
-  }, []);
+  }, [medicoEspecialidade]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -176,12 +201,48 @@ export default function PoliclinicaConsulta() {
 
     setSaving(false);
     toast({ title: 'Consulta finalizada!' });
-    setEvolucao({ anamnese: '', exame_fisico: '', hipotese_diagnostica: '', cid10: '', conduta: '', crm: '' });
+    setEvolucao({ anamnese: '', exame_fisico: '', hipotese_diagnostica: '', cid10: '', conduta: '', crm: medicoCrm ?? '' });
     setPrescricoes([]);
     setAssinatura(false);
     setSelected(null);
     setTriagem(null);
     load();
+  };
+
+  const imprimirAtendimento = (ev: any) => {
+    const win = window.open('', '_blank');
+    if (!win) return;
+    win.document.write(`
+      <html><head><title>Prontuário - Consulta</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
+        h1 { font-size: 18px; border-bottom: 2px solid #333; padding-bottom: 8px; }
+        h2 { font-size: 14px; color: #555; margin-top: 20px; }
+        .field { margin-bottom: 12px; }
+        .label { font-weight: bold; font-size: 12px; color: #666; text-transform: uppercase; }
+        .value { font-size: 14px; margin-top: 2px; }
+        .signature { margin-top: 40px; border-top: 1px solid #333; padding-top: 8px; text-align: center; }
+        .footer { margin-top: 30px; font-size: 10px; color: #999; text-align: center; }
+        @media print { body { padding: 20px; } }
+      </style></head><body>
+      <h1>Prontuário Eletrônico — Consulta Médica</h1>
+      <p style="font-size:12px;color:#666;">Data: ${ev.created_at ? format(new Date(ev.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'N/A'}</p>
+      ${ev.anamnese ? `<div class="field"><div class="label">Anamnese</div><div class="value">${ev.anamnese}</div></div>` : ''}
+      ${ev.exame_fisico ? `<div class="field"><div class="label">Exame Físico</div><div class="value">${ev.exame_fisico}</div></div>` : ''}
+      ${ev.hipotese_diagnostica ? `<div class="field"><div class="label">Hipótese Diagnóstica</div><div class="value">${ev.hipotese_diagnostica}${ev.cid10 ? ` (CID-10: ${ev.cid10})` : ''}</div></div>` : ''}
+      ${ev.conduta ? `<div class="field"><div class="label">Conduta</div><div class="value">${ev.conduta}</div></div>` : ''}
+      ${ev.assinatura_digital && ev.profissional_nome ? `
+        <div class="signature">
+          <p><strong>${ev.profissional_nome}</strong></p>
+          <p>${ev.profissional_crm ?? ''}</p>
+          <p style="font-size:11px;color:#888;">Assinado digitalmente</p>
+        </div>
+      ` : ''}
+      <div class="footer">RegulaSaúde — Prontuário gerado em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</div>
+      </body></html>
+    `);
+    win.document.close();
+    win.print();
   };
 
   const filtered = atendimentos.filter(a => {
@@ -379,7 +440,12 @@ export default function PoliclinicaConsulta() {
                 <div key={ev.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>{format(new Date(ev.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
-                    {ev.cid10 && <Badge variant="outline">{ev.cid10}</Badge>}
+                    <div className="flex items-center gap-2">
+                      {ev.cid10 && <Badge variant="outline">{ev.cid10}</Badge>}
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => imprimirAtendimento(ev)}>
+                        <Printer className="w-3 h-3" />
+                      </Button>
+                    </div>
                   </div>
                   {ev.hipotese_diagnostica && <p className="text-sm"><span className="font-semibold">Diagnóstico:</span> {ev.hipotese_diagnostica}</p>}
                   {ev.anamnese && <p className="text-sm"><span className="font-semibold">Anamnese:</span> {ev.anamnese}</p>}

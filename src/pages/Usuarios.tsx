@@ -23,7 +23,22 @@ interface UsuarioMunicipio {
   primeiro_acesso: boolean | null;
   created_at: string | null;
   modulos?: string[];
+  crm?: string | null;
+  especialidade?: string | null;
 }
+
+const ESPECIALIDADES_MEDICAS = [
+  { codigo: 'clinico_geral', nome: 'Clínico Geral' },
+  { codigo: 'ginecologista', nome: 'Ginecologista' },
+  { codigo: 'pediatra', nome: 'Pediatra' },
+  { codigo: 'ortopedista', nome: 'Ortopedista' },
+  { codigo: 'cardiologista', nome: 'Cardiologista' },
+  { codigo: 'dermatologista', nome: 'Dermatologista' },
+  { codigo: 'psicologo', nome: 'Psicólogo' },
+  { codigo: 'nutricionista', nome: 'Nutricionista' },
+  { codigo: 'fisioterapeuta', nome: 'Fisioterapeuta' },
+  { codigo: 'fonoaudiologo', nome: 'Fonoaudiólogo' },
+];
 
 const MODULOS_DISPONIVEIS = [
   { id: 'pacientes',            label: '👤 Pacientes' },
@@ -38,7 +53,7 @@ const MODULOS_DISPONIVEIS = [
   { id: 'almoxarifado',         label: '📦 Almoxarifado' },
   { id: 'vigilancia',           label: '🦠 Vigilância Epidemiológica' },
   { id: 'esus',                 label: '🔗 e-SUS' },
-  { id: 'relatorios',           label: '📈 Relatórios' },
+  { id: 'policlinica',           label: '🏥 Policlínica' },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
@@ -46,12 +61,13 @@ const ROLE_LABEL: Record<string, string> = {
   operacional: 'Operacional',
   enfermeiro: 'Enfermeiro(a)',
   posto_saude: 'Posto de Saúde',
-  unidade: 'Unidade',
+  unidade: 'Médico(a)',
 };
 
 const ROLES_CRIAVEIS = [
   { id: 'operacional', label: 'Operacional', desc: 'Acesso completo aos módulos permitidos' },
   { id: 'enfermeiro', label: 'Enfermeiro(a)', desc: 'Visualiza pacientes do seu posto, sem agendar na fila' },
+  { id: 'unidade', label: 'Médico(a)', desc: 'Atende consultas na policlínica com CRM e especialidade' },
 ];
 
 export default function Usuarios() {
@@ -68,7 +84,7 @@ export default function Usuarios() {
   const [usuarioSelecionado, setUsuarioSelecionado] = useState<UsuarioMunicipio | null>(null);
 
   // Form criar
-  const [form, setForm] = useState({ nome: '', email: '', role: 'operacional', posto_id: '' });
+  const [form, setForm] = useState({ nome: '', email: '', role: 'operacional', posto_id: '', crm: '', especialidade: '' });
   const [modulosSelecionados, setModulosSelecionados] = useState<string[]>([]);
   const [postos, setPostos] = useState<{ id: string; nome: string }[]>([]);
 
@@ -78,7 +94,7 @@ export default function Usuarios() {
 
     const { data: perfis } = await supabase
       .from('profiles')
-      .select('id, nome, email, role, ativo, primeiro_acesso, created_at')
+      .select('id, nome, email, role, ativo, primeiro_acesso, created_at, crm, especialidade')
       .eq('municipio_id', profile.municipio_id)
       .neq('role', 'master_saas')
       .order('nome');
@@ -120,6 +136,9 @@ export default function Usuarios() {
     if (form.role === 'enfermeiro' && !form.posto_id) {
       toast({ title: 'Selecione o posto de saúde para o enfermeiro', variant: 'destructive' }); return;
     }
+    if (form.role === 'unidade' && (!form.crm || !form.especialidade)) {
+      toast({ title: 'Preencha CRM e especialidade do médico', variant: 'destructive' }); return;
+    }
     setSaving(true);
     try {
       const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -148,8 +167,13 @@ export default function Usuarios() {
       const result = await res.json();
       if (!res.ok || result.error) throw new Error(result.error ?? 'Erro ao criar usuário');
 
-      // Marcar primeiro_acesso = true
-      await supabase.from('profiles').update({ primeiro_acesso: true }).eq('id', result.user_id);
+      // Marcar primeiro_acesso e salvar dados médicos
+      const profileUpdate: any = { primeiro_acesso: true };
+      if (form.role === 'unidade') {
+        profileUpdate.crm = form.crm;
+        profileUpdate.especialidade = form.especialidade;
+      }
+      await supabase.from('profiles').update(profileUpdate).eq('id', result.user_id);
 
       // Salvar permissões de módulos
       const { error: permError } = await supabase.from('permissoes_usuario').upsert({
@@ -161,7 +185,7 @@ export default function Usuarios() {
 
       toast({ title: 'Usuário criado!', description: `${form.email} — senha padrão: 123456` });
       setDialogCriar(false);
-      setForm({ nome: '', email: '', role: 'operacional', posto_id: '' });
+      setForm({ nome: '', email: '', role: 'operacional', posto_id: '', crm: '', especialidade: '' });
       setModulosSelecionados([]);
       fetchUsuarios();
     } catch (e) {
@@ -239,7 +263,7 @@ export default function Usuarios() {
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">Gerencie os usuários e permissões de acesso ao sistema</p>
         </div>
-        <Button onClick={() => { setForm({ nome: '', email: '', role: 'operacional', posto_id: '' }); setModulosSelecionados([]); setDialogCriar(true); }} className="gap-2">
+        <Button onClick={() => { setForm({ nome: '', email: '', role: 'operacional', posto_id: '', crm: '', especialidade: '' }); setModulosSelecionados([]); setDialogCriar(true); }} className="gap-2">
           <UserPlus className="w-4 h-4" />Novo Usuário
         </Button>
       </div>
@@ -299,6 +323,7 @@ export default function Usuarios() {
                     <div>
                       <p className="font-medium text-sm">{u.nome}</p>
                       <p className="text-xs text-muted-foreground">{u.email}</p>
+                      {u.crm && <p className="text-xs text-primary">CRM: {u.crm} • {ESPECIALIDADES_MEDICAS.find(e => e.codigo === u.especialidade)?.nome ?? u.especialidade}</p>}
                     </div>
                   </TableCell>
                   <TableCell>
@@ -415,6 +440,28 @@ export default function Usuarios() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">O enfermeiro só verá pacientes vinculados a este posto</p>
+              </div>
+            )}
+
+            {/* Dados médicos */}
+            {form.role === 'unidade' && (
+              <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                <p className="text-sm font-semibold flex items-center gap-1.5"><Stethoscope className="w-4 h-4 text-primary" /> Dados do Médico</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>CRM *</Label>
+                    <Input placeholder="CRM/UF 00000" value={form.crm} onChange={e => setForm(f => ({ ...f, crm: e.target.value }))} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Especialidade *</Label>
+                    <Select value={form.especialidade} onValueChange={v => setForm(f => ({ ...f, especialidade: v }))}>
+                      <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                      <SelectContent>
+                        {ESPECIALIDADES_MEDICAS.map(e => <SelectItem key={e.codigo} value={e.codigo}>{e.nome}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
             )}
 

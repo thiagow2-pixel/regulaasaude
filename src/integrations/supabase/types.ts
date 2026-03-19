@@ -1286,7 +1286,9 @@ export type Database = {
           avatar_url: string | null
           cpf: string | null
           created_at: string | null
+          crm: string | null
           email: string
+          especialidade: string | null
           id: string
           municipio_id: string | null
           nome: string
@@ -1302,7 +1304,9 @@ export type Database = {
           avatar_url?: string | null
           cpf?: string | null
           created_at?: string | null
+          crm?: string | null
           email: string
+          especialidade?: string | null
           id: string
           municipio_id?: string | null
           nome: string
@@ -1318,7 +1322,9 @@ export type Database = {
           avatar_url?: string | null
           cpf?: string | null
           created_at?: string | null
+          crm?: string | null
           email?: string
+          especialidade?: string | null
           id?: string
           municipio_id?: string | null
           nome?: string
