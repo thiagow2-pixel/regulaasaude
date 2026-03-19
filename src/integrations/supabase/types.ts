@@ -103,6 +103,7 @@ export type Database = {
         Row: {
           created_at: string | null
           data_atendimento: string | null
+          especialidade: string | null
           id: string
           municipio_id: string
           observacoes: string | null
@@ -116,6 +117,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           data_atendimento?: string | null
+          especialidade?: string | null
           id?: string
           municipio_id: string
           observacoes?: string | null
@@ -129,6 +131,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           data_atendimento?: string | null
+          especialidade?: string | null
           id?: string
           municipio_id?: string
           observacoes?: string | null
@@ -491,6 +494,41 @@ export type Database = {
             columns: ["posto_id"]
             isOneToOne: false
             referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      especialidades_policlinica: {
+        Row: {
+          ativo: boolean | null
+          codigo: string
+          created_at: string | null
+          id: string
+          municipio_id: string
+          nome: string
+        }
+        Insert: {
+          ativo?: boolean | null
+          codigo: string
+          created_at?: string | null
+          id?: string
+          municipio_id: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean | null
+          codigo?: string
+          created_at?: string | null
+          id?: string
+          municipio_id?: string
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "especialidades_policlinica_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
             referencedColumns: ["id"]
           },
         ]
