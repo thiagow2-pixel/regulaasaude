@@ -2032,8 +2032,6 @@ export type Database = {
           status: string
         }[]
       }
-      show_limit: { Args: never; Returns: number }
-      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       prioridade_tipo: "urgente" | "prioritario" | "eletivo"
