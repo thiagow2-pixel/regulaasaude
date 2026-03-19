@@ -736,7 +736,17 @@ export default function PortalTransparencia() {
             <div className="flex justify-center py-12">
               <Loader2 className="w-6 h-6 animate-spin text-primary" />
             </div>
-          ) : renderIndividualTable(atendidosFiltrados, paginaAtendidos, setPaginaAtendidos, 'Procedimentos Atendidos')
+          ) : (filtroEspecialidade !== 'todas' || filtroProcedimento !== 'todos' || buscaCPF.trim() || buscaProtocolo.trim() || buscaFila.trim()) ? (
+            renderIndividualTable(atendidosFiltrados, paginaAtendidos, setPaginaAtendidos, 'Procedimentos Atendidos')
+          ) : (
+            <Card className="shadow-card border-border">
+              <CardContent className="p-12 text-center text-muted-foreground">
+                <Search className="w-10 h-10 mx-auto mb-3 opacity-25" />
+                <p className="font-medium">Utilize os filtros acima para consultar os procedimentos atendidos</p>
+                <p className="text-sm mt-1">Selecione uma especialidade, procedimento ou faça uma busca para visualizar os registros.</p>
+              </CardContent>
+            </Card>
+          )
         )}
 
         {/* Consulta Individual */}
