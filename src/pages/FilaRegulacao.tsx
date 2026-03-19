@@ -16,7 +16,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
 import {
-  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash, Search, Stethoscope
+  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash, Search, Stethoscope, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
@@ -58,6 +58,7 @@ export default function FilaRegulacao() {
   const [searchText, setSearchText] = useState('');
   const [filterView, setFilterView] = useState<'fila' | 'agendadas'>('fila');
   const [confirmRealizadaId, setConfirmRealizadaId] = useState<string | null>(null);
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   // ── Solicitações pendentes (Fila) ──
   const { data: solsPendentes, isLoading: loadingPendentes } = useQuery({
@@ -148,7 +149,7 @@ export default function FilaRegulacao() {
       if (prioA !== prioB) return prioA - prioB;
       const dateA = a.data_solicitacao ? new Date(a.data_solicitacao).getTime() : 0;
       const dateB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
-      return dateA - dateB;
+      return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
     });
     return list;
   })();
@@ -273,6 +274,15 @@ export default function FilaRegulacao() {
                   <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
                 </SelectContent>
               </Select>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 h-10"
+                onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+              >
+                {sortOrder === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+                {sortOrder === 'asc' ? 'Mais antiga' : 'Mais recente'}
+              </Button>
             </>
           )}
         </div>

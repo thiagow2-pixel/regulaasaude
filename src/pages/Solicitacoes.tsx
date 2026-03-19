@@ -24,7 +24,7 @@ import {
   Plus, Search, ClipboardList, Edit,
   ChevronLeft, ChevronRight, Clock, CheckCircle2,
   XCircle, Activity, Hash, Stethoscope, X, Trash2, AlertTriangle, RefreshCw,
-  CalendarDays, Upload, FileSpreadsheet, Building2, MessageCircle
+  CalendarDays, Upload, FileSpreadsheet, Building2, MessageCircle, ArrowUpDown, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import * as XLSX from 'xlsx';
@@ -112,6 +112,7 @@ export default function Solicitacoes() {
   const [editing, setEditing] = useState<Solicitacao | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>('todos');
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [form, setForm] = useState(emptyForm);
 
   // Batch proc items (mode: create)
@@ -175,7 +176,7 @@ export default function Solicitacoes() {
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade],
+    queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade, sortOrder],
     queryFn: async () => {
       const term = search.trim();
       let matchingPatientIds: string[] = [];
@@ -219,7 +220,7 @@ export default function Solicitacoes() {
         q = q.or(filters.join(','));
       }
 
-      q = q.order('created_at', { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+      q = q.order('data_solicitacao', { ascending: sortOrder === 'asc' }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       const { data, error, count } = await q;
       if (error) {
         console.error('Solicitacoes search error:', error);
@@ -1136,6 +1137,15 @@ export default function Solicitacoes() {
               {Object.entries(prioridadeConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 h-10"
+            onClick={() => { setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc'); setPage(0); }}
+          >
+            {sortOrder === 'desc' ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" />}
+            {sortOrder === 'desc' ? 'Mais recente' : 'Mais antiga'}
+          </Button>
         </CardContent>
       </Card>
 
