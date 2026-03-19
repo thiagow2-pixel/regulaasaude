@@ -140,14 +140,23 @@ export default function Solicitacoes() {
   const [agendamentoData, setAgendamentoData] = useState('');
   const [pacienteSearch, setPacienteSearch] = useState('');
   const [showPacienteList, setShowPacienteList] = useState(false);
+  const debouncedPacienteSearch = useDebounce(pacienteSearch, 300);
 
   // ── Queries ──
   const { data: pacientes } = useQuery({
-    queryKey: ['pacientes-select'],
+    queryKey: ['pacientes-search', debouncedPacienteSearch],
     queryFn: async () => {
-      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf, telefone').eq('ativo', true).order('nome').limit(500);
+      const term = debouncedPacienteSearch.trim();
+      if (term.length < 2) return [];
+      const { data } = await supabase.from('pacientes')
+        .select('id, nome, cns, cpf, telefone')
+        .eq('ativo', true)
+        .or(`nome.ilike.%${term}%,cpf.ilike.%${term}%,cns.ilike.%${term}%`)
+        .order('nome')
+        .limit(20);
       return (data ?? []) as Paciente[];
     },
+    enabled: debouncedPacienteSearch.trim().length >= 2,
   });
 
   const { data: postos } = useQuery({
