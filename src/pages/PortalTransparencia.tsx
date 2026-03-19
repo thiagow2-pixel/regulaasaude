@@ -514,7 +514,6 @@ export default function PortalTransparencia() {
               <TableHeader>
                 <TableRow className="bg-primary/10">
                   <TableHead className="text-center font-bold text-foreground w-16">Ordem</TableHead>
-                  <TableHead className="font-bold text-foreground">Data Solicitação</TableHead>
                   <TableHead className="font-bold text-foreground">CPF</TableHead>
                   <TableHead className="font-bold text-foreground text-center">Cód. Procedimento</TableHead>
                   <TableHead className="font-bold text-foreground">Descrição Procedimento</TableHead>
@@ -526,14 +525,13 @@ export default function PortalTransparencia() {
               <TableBody>
                 {paginado.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       Nenhum registro encontrado com os filtros aplicados.
                     </TableCell>
                   </TableRow>
                 ) : paginado.map((item, i) => (
                   <TableRow key={i} className="hover:bg-muted/30">
                     <TableCell className="text-center font-bold text-primary">{item.ordem}</TableCell>
-                    <TableCell className="text-sm text-foreground whitespace-nowrap">{fmtDate(item.data_solicitacao)}</TableCell>
                     <TableCell className="text-sm font-mono text-muted-foreground">{item.cpf_masked}</TableCell>
                     <TableCell className="text-center text-sm font-mono text-foreground">{item.codigo_procedimento}</TableCell>
                     <TableCell className="text-sm text-foreground max-w-[250px] truncate" title={item.descricao_procedimento}>{item.descricao_procedimento}</TableCell>
