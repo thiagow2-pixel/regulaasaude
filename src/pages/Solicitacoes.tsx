@@ -255,13 +255,13 @@ export default function Solicitacoes() {
         const dB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
         return dA - dB;
       });
-      const posMap = new Map<string, number>();
+      const posMap: Record<string, number> = {};
       const counter = new Map<string, number>();
       sorted.forEach(sol => {
         const key = sol.procedimento_id ?? '__sem_proc__';
         const pos = (counter.get(key) ?? 0) + 1;
         counter.set(key, pos);
-        posMap.set(sol.id, pos);
+        posMap[sol.id] = pos;
       });
       return posMap;
     },
