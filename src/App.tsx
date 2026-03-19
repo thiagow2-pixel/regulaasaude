@@ -26,6 +26,7 @@ import Auditoria from "@/pages/Auditoria";
 import Configuracoes from "@/pages/Configuracoes";
 import MasterPanel from "@/pages/MasterPanel";
 import Usuarios from "@/pages/Usuarios";
+import Policlinica from "@/pages/Policlinica";
 import PrimeiroAcesso from "@/pages/PrimeiroAcesso";
 import PortalTransparencia from "@/pages/PortalTransparencia";
 import NotFound from "./pages/NotFound";
