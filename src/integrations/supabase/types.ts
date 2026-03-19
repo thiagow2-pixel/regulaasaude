@@ -1996,6 +1996,42 @@ export type Database = {
       is_health_professional: { Args: never; Returns: boolean }
       is_master_user: { Args: never; Returns: boolean }
       is_posto_saude_user: { Args: never; Returns: boolean }
+      portal_consulta_paciente: {
+        Args: {
+          p_cpf: string
+          p_data_nascimento: string
+          p_municipio_id: string
+        }
+        Returns: {
+          cid10: string
+          data_agendamento: string
+          data_solicitacao: string
+          hipotese_diagnostica: string
+          nome_paciente: string
+          observacoes: string
+          posicao_fila: number
+          prioridade: string
+          procedimento_codigo: string
+          procedimento_descricao: string
+          protocolo: string
+          status: string
+        }[]
+      }
+      portal_fila_publica: {
+        Args: { p_municipio_id: string }
+        Returns: {
+          cid10: string
+          cpf_masked: string
+          data_solicitacao: string
+          hipotese_diagnostica: string
+          observacoes: string
+          prioridade: string
+          procedimento_codigo: string
+          procedimento_descricao: string
+          protocolo: string
+          status: string
+        }[]
+      }
     }
     Enums: {
       prioridade_tipo: "urgente" | "prioritario" | "eletivo"
