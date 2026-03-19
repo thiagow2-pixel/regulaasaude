@@ -528,8 +528,8 @@ export default function Solicitacoes() {
         const t = raw.trim();
         let result = '';
 
-        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01)
-        if (/^\d{5}(\.\d+)?$/.test(t)) {
+        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01, 45700 = 2025-02-08)
+        if (/^\d{4,5}(\.\d+)?$/.test(t)) {
           const serial = parseFloat(t);
           // Excel epoch: 1900-01-01 is serial 1 (with the 1900 leap year bug, offset by 1)
           const excelEpoch = new Date(1899, 11, 30); // Dec 30, 1899
