@@ -58,9 +58,16 @@ const navGroups: NavGroup[] = [
     ]
   },
   {
+    title: 'Policlínica',
+    items: [
+      { label: 'Recepção', icon: HeartPulse, path: '/policlinica/recepcao', modulo: 'policlinica' },
+      { label: 'Triagem', icon: ClipboardList, path: '/policlinica/triagem', modulo: 'policlinica' },
+      { label: 'Consulta Médica', icon: Stethoscope, path: '/policlinica/consulta', modulo: 'policlinica' },
+    ]
+  },
+  {
     title: 'Saúde',
     items: [
-      { label: 'Policlínica', icon: HeartPulse, path: '/policlinica', modulo: 'policlinica' },
       { label: 'Vacinação', icon: Syringe, path: '/vacinacao', modulo: 'vacinacao' },
       { label: 'Farmácia', icon: Pill, path: '/farmacia', modulo: 'farmacia' },
       { label: 'Almoxarifado', icon: Package, path: '/almoxarifado', modulo: 'almoxarifado' },
