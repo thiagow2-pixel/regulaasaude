@@ -112,6 +112,7 @@ export default function Solicitacoes() {
   const [editing, setEditing] = useState<Solicitacao | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>('todos');
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [form, setForm] = useState(emptyForm);
 
   // Batch proc items (mode: create)
