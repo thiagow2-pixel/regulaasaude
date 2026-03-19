@@ -255,13 +255,13 @@ export default function Solicitacoes() {
         const dB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
         return dA - dB;
       });
-      const posMap = new Map<string, number>();
+      const posMap: Record<string, number> = {};
       const counter = new Map<string, number>();
       sorted.forEach(sol => {
         const key = sol.procedimento_id ?? '__sem_proc__';
         const pos = (counter.get(key) ?? 0) + 1;
         counter.set(key, pos);
-        posMap.set(sol.id, pos);
+        posMap[sol.id] = pos;
       });
       return posMap;
     },
@@ -1197,8 +1197,8 @@ export default function Solicitacoes() {
                 return (
                   <TableRow key={sol.id} className="hover:bg-muted/30 transition-colors">
                     <TableCell>
-                      {sol.status === 'pendente' && filaPositions?.get(sol.id) ? (
-                        <span className="text-sm font-bold text-muted-foreground">#{filaPositions.get(sol.id)}</span>
+                      {sol.status === 'pendente' && filaPositions?.[sol.id] ? (
+                        <span className="text-sm font-bold text-muted-foreground">#{filaPositions[sol.id]}</span>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
