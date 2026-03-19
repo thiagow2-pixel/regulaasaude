@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -27,6 +27,7 @@ import {
   CalendarDays, Upload, FileSpreadsheet, Building2, MessageCircle, ArrowUpDown, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+import { useDebounce } from '@/hooks/use-debounce';
 import * as XLSX from 'xlsx';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -107,6 +108,7 @@ export default function Solicitacoes() {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 400);
   const [page, setPage] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Solicitacao | null>(null);
@@ -138,14 +140,23 @@ export default function Solicitacoes() {
   const [agendamentoData, setAgendamentoData] = useState('');
   const [pacienteSearch, setPacienteSearch] = useState('');
   const [showPacienteList, setShowPacienteList] = useState(false);
+  const debouncedPacienteSearch = useDebounce(pacienteSearch, 300);
 
   // ── Queries ──
   const { data: pacientes } = useQuery({
-    queryKey: ['pacientes-select'],
+    queryKey: ['pacientes-search', debouncedPacienteSearch],
     queryFn: async () => {
-      const { data } = await supabase.from('pacientes').select('id, nome, cns, cpf, telefone').eq('ativo', true).order('nome').limit(500);
+      const term = debouncedPacienteSearch.trim();
+      if (term.length < 2) return [];
+      const { data } = await supabase.from('pacientes')
+        .select('id, nome, cns, cpf, telefone')
+        .eq('ativo', true)
+        .or(`nome.ilike.%${term}%,cpf.ilike.%${term}%,cns.ilike.%${term}%`)
+        .order('nome')
+        .limit(20);
       return (data ?? []) as Paciente[];
     },
+    enabled: debouncedPacienteSearch.trim().length >= 2,
   });
 
   const { data: postos } = useQuery({
@@ -178,9 +189,9 @@ export default function Solicitacoes() {
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade, sortOrder],
+    queryKey: ['solicitacoes', debouncedSearch, page, filterStatus, filterPrioridade, sortOrder],
     queryFn: async () => {
-      const term = search.trim();
+      const term = debouncedSearch.trim();
       let matchingPatientIds: string[] = [];
       let matchingProcIds: string[] = [];
 
@@ -240,15 +251,7 @@ export default function Solicitacoes() {
     },
   });
 
-  const filteredPacientes = (() => {
-    if (!pacienteSearch.trim() || pacienteSearch.trim().length < 2) return [];
-    const q = pacienteSearch.toLowerCase();
-    return (pacientes ?? []).filter(p =>
-      p.nome.toLowerCase().includes(q) ||
-      (p.cpf && p.cpf.includes(q)) ||
-      (p.cns && p.cns.includes(q))
-    );
-  })();
+  const filteredPacientes = pacientes ?? [];
 
 
 
