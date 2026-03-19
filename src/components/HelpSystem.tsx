@@ -88,6 +88,54 @@ interface Message {
 
 interface HelpSystemProps {
   context?: string;
+  municipioId?: string;
+}
+
+/* ── CPF / DOB extraction from conversation ── */
+function extractCPF(text: string): string | null {
+  // Match formatted CPF: 123.456.789-01 or just digits
+  const formatted = text.match(/(\d{3}[\.\s]?\d{3}[\.\s]?\d{3}[-\s]?\d{2})/);
+  if (formatted) return formatted[1].replace(/[\.\s-]/g, '');
+  // Match 11 consecutive digits
+  const raw = text.match(/\b(\d{11})\b/);
+  if (raw) return raw[1];
+  return null;
+}
+
+function extractDate(text: string): string | null {
+  // Match dd/mm/yyyy or dd-mm-yyyy or dd.mm.yyyy
+  const formatted = text.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+  if (formatted) {
+    const day = formatted[1].padStart(2, '0');
+    const month = formatted[2].padStart(2, '0');
+    return `${formatted[3]}-${month}-${day}`;
+  }
+  // Match written dates like "15 de março de 1980" or "15 março 1980"
+  const months: Record<string, string> = {
+    janeiro: '01', fevereiro: '02', março: '03', marco: '03', abril: '04',
+    maio: '05', junho: '06', julho: '07', agosto: '08', setembro: '09',
+    outubro: '10', novembro: '11', dezembro: '12',
+  };
+  const written = text.toLowerCase().match(/(\d{1,2})\s*(?:de\s+)?(\w+)\s*(?:de\s+)?(\d{4})/);
+  if (written && months[written[2]]) {
+    const day = written[1].padStart(2, '0');
+    return `${written[3]}-${months[written[2]]}-${day}`;
+  }
+  return null;
+}
+
+function findInConversation(messages: Message[]): { cpf: string | null; dob: string | null } {
+  let cpf: string | null = null;
+  let dob: string | null = null;
+  // Scan user messages from newest to oldest
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role !== 'user') continue;
+    const text = messages[i].content;
+    if (!cpf) cpf = extractCPF(text);
+    if (!dob) dob = extractDate(text);
+    if (cpf && dob) break;
+  }
+  return { cpf, dob };
 }
 
 /* ── STT Helper (Web Speech API) ── */
