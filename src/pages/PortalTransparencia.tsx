@@ -514,7 +514,6 @@ export default function PortalTransparencia() {
               <TableHeader>
                 <TableRow className="bg-primary/10">
                   <TableHead className="text-center font-bold text-foreground w-16">Ordem</TableHead>
-                  <TableHead className="font-bold text-foreground">Data Solicitação</TableHead>
                   <TableHead className="font-bold text-foreground">CPF</TableHead>
                   <TableHead className="font-bold text-foreground text-center">Cód. Procedimento</TableHead>
                   <TableHead className="font-bold text-foreground">Descrição Procedimento</TableHead>
