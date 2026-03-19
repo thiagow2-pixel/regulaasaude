@@ -136,6 +136,9 @@ export default function Usuarios() {
     if (form.role === 'enfermeiro' && !form.posto_id) {
       toast({ title: 'Selecione o posto de saúde para o enfermeiro', variant: 'destructive' }); return;
     }
+    if (form.role === 'unidade' && (!form.crm || !form.especialidade)) {
+      toast({ title: 'Preencha CRM e especialidade do médico', variant: 'destructive' }); return;
+    }
     setSaving(true);
     try {
       const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
