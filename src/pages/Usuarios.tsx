@@ -61,7 +61,7 @@ const ROLE_LABEL: Record<string, string> = {
   operacional: 'Operacional',
   enfermeiro: 'Enfermeiro(a)',
   posto_saude: 'Posto de Saúde',
-  unidade: 'Unidade',
+  unidade: 'Médico(a)',
 };
 
 const ROLES_CRIAVEIS = [
