@@ -176,7 +176,7 @@ export default function Solicitacoes() {
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade],
+    queryKey: ['solicitacoes', search, page, filterStatus, filterPrioridade, sortOrder],
     queryFn: async () => {
       const term = search.trim();
       let matchingPatientIds: string[] = [];
