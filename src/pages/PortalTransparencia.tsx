@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,13 +7,15 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Shield, Search, Users, Clock, CheckCircle2, AlertCircle,
-  Eye, Lock, FileText, Info, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter
+  Eye, Lock, FileText, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter, Eraser, CalendarDays
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import { HelpSystem } from '@/components/HelpSystem';
 
+/* ────────── Types ────────── */
 interface FilaAgrupada {
   procedimento: string;
   solicitados: number;
@@ -22,7 +24,21 @@ interface FilaAgrupada {
   prioritario: number;
   eletivo: number;
   total: number;
-  subs?: FilaAgrupada[]; // sub-especialidades dentro do grupo
+  subs?: FilaAgrupada[];
+}
+
+interface FilaIndividual {
+  ordem: number;
+  data_solicitacao: string;
+  cpf_masked: string;
+  codigo_procedimento: string;
+  descricao_procedimento: string;
+  cid: string;
+  modalidade: string;
+  protocolo: string;
+  prioridade: string;
+  status: string;
+  especialidade: string;
 }
 
 interface ConsultaIndividual {
@@ -52,20 +68,110 @@ const PRIORIDADE_LABELS: Record<string, { label: string; color: string }> = {
   eletivo:     { label: 'Eletivo',     color: 'bg-blue-100 text-blue-700' },
 };
 
+/* ────────── Helpers ────────── */
+const maskCPF = (cpf: string | null): string => {
+  if (!cpf) return '—';
+  const nums = cpf.replace(/\D/g, '');
+  if (nums.length < 11) return '***.***.***-**';
+  return `${nums.slice(0, 3)}.XXX.XXX-${nums.slice(9, 11)}`;
+};
+
+const getLabel = (sol: any): string => {
+  const obs = sol.observacoes ?? '';
+  const espMatch = obs.match(/ESP:\s*([^|]+)/);
+  if (espMatch) return espMatch[1].trim();
+  const cboMatch = obs.match(/CBO:\s*([^|]+)/);
+  if (cboMatch) return cboMatch[1].trim();
+  if (sol.procedimentos) return `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '');
+  if (sol.hipotese_diagnostica) return sol.hipotese_diagnostica;
+  if (sol.cid10) return `CID: ${sol.cid10}`;
+  return 'Procedimento não especificado';
+};
+
+const getGroupLabel = (label: string): string => {
+  const upper = label.toUpperCase();
+  const groups: [string[], string][] = [
+    [['ULTRASSONOGRAFIA', 'ULTRASSOM', 'BIOMETRIA ULTRASSÔNICA', 'PAQUIMETRIA ULTRASSÔNICA'], 'ULTRASSONOGRAFIA'],
+    [['TOMOGRAFIA'], 'TOMOGRAFIA'],
+    [['RESSONÂNCIA', 'RESSONANCIA'], 'RESSONÂNCIA MAGNÉTICA'],
+    [['RAIO-X', 'RAIO X', 'RADIOGRAFIA'], 'RADIOGRAFIA / RAIO-X'],
+    [['MAMOGRAFIA'], 'MAMOGRAFIA'],
+    [['CINTILOGRAFIA', 'PET-CT'], 'CINTILOGRAFIA / MEDICINA NUCLEAR'],
+    [['DENSITOMETRIA'], 'DENSITOMETRIA ÓSSEA'],
+    [['OFTALMOLOGIA', 'CATARATA', 'RETINOGRAFIA', 'FUNDOSCOPIA', 'MAPEAMENTO DE RETINA', 'CAMPIMETRIA', 'BIOMICROSCOPIA', 'GONIOSCOPIA', 'TONOMETRIA', 'MICROSCOPIA ESPECULAR', 'LENTE INTRAOCULAR', 'ÓCULOS', 'LENTES CORRETIVAS', 'POTENCIAL DE ACUIDADE', 'ANGIOFLUORESCEINOGRAFIA', 'CURVA TENSIONAL'], 'OFTALMOLOGIA'],
+    [['CARDIOLOGIA', 'ECOCARDIOGRA', 'ECODOPPLERCARDIOGRA', 'ELETROCARDIOGRAMA', 'HOLTER', 'TESTE ERGOMÉTRICO', 'MAPA (MONIT'], 'CARDIOLOGIA'],
+    [['OTORRINOLARINGOLOGIA', 'AUDIOMETRIA', 'IMPEDANCIOMETRIA', 'TIMPANOMETRIA', 'BERA', 'PEATE', 'POTENCIAL EVOCADO AUDITIVO', 'APARELHO AUDITIVO', 'LARINGOSCOPIA', 'OTONEUROLÓGICO', 'SEPTOPLASTIA', 'AMIGDALECTOMIA'], 'OTORRINOLARINGOLOGIA / AUDIOLOGIA'],
+    [['ORTOPEDIA', 'TRAUMATOLOGIA', 'ARTRODESE', 'ARTROPLASTIA', 'PRÓTESE ARTICULAR', 'ARTROSCOPIA', 'ÓRTESE', 'PRÓTESE DE MEMBRO'], 'ORTOPEDIA / TRAUMATOLOGIA'],
+    [['NEUROLOGIA', 'NEUROCIRURGIA', 'ELETROENCEFALOGRAMA', 'ELETRONEUROMIOGRAFIA', 'ELETROMIOGRAFIA', 'POLISSONOGRAFIA', 'ELETROENCEFALOGRAFIA', 'HÉRNIA DE DISCO'], 'NEUROLOGIA / NEUROCIRURGIA'],
+    [['ENDOSCOPIA', 'COLONOSCOPIA', 'GASTROENTEROLOGIA', 'COLPOSCOPIA', 'HISTEROSCOPIA', 'CISTOSCOPIA', 'URETROCISTOSCOPIA'], 'ENDOSCOPIA / GASTROENTEROLOGIA'],
+    [['ONCOLOGIA', 'QUIMIOTERAPIA', 'RADIOTERAPIA', 'BRAQUITERAPIA', 'MASTOLOGIA'], 'ONCOLOGIA / MASTOLOGIA'],
+    [['COLECISTECTOMIA', 'HERNIOPLASTIA', 'HISTERECTOMIA'], 'CIRURGIAS'],
+    [['HEMOGRAMA', 'GLICOSE', 'GLICEMIA', 'CREATININA', 'ÁCIDO ÚRICO', 'BILIRRUBINA', 'FOSFATASE', 'GAMA-GLUTAMIL', 'LIPIDOGRAMA', 'COLESTEROL', 'TRIGLICERÍDEO', 'HEMOGLOBINA GLICADA', 'PSA', 'ANTÍGENO PROSTÁTICO', 'HORMÔNIO', 'TESTOSTERONA', 'TIREOIDI', 'T3', 'T4', 'PROTEÍNA C REATIVA', 'PROTEÍNAS TOTAIS', 'IMUNOFENOTIPAGEM', 'ANTIBIOGRAMA', 'CULTURA DE', 'PARASITOLÓGICO', 'PARCIAL DE URINA', 'SANGUE OCULTO', 'DOSAGEM'], 'EXAMES LABORATORIAIS'],
+    [['BIÓPSIA', 'BIOPSIA', 'PAAF', 'PUNÇÃO ASPIRATIVA'], 'BIÓPSIA / PUNÇÃO'],
+    [['PNEUMOLOGIA', 'ESPIROMETRIA', 'FUNÇÃO PULMONAR'], 'PNEUMOLOGIA'],
+    [['FISIOTERAPIA', 'FONOAUDIOLOGIA'], 'FISIOTERAPIA / FONOAUDIOLOGIA'],
+    [['CADEIRA DE RODAS'], 'DISPOSITIVOS ASSISTIVOS'],
+    [['CONSULTA EM DERMATOLOGIA'], 'DERMATOLOGIA'],
+    [['CONSULTA EM ENDOCRINOLOGIA'], 'ENDOCRINOLOGIA'],
+    [['CONSULTA EM GINECOLOGIA', 'OBSTETRÍCIA'], 'GINECOLOGIA / OBSTETRÍCIA'],
+    [['CONSULTA EM HEMATOLOGIA'], 'HEMATOLOGIA'],
+    [['CONSULTA EM INFECTOLOGIA'], 'INFECTOLOGIA'],
+    [['CONSULTA EM NEFROLOGIA'], 'NEFROLOGIA'],
+    [['CONSULTA EM PEDIATRIA'], 'PEDIATRIA'],
+    [['CONSULTA EM PROCTOLOGIA'], 'PROCTOLOGIA'],
+    [['CONSULTA EM PSIQUIATRIA'], 'PSIQUIATRIA'],
+    [['CONSULTA EM REUMATOLOGIA'], 'REUMATOLOGIA'],
+    [['CONSULTA EM CIRURGIA VASCULAR', 'ANGIOLOGIA'], 'CIRURGIA VASCULAR'],
+    [['CONSULTA EM GERIATRIA'], 'GERIATRIA'],
+    [['ALERGISTA', 'IMUNOLOGISTA'], 'ALERGOLOGIA / IMUNOLOGIA'],
+    [['ANATOMOPATOLOGISTA'], 'ANATOMIA PATOLÓGICA'],
+    [['ANESTESIOLOGISTA'], 'ANESTESIOLOGIA'],
+    [['RADIOLOGIA E DIAGNÓSTICO'], 'RADIOLOGIA'],
+    [['MEDICINA NUCLEAR'], 'MEDICINA NUCLEAR'],
+  ];
+  for (const [keywords, group] of groups) {
+    for (const kw of keywords) {
+      if (upper.includes(kw)) return group;
+    }
+  }
+  return label;
+};
+
+/* ────────── Pagination ────────── */
+const ITEMS_PER_PAGE = 50;
+
+/* ────────── Component ────────── */
 export default function PortalTransparencia() {
   const { ibge } = useParams<{ ibge: string }>();
-  const navigate = useNavigate();
 
   const [municipio, setMunicipio] = useState<Municipio | null>(null);
   const [loadingMunicipio, setLoadingMunicipio] = useState(true);
   const [municipioNaoEncontrado, setMunicipioNaoEncontrado] = useState(false);
-  const [abaAtiva, setAbaAtiva] = useState<'fila' | 'consulta'>('fila');
+  const [abaAtiva, setAbaAtiva] = useState<'fila' | 'atendidos' | 'consulta'>('fila');
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState<string>('');
 
+  // Raw data
+  const [allSols, setAllSols] = useState<any[]>([]);
+  const [loadingStats, setLoadingStats] = useState(false);
+
+  // Aggregated
   const [stats, setStats] = useState({ naFila: 0, agendados: 0, realizados: 0 });
   const [fila, setFila] = useState<FilaAgrupada[]>([]);
-  const [loadingStats, setLoadingStats] = useState(false);
-  const [buscaFila, setBuscaFila] = useState('');
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+
+  // Individual records view
+  const [filaIndividual, setFilaIndividual] = useState<FilaIndividual[]>([]);
+  const [atendidosIndividual, setAtendidosIndividual] = useState<FilaIndividual[]>([]);
+
+  // Filters
+  const [buscaFila, setBuscaFila] = useState('');
+  const [filtroEspecialidade, setFiltroEspecialidade] = useState('todas');
+  const [filtroProcedimento, setFiltroProcedimento] = useState('todos');
+  const [buscaCPF, setBuscaCPF] = useState('');
+  const [buscaProtocolo, setBuscaProtocolo] = useState('');
+  const [buscaTipo, setBuscaTipo] = useState<'procedimento' | 'cpf' | 'protocolo'>('procedimento');
+  const [paginaFila, setPaginaFila] = useState(1);
+  const [paginaAtendidos, setPaginaAtendidos] = useState(1);
 
   // Consulta individual
   const [cpf, setCpf] = useState('');
@@ -80,11 +186,7 @@ export default function PortalTransparencia() {
 
   // ── Carregar município pelo IBGE ──
   useEffect(() => {
-    if (!ibge) {
-      setMunicipioNaoEncontrado(true);
-      setLoadingMunicipio(false);
-      return;
-    }
+    if (!ibge) { setMunicipioNaoEncontrado(true); setLoadingMunicipio(false); return; }
     setLoadingMunicipio(true);
     supabase
       .from('municipios')
@@ -104,108 +206,27 @@ export default function PortalTransparencia() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ibge]);
 
-  const getLabel = (sol: any): string => {
-    const obs = sol.observacoes ?? '';
-    // 1) Especialidade importada (DS_CBO_OCUPACAO) — ESP: ou CBO:
-    const espMatch = obs.match(/ESP:\s*([^|]+)/);
-    if (espMatch) return espMatch[1].trim();
-    const cboMatch = obs.match(/CBO:\s*([^|]+)/);
-    if (cboMatch) return cboMatch[1].trim();
-    // 2) Procedimento SIGTAP vinculado
-    if (sol.procedimentos) return `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '');
-    // 3) Hipótese diagnóstica / CID
-    if (sol.hipotese_diagnostica) return sol.hipotese_diagnostica;
-    if (sol.cid10) return `CID: ${sol.cid10}`;
-    return 'Procedimento não especificado';
-  };
-
-  /** Agrupa especialidades por categoria médica */
-  const getGroupLabel = (label: string): string => {
-    const upper = label.toUpperCase();
-    const groups: [string[], string][] = [
-      // Imagem
-      [['ULTRASSONOGRAFIA', 'ULTRASSOM', 'BIOMETRIA ULTRASSÔNICA', 'PAQUIMETRIA ULTRASSÔNICA'], 'ULTRASSONOGRAFIA'],
-      [['TOMOGRAFIA'], 'TOMOGRAFIA'],
-      [['RESSONÂNCIA', 'RESSONANCIA'], 'RESSONÂNCIA MAGNÉTICA'],
-      [['RAIO-X', 'RAIO X', 'RADIOGRAFIA'], 'RADIOGRAFIA / RAIO-X'],
-      [['MAMOGRAFIA'], 'MAMOGRAFIA'],
-      [['CINTILOGRAFIA', 'PET-CT'], 'CINTILOGRAFIA / MEDICINA NUCLEAR'],
-      [['DENSITOMETRIA'], 'DENSITOMETRIA ÓSSEA'],
-      // Oftalmologia
-      [['OFTALMOLOGIA', 'CATARATA', 'RETINOGRAFIA', 'FUNDOSCOPIA', 'MAPEAMENTO DE RETINA', 'CAMPIMETRIA', 'BIOMICROSCOPIA', 'GONIOSCOPIA', 'TONOMETRIA', 'MICROSCOPIA ESPECULAR', 'LENTE INTRAOCULAR', 'ÓCULOS', 'LENTES CORRETIVAS', 'POTENCIAL DE ACUIDADE', 'ANGIOFLUORESCEINOGRAFIA', 'CURVA TENSIONAL'], 'OFTALMOLOGIA'],
-      // Cardiologia
-      [['CARDIOLOGIA', 'ECOCARDIOGRA', 'ECODOPPLERCARDIOGRA', 'ELETROCARDIOGRAMA', 'HOLTER', 'TESTE ERGOMÉTRICO', 'MAPA (MONIT'], 'CARDIOLOGIA'],
-      // Otorrino / Audiologia
-      [['OTORRINOLARINGOLOGIA', 'AUDIOMETRIA', 'IMPEDANCIOMETRIA', 'TIMPANOMETRIA', 'BERA', 'PEATE', 'POTENCIAL EVOCADO AUDITIVO', 'APARELHO AUDITIVO', 'LARINGOSCOPIA', 'OTONEUROLÓGICO', 'SEPTOPLASTIA', 'AMIGDALECTOMIA'], 'OTORRINOLARINGOLOGIA / AUDIOLOGIA'],
-      // Ortopedia / Traumatologia
-      [['ORTOPEDIA', 'TRAUMATOLOGIA', 'ARTRODESE', 'ARTROPLASTIA', 'PRÓTESE ARTICULAR', 'ARTROSCOPIA', 'ÓRTESE', 'PRÓTESE DE MEMBRO'], 'ORTOPEDIA / TRAUMATOLOGIA'],
-      // Neurologia
-      [['NEUROLOGIA', 'NEUROCIRURGIA', 'ELETROENCEFALOGRAMA', 'ELETRONEUROMIOGRAFIA', 'ELETROMIOGRAFIA', 'POLISSONOGRAFIA', 'ELETROENCEFALOGRAFIA', 'HÉRNIA DE DISCO'], 'NEUROLOGIA / NEUROCIRURGIA'],
-      // Endoscopia / Gastro
-      [['ENDOSCOPIA', 'COLONOSCOPIA', 'GASTROENTEROLOGIA', 'COLPOSCOPIA', 'HISTEROSCOPIA', 'CISTOSCOPIA', 'URETROCISTOSCOPIA'], 'ENDOSCOPIA / GASTROENTEROLOGIA'],
-      // Oncologia
-      [['ONCOLOGIA', 'QUIMIOTERAPIA', 'RADIOTERAPIA', 'BRAQUITERAPIA', 'MASTOLOGIA'], 'ONCOLOGIA / MASTOLOGIA'],
-      // Cirurgias
-      [['COLECISTECTOMIA', 'HERNIOPLASTIA', 'HISTERECTOMIA'], 'CIRURGIAS'],
-      // Exames laboratoriais
-      [['HEMOGRAMA', 'GLICOSE', 'GLICEMIA', 'CREATININA', 'ÁCIDO ÚRICO', 'BILIRRUBINA', 'FOSFATASE', 'GAMA-GLUTAMIL', 'LIPIDOGRAMA', 'COLESTEROL', 'TRIGLICERÍDEO', 'HEMOGLOBINA GLICADA', 'PSA', 'ANTÍGENO PROSTÁTICO', 'HORMÔNIO', 'TESTOSTERONA', 'TIREOIDI', 'T3', 'T4', 'PROTEÍNA C REATIVA', 'PROTEÍNAS TOTAIS', 'IMUNOFENOTIPAGEM', 'ANTIBIOGRAMA', 'CULTURA DE', 'PARASITOLÓGICO', 'PARCIAL DE URINA', 'SANGUE OCULTO', 'DOSAGEM'], 'EXAMES LABORATORIAIS'],
-      // Biópsia / Punção
-      [['BIÓPSIA', 'BIOPSIA', 'PAAF', 'PUNÇÃO ASPIRATIVA'], 'BIÓPSIA / PUNÇÃO'],
-      // Pneumologia
-      [['PNEUMOLOGIA', 'ESPIROMETRIA', 'FUNÇÃO PULMONAR'], 'PNEUMOLOGIA'],
-      // Fisio / Fono
-      [['FISIOTERAPIA', 'FONOAUDIOLOGIA'], 'FISIOTERAPIA / FONOAUDIOLOGIA'],
-      // Dispositivos
-      [['CADEIRA DE RODAS'], 'DISPOSITIVOS ASSISTIVOS'],
-      // Consultas médicas genéricas (fallback para CONSULTA EM ...)
-      [['CONSULTA EM DERMATOLOGIA'], 'DERMATOLOGIA'],
-      [['CONSULTA EM ENDOCRINOLOGIA'], 'ENDOCRINOLOGIA'],
-      [['CONSULTA EM GINECOLOGIA', 'OBSTETRÍCIA'], 'GINECOLOGIA / OBSTETRÍCIA'],
-      [['CONSULTA EM HEMATOLOGIA'], 'HEMATOLOGIA'],
-      [['CONSULTA EM INFECTOLOGIA'], 'INFECTOLOGIA'],
-      [['CONSULTA EM NEFROLOGIA'], 'NEFROLOGIA'],
-      [['CONSULTA EM PEDIATRIA'], 'PEDIATRIA'],
-      [['CONSULTA EM PROCTOLOGIA'], 'PROCTOLOGIA'],
-      [['CONSULTA EM PSIQUIATRIA'], 'PSIQUIATRIA'],
-      [['CONSULTA EM REUMATOLOGIA'], 'REUMATOLOGIA'],
-      [['CONSULTA EM CIRURGIA VASCULAR', 'ANGIOLOGIA'], 'CIRURGIA VASCULAR'],
-      [['CONSULTA EM GERIATRIA'], 'GERIATRIA'],
-      [['ALERGISTA', 'IMUNOLOGISTA'], 'ALERGOLOGIA / IMUNOLOGIA'],
-      [['ANATOMOPATOLOGISTA'], 'ANATOMIA PATOLÓGICA'],
-      [['ANESTESIOLOGISTA'], 'ANESTESIOLOGIA'],
-      [['RADIOLOGIA E DIAGNÓSTICO'], 'RADIOLOGIA'],
-      [['MEDICINA NUCLEAR'], 'MEDICINA NUCLEAR'],
-    ];
-    for (const [keywords, group] of groups) {
-      for (const kw of keywords) {
-        if (upper.includes(kw)) return group;
-      }
-    }
-    return label;
-  };
-
   const carregarDados = async (mid: string) => {
     setLoadingStats(true);
-
-    // Buscar TODAS as solicitações paginando em blocos de 1000 (limite padrão do Supabase)
     const PAGE = 1000;
-    let allSols: any[] = [];
+    let sols: any[] = [];
     let page = 0;
     let hasMore = true;
     while (hasMore) {
       const { data } = await supabase
         .from('solicitacoes')
-        .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, procedimentos(codigo, descricao)')
+        .select('prioridade, status, procedimento_id, observacoes, hipotese_diagnostica, cid10, protocolo, data_solicitacao, procedimentos(codigo, descricao), pacientes!inner(cpf)')
         .eq('municipio_id', mid)
         .in('status', ['pendente', 'em_analise', 'agendada', 'realizada'])
+        .order('data_solicitacao', { ascending: true })
         .range(page * PAGE, (page + 1) * PAGE - 1);
       const batch = data ?? [];
-      allSols = allSols.concat(batch);
+      sols = sols.concat(batch);
       hasMore = batch.length === PAGE;
       page++;
     }
-
-    const sols = allSols;
+    setAllSols(sols);
+    setUltimaAtualizacao(new Date().toLocaleString('pt-BR'));
 
     // Stats
     const naFila = sols.filter(s => ['pendente', 'em_analise'].includes(s.status)).length;
@@ -213,7 +234,48 @@ export default function PortalTransparencia() {
     const realizados = sols.filter(s => s.status === 'realizada').length;
     setStats({ naFila, agendados, realizados });
 
-    // Agrupar por categoria + sub-especialidade
+    // Build individual records
+    const filaItems: FilaIndividual[] = [];
+    const atendidosItems: FilaIndividual[] = [];
+    let ordemFila = 0;
+    let ordemAtendidos = 0;
+
+    for (const sol of sols as any[]) {
+      const rawLabel = getLabel(sol);
+      const groupName = getGroupLabel(rawLabel);
+      const procCode = sol.procedimentos?.codigo ?? '—';
+      const procDesc = sol.procedimentos?.descricao ?? rawLabel;
+      const cpfVal = (sol as any).pacientes?.cpf ?? null;
+
+      const item = {
+        data_solicitacao: sol.data_solicitacao,
+        cpf_masked: maskCPF(cpfVal),
+        codigo_procedimento: procCode,
+        descricao_procedimento: procDesc,
+        cid: sol.cid10 ?? '—',
+        modalidade: sol.prioridade === 'prioritario' || sol.prioridade === 'urgente' ? 'PRIORITÁRIO' : 'AMBULATORIAL ESPECIALIZADA',
+        protocolo: sol.protocolo ?? '—',
+        prioridade: sol.prioridade,
+        status: sol.status,
+        especialidade: groupName,
+      };
+
+      if (['pendente', 'em_analise'].includes(sol.status)) {
+        ordemFila++;
+        filaItems.push({ ...item, ordem: ordemFila });
+      } else if (sol.status === 'realizada') {
+        ordemAtendidos++;
+        atendidosItems.push({ ...item, ordem: ordemAtendidos });
+      } else if (sol.status === 'agendada') {
+        ordemFila++;
+        filaItems.push({ ...item, ordem: ordemFila });
+      }
+    }
+
+    setFilaIndividual(filaItems);
+    setAtendidosIndividual(atendidosItems);
+
+    // Aggregated groups (keep existing logic)
     const grouped: Record<string, { main: FilaAgrupada; subs: Record<string, FilaAgrupada> }> = {};
     for (const sol of sols as any[]) {
       const rawLabel = getLabel(sol);
@@ -225,17 +287,14 @@ export default function PortalTransparencia() {
         };
       }
       const g = grouped[groupName].main;
-      // Sub-especialidade (se diferente do grupo)
       const subName = rawLabel !== groupName ? rawLabel : groupName;
       if (!grouped[groupName].subs[subName]) {
         grouped[groupName].subs[subName] = { procedimento: subName, solicitados: 0, agendados: 0, realizados: 0, prioritario: 0, eletivo: 0, total: 0 };
       }
       const sub = grouped[groupName].subs[subName];
-      // Status
       if (['pendente', 'em_analise'].includes(sol.status)) { g.solicitados += 1; sub.solicitados += 1; }
       else if (sol.status === 'agendada') { g.agendados += 1; sub.agendados += 1; }
       else if (sol.status === 'realizada') { g.realizados += 1; sub.realizados += 1; }
-      // Prioridade
       const prio = sol.prioridade === 'urgente' ? 'prioritario' : sol.prioridade;
       g[prio as 'prioritario' | 'eletivo'] += 1;
       sub[prio as 'prioritario' | 'eletivo'] += 1;
@@ -243,13 +302,65 @@ export default function PortalTransparencia() {
       sub.total += 1;
     }
     const agrupada = Object.values(grouped)
-      .map(({ main, subs }) => ({
-        ...main,
-        subs: Object.values(subs).sort((a, b) => b.total - a.total),
-      }))
+      .map(({ main, subs }) => ({ ...main, subs: Object.values(subs).sort((a, b) => b.total - a.total) }))
       .sort((a, b) => b.total - a.total);
     setFila(agrupada);
     setLoadingStats(false);
+  };
+
+  // Extract unique specialties for filter
+  const especialidadesUnicas = useMemo(() => {
+    const set = new Set<string>();
+    filaIndividual.concat(atendidosIndividual).forEach(f => set.add(f.especialidade));
+    return Array.from(set).sort();
+  }, [filaIndividual, atendidosIndividual]);
+
+  const procedimentosUnicos = useMemo(() => {
+    const items = abaAtiva === 'fila' ? filaIndividual : atendidosIndividual;
+    const filtered = filtroEspecialidade !== 'todas' ? items.filter(i => i.especialidade === filtroEspecialidade) : items;
+    const set = new Set<string>();
+    filtered.forEach(f => set.add(f.descricao_procedimento));
+    return Array.from(set).sort();
+  }, [filaIndividual, atendidosIndividual, filtroEspecialidade, abaAtiva]);
+
+  // Apply filters to individual records
+  const filterItems = (items: FilaIndividual[]) => {
+    let filtered = items;
+    if (filtroEspecialidade !== 'todas') {
+      filtered = filtered.filter(i => i.especialidade === filtroEspecialidade);
+    }
+    if (filtroProcedimento !== 'todos') {
+      filtered = filtered.filter(i => i.descricao_procedimento === filtroProcedimento);
+    }
+    if (buscaTipo === 'cpf' && buscaCPF.trim()) {
+      const cpfSearch = buscaCPF.replace(/\D/g, '');
+      filtered = filtered.filter(i => i.cpf_masked.replace(/\D/g, '').includes(cpfSearch));
+    }
+    if (buscaTipo === 'protocolo' && buscaProtocolo.trim()) {
+      filtered = filtered.filter(i => i.protocolo.includes(buscaProtocolo.trim()));
+    }
+    if (buscaTipo === 'procedimento' && buscaFila.trim()) {
+      const search = buscaFila.toLowerCase();
+      filtered = filtered.filter(i =>
+        i.descricao_procedimento.toLowerCase().includes(search) ||
+        i.especialidade.toLowerCase().includes(search) ||
+        i.codigo_procedimento.toLowerCase().includes(search)
+      );
+    }
+    return filtered;
+  };
+
+  const filaFiltrada = useMemo(() => filterItems(filaIndividual), [filaIndividual, filtroEspecialidade, filtroProcedimento, buscaCPF, buscaProtocolo, buscaFila, buscaTipo]);
+  const atendidosFiltrados = useMemo(() => filterItems(atendidosIndividual), [atendidosIndividual, filtroEspecialidade, filtroProcedimento, buscaCPF, buscaProtocolo, buscaFila, buscaTipo]);
+
+  const limparFiltros = () => {
+    setFiltroEspecialidade('todas');
+    setFiltroProcedimento('todos');
+    setBuscaCPF('');
+    setBuscaProtocolo('');
+    setBuscaFila('');
+    setPaginaFila(1);
+    setPaginaAtendidos(1);
   };
 
   const formatarCPF = (v: string) => {
@@ -268,7 +379,6 @@ export default function PortalTransparencia() {
       setErroConsulta('Muitas tentativas. Aguarde 10 minutos ou procure a secretaria de saúde.');
       return;
     }
-
     const cpfLimpo = cpf.replace(/\D/g, '');
     if (cpfLimpo.length !== 11) { setErroConsulta('CPF inválido. Digite os 11 dígitos.'); return; }
     if (!dataNasc) { setErroConsulta('Informe a data de nascimento.'); return; }
@@ -278,11 +388,9 @@ export default function PortalTransparencia() {
     setResultados(null);
     setNomePaciente('');
 
-    // Log LGPD
     const cpfHash = btoa(cpfLimpo).slice(0, 20);
     await supabase.from('portal_consultas_log').insert({ cpf_hash: cpfHash, municipio_id: municipio.id });
 
-    // Busca por CPF sem máscara OU com máscara (para cobrir ambos os formatos cadastrados)
     const cpfFormatado = formatarCPF(cpf);
     const { data: pacientes } = await supabase
       .from('pacientes')
@@ -308,7 +416,6 @@ export default function PortalTransparencia() {
 
     setNomePaciente(paciente.nome);
 
-    // Buscar solicitações do paciente com procedimento
     const { data: sols } = await supabase
       .from('solicitacoes')
       .select('id, protocolo, prioridade, status, data_solicitacao, data_agendamento, procedimento_id, hipotese_diagnostica, cid10, observacoes, procedimentos(codigo, descricao)')
@@ -316,32 +423,27 @@ export default function PortalTransparencia() {
       .order('created_at', { ascending: false })
       .limit(20);
 
-    // Para cada solicitação pendente/em_analise, calcular posição na fila do procedimento
     const solsComPosicao: ConsultaIndividual[] = [];
     for (const sol of (sols ?? []) as any[]) {
       let posicao: number | null = null;
       if (['pendente', 'em_analise'].includes(sol.status)) {
-        // Posição na fila POR ESPECIALIDADE (procedimento_id)
         let q = supabase
           .from('solicitacoes')
           .select('id', { count: 'exact', head: true })
           .eq('municipio_id', municipio.id)
           .in('status', ['pendente', 'em_analise'])
           .lte('data_solicitacao', sol.data_solicitacao);
-        if (sol.procedimento_id) {
-          q = q.eq('procedimento_id', sol.procedimento_id);
-        }
+        if (sol.procedimento_id) q = q.eq('procedimento_id', sol.procedimento_id);
         const { count } = await q;
         posicao = count ?? null;
       }
-      const procName = getLabel(sol);
       solsComPosicao.push({
         protocolo: sol.protocolo,
         prioridade: sol.prioridade,
         status: sol.status,
         data_solicitacao: sol.data_solicitacao,
         data_agendamento: sol.data_agendamento,
-        procedimento: procName,
+        procedimento: getLabel(sol),
         posicao_fila: posicao,
       });
     }
@@ -363,7 +465,6 @@ export default function PortalTransparencia() {
     );
   }
 
-  // ── Município não encontrado ──
   if (municipioNaoEncontrado) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -375,359 +476,409 @@ export default function PortalTransparencia() {
             <div>
               <h1 className="text-xl font-bold text-foreground">Município não encontrado</h1>
               <p className="text-sm text-muted-foreground mt-2">
-                O código IBGE <strong className="font-mono">{ibge}</strong> não corresponde a nenhum município cadastrado neste sistema.
+                O código IBGE <strong className="font-mono">{ibge}</strong> não corresponde a nenhum município cadastrado.
               </p>
             </div>
-            <p className="text-xs text-muted-foreground bg-muted rounded-lg p-3 w-full">
-              Se você recebeu este link de uma prefeitura e está com dificuldades, entre em contato com a Secretaria Municipal de Saúde.
-            </p>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  // ── Portal ──
+  // ── Render individual table ──
+  const renderIndividualTable = (items: FilaIndividual[], pagina: number, setPagina: (p: number) => void, titulo: string) => {
+    const totalPaginas = Math.ceil(items.length / ITEMS_PER_PAGE);
+    const paginado = items.slice((pagina - 1) * ITEMS_PER_PAGE, pagina * ITEMS_PER_PAGE);
+
+    return (
+      <Card className="shadow-card border-border">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="w-4 h-4 text-primary" />{titulo}
+            </CardTitle>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground">
+                {items.length} registro(s)
+              </span>
+              <Button variant="outline" size="sm" onClick={() => municipio && carregarDados(municipio.id)} className="h-8">
+                <Search className="w-3.5 h-3.5 mr-1" />Atualizar
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-primary/10">
+                  <TableHead className="text-center font-bold text-foreground w-16">Ordem</TableHead>
+                  <TableHead className="font-bold text-foreground">Data Solicitação</TableHead>
+                  <TableHead className="font-bold text-foreground">CPF</TableHead>
+                  <TableHead className="font-bold text-foreground text-center">Cód. Procedimento</TableHead>
+                  <TableHead className="font-bold text-foreground">Descrição Procedimento</TableHead>
+                  <TableHead className="font-bold text-foreground">CID</TableHead>
+                  <TableHead className="font-bold text-foreground">Modalidade</TableHead>
+                  <TableHead className="font-bold text-foreground">Nº Protocolo</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginado.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      Nenhum registro encontrado com os filtros aplicados.
+                    </TableCell>
+                  </TableRow>
+                ) : paginado.map((item, i) => (
+                  <TableRow key={i} className="hover:bg-muted/30">
+                    <TableCell className="text-center font-bold text-primary">{item.ordem}</TableCell>
+                    <TableCell className="text-sm text-foreground whitespace-nowrap">{fmtDate(item.data_solicitacao)}</TableCell>
+                    <TableCell className="text-sm font-mono text-muted-foreground">{item.cpf_masked}</TableCell>
+                    <TableCell className="text-center text-sm font-mono text-foreground">{item.codigo_procedimento}</TableCell>
+                    <TableCell className="text-sm text-foreground max-w-[250px] truncate" title={item.descricao_procedimento}>{item.descricao_procedimento}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{item.cid}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{item.modalidade}</TableCell>
+                    <TableCell className="text-sm font-mono text-primary">{item.protocolo}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          {totalPaginas > 1 && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+              <span className="text-xs text-muted-foreground">
+                Página {pagina} de {totalPaginas}
+              </span>
+              <div className="flex gap-1">
+                <Button variant="outline" size="sm" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)} className="h-7 text-xs">Anterior</Button>
+                <Button variant="outline" size="sm" disabled={pagina === totalPaginas} onClick={() => setPagina(pagina + 1)} className="h-7 text-xs">Próxima</Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border bg-card shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between flex-wrap gap-3">
+      <header className="border-b border-border bg-primary shadow-md">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-primary-foreground/20 flex items-center justify-center flex-shrink-0">
               <Shield className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="font-bold text-lg text-foreground leading-tight">Portal da Transparência em Saúde</h1>
+              <h1 className="font-bold text-lg text-primary-foreground leading-tight">Portal da Transparência em Saúde</h1>
               <div className="flex items-center gap-2 flex-wrap">
-                <p className="text-xs text-muted-foreground">Regulação Municipal · Acesso Público</p>
-                <span className="text-xs text-muted-foreground">·</span>
-                <span className="flex items-center gap-1 text-xs font-semibold text-primary">
+                <span className="flex items-center gap-1 text-xs text-primary-foreground/80">
                   <MapPin className="w-3 h-3" />
                   {municipio?.nome} — {municipio?.estado}
                 </span>
+                <span className="text-xs text-primary-foreground/60">· Secretaria Municipal de Saúde</span>
               </div>
             </div>
           </div>
-          <Badge variant="outline" className="text-xs gap-1 flex-shrink-0">
-            <Lock className="w-3 h-3" />LGPD Compliant
-          </Badge>
+          <div className="flex items-center gap-3">
+            {ultimaAtualizacao && (
+              <div className="text-right border border-primary-foreground/30 rounded-lg px-3 py-1.5 bg-primary-foreground/10">
+                <p className="text-[10px] text-primary-foreground/70 font-medium">Última Atualização</p>
+                <p className="text-xs text-primary-foreground font-bold">{ultimaAtualizacao}</p>
+              </div>
+            )}
+            <Badge variant="outline" className="text-xs gap-1 flex-shrink-0 border-primary-foreground/30 text-primary-foreground">
+              <Lock className="w-3 h-3" />LGPD
+            </Badge>
+          </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-        {/* Seletor de Seção */}
-        <div className="flex gap-3">
-          <button
-            onClick={() => setAbaAtiva('fila')}
-            className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl border-2 font-semibold text-sm transition-all ${
-              abaAtiva === 'fila'
-                ? 'bg-primary text-primary-foreground border-primary shadow-md'
-                : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground'
-            }`}
-          >
-            <Users className={`w-5 h-5 ${abaAtiva === 'fila' ? 'text-primary-foreground' : 'text-primary'}`} />
-            Fila de Regulação
-          </button>
-          <button
-            onClick={() => setAbaAtiva('consulta')}
-            className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl border-2 font-semibold text-sm transition-all ${
-              abaAtiva === 'consulta'
-                ? 'bg-primary text-primary-foreground border-primary shadow-md'
-                : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground'
-            }`}
-          >
-            <Eye className={`w-5 h-5 ${abaAtiva === 'consulta' ? 'text-primary-foreground' : 'text-primary'}`} />
-            Consulta Individual
-          </button>
+        {/* Tabs */}
+        <div className="flex gap-2 flex-wrap">
+          {[
+            { key: 'fila' as const, label: 'Fila de Procedimentos Eletivos', icon: Clock },
+            { key: 'atendidos' as const, label: 'Procedimentos Atendidos', icon: CheckCircle2 },
+            { key: 'consulta' as const, label: 'Consulta Individual', icon: Eye },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => { setAbaAtiva(tab.key); setPaginaFila(1); setPaginaAtendidos(1); }}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl border-2 font-semibold text-sm transition-all ${
+                abaAtiva === tab.key
+                  ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                  : 'bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground'
+              }`}
+            >
+              <tab.icon className={`w-4 h-4 ${abaAtiva === tab.key ? 'text-primary-foreground' : 'text-primary'}`} />
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* Aviso LGPD */}
-        <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 flex gap-4">
-          <div className="flex-shrink-0 mt-0.5">
-            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-              <Lock className="w-4 h-4 text-primary" />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-sm font-semibold text-foreground">Proteção de Dados Pessoais — LGPD (Lei nº 13.709/2018)</p>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Este portal é operado pela Secretaria Municipal de Saúde em conformidade com a Lei Geral de Proteção de Dados Pessoais. As informações da fila de regulação são exibidas de forma anonimizada, sem qualquer dado que permita a identificação do paciente. A consulta individual requer verificação dupla de identidade (CPF + data de nascimento) e cada acesso é registrado em log de auditoria para fins de segurança. Nenhum dado é compartilhado com terceiros.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Dados anonimizados na fila pública
-              </span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Consulta individual com verificação dupla
-              </span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Acessos registrados em auditoria
-              </span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Nenhum dado compartilhado com terceiros
-              </span>
-            </div>
-          </div>
-        </div>
+        {/* Search Options (for fila & atendidos) */}
+        {(abaAtiva === 'fila' || abaAtiva === 'atendidos') && (
+          <Card className="shadow-card border-border">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Search className="w-4 h-4 text-primary" />Opções de Pesquisa
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Search type buttons */}
+              <div className="flex gap-2 justify-center flex-wrap">
+                {[
+                  { key: 'cpf' as const, label: 'Busca por CPF' },
+                  { key: 'protocolo' as const, label: 'Busca por Protocolo' },
+                  { key: 'procedimento' as const, label: 'Busca por Procedimento' },
+                ].map(b => (
+                  <Button
+                    key={b.key}
+                    variant={buscaTipo === b.key ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setBuscaTipo(b.key)}
+                    className="rounded-full"
+                  >
+                    {b.label}
+                  </Button>
+                ))}
+              </div>
 
+              {/* Search input based on type */}
+              {buscaTipo === 'cpf' && (
+                <div className="max-w-md mx-auto">
+                  <Input
+                    placeholder="Digite os 3 primeiros dígitos do CPF..."
+                    value={buscaCPF}
+                    onChange={e => { setBuscaCPF(e.target.value); setPaginaFila(1); setPaginaAtendidos(1); }}
+                  />
+                </div>
+              )}
+              {buscaTipo === 'protocolo' && (
+                <div className="max-w-md mx-auto">
+                  <Input
+                    placeholder="Digite o número do protocolo..."
+                    value={buscaProtocolo}
+                    onChange={e => { setBuscaProtocolo(e.target.value); setPaginaFila(1); setPaginaAtendidos(1); }}
+                  />
+                </div>
+              )}
+              {buscaTipo === 'procedimento' && (
+                <div className="max-w-md mx-auto">
+                  <Input
+                    placeholder="Buscar por nome do procedimento..."
+                    value={buscaFila}
+                    onChange={e => { setBuscaFila(e.target.value); setPaginaFila(1); setPaginaAtendidos(1); }}
+                  />
+                </div>
+              )}
 
-        {/* Seção: Fila de Regulação */}
+              {/* Specialty & Procedure filters */}
+              <div className="flex gap-4 items-end flex-wrap">
+                <div className="flex-1 min-w-[200px] space-y-1">
+                  <Label className="text-xs font-bold text-foreground">Especialidade</Label>
+                  <Select value={filtroEspecialidade} onValueChange={v => { setFiltroEspecialidade(v); setFiltroProcedimento('todos'); setPaginaFila(1); setPaginaAtendidos(1); }}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todas">Todas as Especialidades</SelectItem>
+                      {especialidadesUnicas.map(e => (
+                        <SelectItem key={e} value={e}>{e}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex-1 min-w-[200px] space-y-1">
+                  <Label className="text-xs font-bold text-foreground">Procedimento</Label>
+                  <Select value={filtroProcedimento} onValueChange={v => { setFiltroProcedimento(v); setPaginaFila(1); setPaginaAtendidos(1); }}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos os Procedimentos</SelectItem>
+                      {procedimentosUnicos.map(p => (
+                        <SelectItem key={p} value={p}>{p}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button variant="outline" size="sm" onClick={limparFiltros} className="h-9 gap-1.5">
+                  <Eraser className="w-4 h-4" />Limpar Pesquisa
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Stats cards */}
+        {(abaAtiva === 'fila' || abaAtiva === 'atendidos') && (
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
+              { label: 'Agendados', value: stats.agendados, icon: CalendarDays, colorClass: 'text-purple-600' },
+              { label: 'Realizados', value: stats.realizados, icon: CheckCircle2, colorClass: 'text-teal-600' },
+            ].map(c => (
+              <Card key={c.label} className="shadow-card border-border">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <c.icon className={`w-8 h-8 ${c.colorClass} opacity-80`} />
+                  <div>
+                    <p className="text-xs text-muted-foreground">{c.label}</p>
+                    <p className={`text-2xl font-bold ${c.colorClass}`}>{loadingStats ? '...' : c.value.toLocaleString('pt-BR')}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Fila de Procedimentos Eletivos */}
         {abaAtiva === 'fila' && (
+          loadingStats ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : renderIndividualTable(filaFiltrada, paginaFila, setPaginaFila, 'Fila de Procedimentos Eletivos')
+        )}
+
+        {/* Procedimentos Atendidos */}
+        {abaAtiva === 'atendidos' && (
+          loadingStats ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : renderIndividualTable(atendidosFiltrados, paginaAtendidos, setPaginaAtendidos, 'Procedimentos Atendidos')
+        )}
+
+        {/* Consulta Individual */}
+        {abaAtiva === 'consulta' && (
           <>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
-                { label: 'Agendados', value: stats.agendados, icon: CheckCircle2, colorClass: 'text-green-600' },
-                { label: 'Realizados', value: stats.realizados, icon: FileText, colorClass: 'text-teal-600' },
-              ].map(c => (
-                <Card key={c.label} className="shadow-card border-border">
-                  <CardContent className="p-4 flex items-center gap-3">
-                    <c.icon className={`w-8 h-8 ${c.colorClass} opacity-80`} />
-                    <div>
-                      <p className="text-xs text-muted-foreground">{c.label}</p>
-                      <p className={`text-2xl font-bold ${c.colorClass}`}>{loadingStats ? '...' : c.value}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+            {/* LGPD Notice */}
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 flex gap-4">
+              <div className="flex-shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Lock className="w-4 h-4 text-primary" />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-sm font-semibold text-foreground">Proteção de Dados Pessoais — LGPD (Lei nº 13.709/2018)</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Este portal é operado pela Secretaria Municipal de Saúde. As informações da fila são exibidas com CPF parcialmente oculto. A consulta individual requer verificação dupla (CPF + data de nascimento) e cada acesso é registrado.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />CPF parcialmente oculto na fila pública
+                  </span>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Consulta individual com verificação dupla
+                  </span>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />Acessos registrados em auditoria
+                  </span>
+                </div>
+              </div>
             </div>
 
             <Card className="shadow-card border-border">
               <CardHeader className="pb-4">
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Users className="w-4 h-4 text-primary" />Fila de Regulação por Especialidade
-                  </CardTitle>
-                  <Button variant="outline" size="sm" onClick={() => municipio && carregarDados(municipio.id)} className="h-8">
-                    <Search className="w-3.5 h-3.5 mr-1" />Atualizar
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">Clique em uma categoria para ver as subespecialidades. Use o filtro para buscar um exame específico.</p>
-                <div className="relative mt-2">
-                  <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Filtrar por subespecialidade (ex: ultrassonografia de tireoide, ecocardiograma...)"
-                    value={buscaFila}
-                    onChange={e => setBuscaFila(e.target.value)}
-                    className="pl-9 h-9 text-sm"
-                  />
-                </div>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Eye className="w-4 h-4 text-primary" />Consulta Individual de Procedimentos
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">Informe seu CPF e data de nascimento para consultar suas solicitações em {municipio?.nome}.</p>
               </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/40">
-                      <TableHead>Especialidade / Exame</TableHead>
-                      <TableHead className="text-center text-orange-600">Solicitados</TableHead>
-                      <TableHead className="text-center text-purple-600">Agendados</TableHead>
-                      <TableHead className="text-center text-teal-600">Realizados</TableHead>
-                      <TableHead className="text-center text-yellow-700">Prioritário</TableHead>
-                      <TableHead className="text-center text-blue-700">Eletivo</TableHead>
-                      <TableHead className="text-center font-bold">Total</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loadingStats ? (
-                      <TableRow><TableCell colSpan={7} className="text-center py-8">
-                        <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
-                      </TableCell></TableRow>
-                    ) : (() => {
-                      const searchLower = buscaFila.toLowerCase().trim();
-                      const filtered = searchLower
-                        ? fila.filter(f =>
-                            f.procedimento.toLowerCase().includes(searchLower) ||
-                            f.subs?.some(s => s.procedimento.toLowerCase().includes(searchLower))
-                          )
-                        : fila;
-                      if (filtered.length === 0) return (
-                        <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                          Nenhuma solicitação encontrada.
-                        </TableCell></TableRow>
-                      );
-                      const toggleGroup = (name: string) => {
-                        setExpandedGroups(prev => {
-                          const next = new Set(prev);
-                          next.has(name) ? next.delete(name) : next.add(name);
-                          return next;
-                        });
-                      };
-                      const renderBadge = (val: number, cls: string) =>
-                        val > 0
-                          ? <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${cls}`}>{val}</span>
-                          : <span className="text-muted-foreground text-xs">0</span>;
-                      return filtered.map((f, i) => {
-                        const hasSubs = f.subs && f.subs.length > 1;
-                        const isExpanded = expandedGroups.has(f.procedimento) || (searchLower && hasSubs);
-                        const subsToShow = searchLower && hasSubs
-                          ? f.subs!.filter(s => s.procedimento.toLowerCase().includes(searchLower))
-                          : f.subs;
-                        return (
-                          <React.Fragment key={i}>
-                            <TableRow
-                              className={`hover:bg-muted/30 ${hasSubs ? 'cursor-pointer' : ''}`}
-                              onClick={() => hasSubs && toggleGroup(f.procedimento)}
-                            >
-                              <TableCell className="text-sm font-semibold text-foreground">
-                                <div className="flex items-center gap-1.5">
-                                  {hasSubs && (isExpanded
-                                    ? <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                                    : <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                                  )}
-                                  {f.procedimento}
-                                  {hasSubs && <span className="text-xs text-muted-foreground ml-1">({f.subs!.length})</span>}
-                                </div>
-                              </TableCell>
-                              <TableCell className="text-center">{renderBadge(f.solicitados, 'bg-orange-100 text-orange-700')}</TableCell>
-                              <TableCell className="text-center">{renderBadge(f.agendados, 'bg-purple-100 text-purple-700')}</TableCell>
-                              <TableCell className="text-center">{renderBadge(f.realizados, 'bg-teal-100 text-teal-700')}</TableCell>
-                              <TableCell className="text-center">{renderBadge(f.prioritario, 'bg-yellow-100 text-yellow-700')}</TableCell>
-                              <TableCell className="text-center">{renderBadge(f.eletivo, 'bg-blue-100 text-blue-700')}</TableCell>
-                              <TableCell className="text-center font-bold text-foreground">{f.total}</TableCell>
-                            </TableRow>
-                            {isExpanded && subsToShow?.map((s, j) => (
-                              <TableRow key={`${i}-${j}`} className="bg-muted/20">
-                                <TableCell className="text-xs text-muted-foreground pl-10">{s.procedimento}</TableCell>
-                                <TableCell className="text-center">{renderBadge(s.solicitados, 'bg-orange-50 text-orange-600')}</TableCell>
-                                <TableCell className="text-center">{renderBadge(s.agendados, 'bg-purple-50 text-purple-600')}</TableCell>
-                                <TableCell className="text-center">{renderBadge(s.realizados, 'bg-teal-50 text-teal-600')}</TableCell>
-                                <TableCell className="text-center">{renderBadge(s.prioritario, 'bg-yellow-50 text-yellow-600')}</TableCell>
-                                <TableCell className="text-center">{renderBadge(s.eletivo, 'bg-blue-50 text-blue-600')}</TableCell>
-                                <TableCell className="text-center text-xs font-medium text-foreground">{s.total}</TableCell>
+              <CardContent className="space-y-4">
+                {!consentiu ? (
+                  <div className="bg-muted/50 rounded-lg p-4 space-y-3 border border-border">
+                    <div className="flex gap-2 items-start">
+                      <Lock className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                      <p className="text-sm text-foreground">
+                        <strong>Aviso de Privacidade (LGPD):</strong> Ao consultar seus dados, você concorda que seu CPF será verificado apenas para identificação e o acesso será registrado.
+                      </p>
+                    </div>
+                    <Button size="sm" onClick={() => setConsentiu(true)} className="gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" />Entendi e Concordo
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="space-y-1.5">
+                        <Label>CPF *</Label>
+                        <Input placeholder="000.000.000-00" value={cpf} onChange={e => setCpf(formatarCPF(e.target.value))} disabled={bloqueado} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Data de Nascimento *</Label>
+                        <Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} disabled={bloqueado} />
+                      </div>
+                      <div className="flex items-end">
+                        <Button onClick={consultarPaciente} disabled={consultando || bloqueado} className="w-full gap-2">
+                          {consultando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                          Consultar
+                        </Button>
+                      </div>
+                    </div>
+
+                    {erroConsulta && (
+                      <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex gap-2 items-center">
+                        <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+                        <p className="text-sm text-destructive">{erroConsulta}</p>
+                      </div>
+                    )}
+
+                    {resultados !== null && (
+                      <div className="space-y-3">
+                        <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                            <Users className="w-5 h-5 text-primary" />
+                          </div>
+                          <div>
+                            <p className="text-lg font-bold text-foreground">{nomePaciente}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {resultados.length === 0 ? 'Nenhuma solicitação encontrada.' : `${resultados.length} solicitação(ões) encontrada(s)`}
+                            </p>
+                          </div>
+                        </div>
+                        {resultados.length > 0 && (
+                          <Table>
+                            <TableHeader>
+                              <TableRow className="bg-primary/10">
+                                <TableHead className="font-bold text-foreground">Protocolo</TableHead>
+                                <TableHead className="font-bold text-foreground">Especialidade / Exame</TableHead>
+                                <TableHead className="font-bold text-foreground text-center">Posição na Fila</TableHead>
+                                <TableHead className="font-bold text-foreground">Prioridade</TableHead>
+                                <TableHead className="font-bold text-foreground">Status</TableHead>
+                                <TableHead className="font-bold text-foreground">Solicitação</TableHead>
+                                <TableHead className="font-bold text-foreground">Agendamento</TableHead>
                               </TableRow>
-                            ))}
-                          </React.Fragment>
-                        );
-                      });
-                    })()}
-                  </TableBody>
-                </Table>
+                            </TableHeader>
+                            <TableBody>
+                              {resultados.map((r, i) => {
+                                const s = STATUS_LABELS[r.status] ?? { label: r.status, color: 'bg-muted text-muted-foreground' };
+                                const p = PRIORIDADE_LABELS[r.prioridade] ?? PRIORIDADE_LABELS['prioritario'];
+                                return (
+                                  <TableRow key={i} className="hover:bg-muted/30">
+                                    <TableCell className="font-mono text-sm font-medium text-primary">{r.protocolo ?? '—'}</TableCell>
+                                    <TableCell className="text-sm text-foreground">{r.procedimento}</TableCell>
+                                    <TableCell className="text-center">
+                                      {r.posicao_fila != null
+                                        ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">#{r.posicao_fila}</span>
+                                        : <span className="text-xs text-muted-foreground">—</span>}
+                                    </TableCell>
+                                    <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
+                                    <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
+                                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{fmtDate(r.data_solicitacao)}</TableCell>
+                                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{fmtDate(r.data_agendamento)}</TableCell>
+                                  </TableRow>
+                                );
+                              })}
+                            </TableBody>
+                          </Table>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
               </CardContent>
             </Card>
-
-            {/* Legenda */}
-            <div className="flex flex-wrap items-center gap-4 px-1">
-              <span className="text-xs text-muted-foreground font-medium">Legenda:</span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="w-5 h-5 rounded-full bg-yellow-100 text-yellow-700 text-[10px] font-bold flex items-center justify-center">N</span>
-                Prioritário — condição que requer atenção breve
-              </span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center">N</span>
-                Eletivo — procedimento agendável sem urgência
-              </span>
-            </div>
           </>
-        )}
-
-
-
-        {/* Seção: Consulta Individual */}
-        {abaAtiva === 'consulta' && (
-          <Card className="shadow-card border-border">
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Eye className="w-4 h-4 text-primary" />Consulta Individual de Procedimentos
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">Informe seu CPF e data de nascimento para consultar suas solicitações em {municipio?.nome}.</p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {!consentiu ? (
-                <div className="bg-muted/50 rounded-lg p-4 space-y-3 border border-border">
-                  <div className="flex gap-2 items-start">
-                    <Lock className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
-                    <p className="text-sm text-foreground">
-                      <strong>Aviso de Privacidade (LGPD):</strong> Ao consultar seus dados, você concorda que seu CPF será verificado apenas para identificação e o acesso será registrado para auditoria de segurança. Seus dados não serão compartilhados com terceiros.
-                    </p>
-                  </div>
-                  <Button size="sm" onClick={() => setConsentiu(true)} className="gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" />Entendi e Concordo
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="space-y-1.5">
-                      <Label>CPF *</Label>
-                      <Input placeholder="000.000.000-00" value={cpf} onChange={e => setCpf(formatarCPF(e.target.value))} disabled={bloqueado} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Data de Nascimento *</Label>
-                      <Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} disabled={bloqueado} />
-                    </div>
-                    <div className="flex items-end">
-                      <Button onClick={consultarPaciente} disabled={consultando || bloqueado} className="w-full gap-2">
-                        {consultando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                        Consultar
-                      </Button>
-                    </div>
-                  </div>
-
-                  {erroConsulta && (
-                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex gap-2 items-center">
-                      <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
-                      <p className="text-sm text-destructive">{erroConsulta}</p>
-                    </div>
-                  )}
-
-                  {resultados !== null && (
-                    <div className="space-y-3">
-                      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                          <Users className="w-5 h-5 text-primary" />
-                        </div>
-                        <div>
-                          <p className="text-lg font-bold text-foreground">{nomePaciente}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {resultados.length === 0
-                              ? 'Nenhuma solicitação encontrada.'
-                              : `${resultados.length} solicitação(ões) encontrada(s)`}
-                          </p>
-                        </div>
-                      </div>
-                      {resultados.length > 0 && (
-                        <Table>
-                          <TableHeader>
-                            <TableRow className="bg-muted/40">
-                              <TableHead>Protocolo</TableHead>
-                              <TableHead>Especialidade / Exame</TableHead>
-                              <TableHead>Posição na Fila</TableHead>
-                              <TableHead>Prioridade</TableHead>
-                              <TableHead>Status</TableHead>
-                              <TableHead>Solicitação</TableHead>
-                              <TableHead>Agendamento</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {resultados.map((r, i) => {
-                              const s = STATUS_LABELS[r.status] ?? { label: r.status, color: 'bg-muted text-muted-foreground' };
-                              const p = PRIORIDADE_LABELS[r.prioridade] ?? PRIORIDADE_LABELS['prioritario'];
-                              return (
-                                <TableRow key={i} className="hover:bg-muted/30">
-                                  <TableCell className="font-mono text-sm font-medium text-primary">{r.protocolo ?? '—'}</TableCell>
-                                  <TableCell className="text-sm text-foreground">{r.procedimento}</TableCell>
-                                  <TableCell className="text-center">
-                                    {r.posicao_fila != null
-                                      ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">#{r.posicao_fila}</span>
-                                      : <span className="text-xs text-muted-foreground">—</span>}
-                                  </TableCell>
-                                  <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.color}`}>{p.label}</span></TableCell>
-                                  <TableCell><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.color}`}>{s.label}</span></TableCell>
-                                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{fmtDate(r.data_solicitacao)}</TableCell>
-                                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{fmtDate(r.data_agendamento)}</TableCell>
-                                </TableRow>
-                              );
-                            })}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-            </CardContent>
-          </Card>
         )}
 
         {/* Footer */}
@@ -740,4 +891,3 @@ export default function PortalTransparencia() {
     </div>
   );
 }
-
