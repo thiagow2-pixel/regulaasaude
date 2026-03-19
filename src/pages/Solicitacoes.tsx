@@ -414,6 +414,8 @@ export default function Solicitacoes() {
     setEditingProc(null);
     setProcSearch('');
     setShowProcSearch(false);
+    setPacienteSearch('');
+    setShowPacienteList(false);
   };
 
   const adicionarProc = (proc: Procedimento) => {
