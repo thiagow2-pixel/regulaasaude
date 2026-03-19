@@ -399,6 +399,7 @@ export default function Solicitacoes() {
       setEditingProc(null);
       setEditingPrioridade('eletivo');
       setEditingRetorno(false);
+      setPacienteSearch('');
     }
     setProcSearch('');
     setShowProcSearch(false);
