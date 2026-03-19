@@ -137,22 +137,11 @@ export default function FilaRegulacao() {
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
   })();
 
-  // Apply filters: enfermeiro, prioridade, especialidade, search
-  // Then sort: prioritários first, then by data_solicitacao (oldest first) within each procedimento
-  const filteredPendentes = (() => {
+  // Apply filters: enfermeiro, prioridade, especialidade (but NOT search — we need global positions)
+  const baseFiltered = (() => {
     let list = solsPendentes ?? [];
     if (isEnfermeiro) list = list.filter(s => pacienteIds.has(s.paciente_id));
     if (filterEspecialidade !== 'todos') list = list.filter(s => s.procedimento_id === filterEspecialidade);
-    if (searchText.trim()) {
-      const q = searchText.toLowerCase();
-      list = list.filter(s => {
-        const nome = (s.pacientes?.nome ?? '').toLowerCase();
-        const proto = (s.protocolo ?? '').toLowerCase();
-        const proc = s.procedimentos ? `${s.procedimentos.codigo} ${s.procedimentos.descricao}`.toLowerCase() : '';
-        return nome.includes(q) || proto.includes(q) || proc.includes(q);
-      });
-    }
-    // Sort: prioridade (prioritario/urgente first), then data_solicitacao ascending (oldest first)
     list = [...list].sort((a, b) => {
       const prioA = (prioridadeConfig[a.prioridade] ?? prioridadeConfig.prioritario).order;
       const prioB = (prioridadeConfig[b.prioridade] ?? prioridadeConfig.prioritario).order;
@@ -162,6 +151,31 @@ export default function FilaRegulacao() {
       return dateA - dateB;
     });
     return list;
+  })();
+
+  // Pre-compute global queue position per specialty
+  const globalPositions = (() => {
+    const posMap = new Map<string, number>();
+    const counter = new Map<string, number>();
+    baseFiltered.forEach(sol => {
+      const procKey = sol.procedimento_id ?? '__sem_proc__';
+      const pos = (counter.get(procKey) ?? 0) + 1;
+      counter.set(procKey, pos);
+      posMap.set(sol.id, pos);
+    });
+    return posMap;
+  })();
+
+  // Now apply search filter
+  const filteredPendentes = (() => {
+    if (!searchText.trim()) return baseFiltered;
+    const q = searchText.toLowerCase();
+    return baseFiltered.filter(s => {
+      const nome = (s.pacientes?.nome ?? '').toLowerCase();
+      const proto = (s.protocolo ?? '').toLowerCase();
+      const proc = s.procedimentos ? `${s.procedimentos.codigo} ${s.procedimentos.descricao}`.toLowerCase() : '';
+      return nome.includes(q) || proto.includes(q) || proc.includes(q);
+    });
   })();
 
   const filteredAgendadas = isEnfermeiro
@@ -334,12 +348,8 @@ export default function FilaRegulacao() {
                   </TableRow>
                 ) : (
                   (() => {
-                    // Calcular posição por especialidade (procedimento_id)
-                    const posCounter = new Map<string, number>();
                     return filteredPendentes?.map((sol) => {
-                      const procKey = sol.procedimento_id ?? '__sem_proc__';
-                      const pos = (posCounter.get(procKey) ?? 0) + 1;
-                      posCounter.set(procKey, pos);
+                      const pos = globalPositions.get(sol.id) ?? 0;
                       const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
                       return (
                         <TableRow
