@@ -201,7 +201,7 @@ export default function PoliclinicaConsulta() {
 
     setSaving(false);
     toast({ title: 'Consulta finalizada!' });
-    setEvolucao({ anamnese: '', exame_fisico: '', hipotese_diagnostica: '', cid10: '', conduta: '', crm: '' });
+    setEvolucao({ anamnese: '', exame_fisico: '', hipotese_diagnostica: '', cid10: '', conduta: '', crm: medicoCrm ?? '' });
     setPrescricoes([]);
     setAssinatura(false);
     setSelected(null);
