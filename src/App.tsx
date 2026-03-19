@@ -66,6 +66,7 @@ const App = () => (
             <Route path="/configuracoes" element={<ProtectedRoute><AppLayout><Configuracoes /></AppLayout></ProtectedRoute>} />
             <Route path="/usuarios" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Usuarios /></AppLayout></ProtectedRoute>} />
             <Route path="/master" element={<ProtectedRoute requireRole={['master_saas']}><AppLayout><MasterPanel /></AppLayout></ProtectedRoute>} />
+            <Route path="/policlinica" element={<ProtectedRoute><AppLayout><Policlinica /></AppLayout></ProtectedRoute>} />
 
             {/* Portal da Transparência — rota pública por código IBGE */}
             <Route path="/consulta/:ibge" element={<PortalTransparencia />} />

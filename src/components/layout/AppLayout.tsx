@@ -60,6 +60,7 @@ const navGroups: NavGroup[] = [
   {
     title: 'Saúde',
     items: [
+      { label: 'Policlínica', icon: HeartPulse, path: '/policlinica', modulo: 'policlinica' },
       { label: 'Vacinação', icon: Syringe, path: '/vacinacao', modulo: 'vacinacao' },
       { label: 'Farmácia', icon: Pill, path: '/farmacia', modulo: 'farmacia' },
       { label: 'Almoxarifado', icon: Package, path: '/almoxarifado', modulo: 'almoxarifado' },
