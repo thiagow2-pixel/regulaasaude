@@ -306,7 +306,35 @@ export default function Almoxarifado() {
           <DialogHeader><DialogTitle>{editandoProd ? 'Editar Produto' : 'Novo Produto'}</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5"><Label>Nome *</Label><Input value={formProd.nome} onChange={e => setFormProd(f => ({ ...f, nome: e.target.value }))} /></div>
-            <div className="space-y-1.5"><Label>Categoria</Label><Input placeholder="Ex: Material de escritório, Limpeza" value={formProd.categoria} onChange={e => setFormProd(f => ({ ...f, categoria: e.target.value }))} /></div>
+            <div className="space-y-1.5"><Label>Categoria</Label>
+              <Select value={formProd.categoria || '__none__'} onValueChange={v => setFormProd(f => ({ ...f, categoria: v === '__none__' ? '' : v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecionar categoria" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Sem categoria</SelectItem>
+                  <SelectItem value="Material de Escritório">Material de Escritório</SelectItem>
+                  <SelectItem value="Material de Limpeza">Material de Limpeza</SelectItem>
+                  <SelectItem value="Material Hospitalar">Material Hospitalar</SelectItem>
+                  <SelectItem value="Material Cirúrgico">Material Cirúrgico</SelectItem>
+                  <SelectItem value="Material de Curativo">Material de Curativo</SelectItem>
+                  <SelectItem value="Equipamento Médico">Equipamento Médico</SelectItem>
+                  <SelectItem value="EPI - Equipamento de Proteção">EPI - Equipamento de Proteção</SelectItem>
+                  <SelectItem value="Descartáveis">Descartáveis</SelectItem>
+                  <SelectItem value="Higiene e Cuidados">Higiene e Cuidados</SelectItem>
+                  <SelectItem value="Insumos Laboratoriais">Insumos Laboratoriais</SelectItem>
+                  <SelectItem value="Odontológico">Odontológico</SelectItem>
+                  <SelectItem value="Alimentos e Nutrição">Alimentos e Nutrição</SelectItem>
+                  <SelectItem value="Informática e TI">Informática e TI</SelectItem>
+                  <SelectItem value="Mobiliário">Mobiliário</SelectItem>
+                  <SelectItem value="Manutenção Predial">Manutenção Predial</SelectItem>
+                  <SelectItem value="Elétrico e Eletrônico">Elétrico e Eletrônico</SelectItem>
+                  <SelectItem value="Combustível e Lubrificante">Combustível e Lubrificante</SelectItem>
+                  <SelectItem value="Uniformes e Vestuário">Uniformes e Vestuário</SelectItem>
+                  <SelectItem value="Impressos e Formulários">Impressos e Formulários</SelectItem>
+                  <SelectItem value="Gases Medicinais">Gases Medicinais</SelectItem>
+                  <SelectItem value="Outros">Outros</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5"><Label>Unidade</Label>
                 <Select value={formProd.unidade} onValueChange={v => setFormProd(f => ({ ...f, unidade: v }))}>
