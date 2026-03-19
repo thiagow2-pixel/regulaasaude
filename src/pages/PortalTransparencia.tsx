@@ -710,26 +710,6 @@ export default function PortalTransparencia() {
           </Card>
         )}
 
-        {/* Stats cards */}
-        {(abaAtiva === 'fila' || abaAtiva === 'atendidos') && (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
-              { label: 'Agendados', value: stats.agendados, icon: CalendarDays, colorClass: 'text-purple-600' },
-              { label: 'Realizados', value: stats.realizados, icon: CheckCircle2, colorClass: 'text-teal-600' },
-            ].map(c => (
-              <Card key={c.label} className="shadow-card border-border">
-                <CardContent className="p-4 flex items-center gap-3">
-                  <c.icon className={`w-8 h-8 ${c.colorClass} opacity-80`} />
-                  <div>
-                    <p className="text-xs text-muted-foreground">{c.label}</p>
-                    <p className={`text-2xl font-bold ${c.colorClass}`}>{loadingStats ? '...' : c.value.toLocaleString('pt-BR')}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
 
         {/* Fila de Procedimentos Eletivos */}
         {abaAtiva === 'fila' && (
