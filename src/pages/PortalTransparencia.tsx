@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Shield, Search, Users, Clock, CheckCircle2, AlertCircle,
-  Eye, Lock, FileText, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter, Eraser, CalendarDays
+  Eye, Lock, FileText, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter, Eraser
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import { HelpSystem } from '@/components/HelpSystem';
