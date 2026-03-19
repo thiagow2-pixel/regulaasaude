@@ -189,7 +189,7 @@ function MessageBubble({ msg, isSpeaking, onSpeak }: { msg: Message; isSpeaking:
 }
 
 /* ── Componente principal ── */
-export function HelpSystem({ context }: HelpSystemProps = {}) {
+export function HelpSystem({ context, municipioId }: HelpSystemProps = {}) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
