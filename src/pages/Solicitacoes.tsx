@@ -594,12 +594,21 @@ export default function Solicitacoes() {
           }
         }
 
-        // Validate
+        // Validate result
         if (result) {
           const match = result.match(/^(\d{4})-(\d{2})-(\d{2})$/);
           if (match) {
             const yn = parseInt(match[1]), mn = parseInt(match[2]), dn = parseInt(match[3]);
-            if (mn < 1 || mn > 12 || dn < 1 || dn > 31 || yn < 1900 || yn > 2100) {
+            // Reject invalid dates and years before 2000 for health system data
+            if (mn < 1 || mn > 12 || dn < 1 || dn > 31 || yn < 2000 || yn > 2100) {
+              // If year is in 1900s, try adding 100 years (common Excel serial mismatch)
+              if (yn >= 1900 && yn < 2000) {
+                const fixedYear = yn + 100;
+                if (fixedYear <= 2100) {
+                  console.warn(`[Import] Data corrigida: "${raw}" ${yn} → ${fixedYear}`);
+                  return `${fixedYear}-${match[2]}-${match[3]}`;
+                }
+              }
               console.warn(`[Import] Data inválida descartada: "${raw}" -> "${result}"`);
               return '';
             }
