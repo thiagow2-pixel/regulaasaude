@@ -167,8 +167,13 @@ export default function Usuarios() {
       const result = await res.json();
       if (!res.ok || result.error) throw new Error(result.error ?? 'Erro ao criar usuário');
 
-      // Marcar primeiro_acesso = true
-      await supabase.from('profiles').update({ primeiro_acesso: true }).eq('id', result.user_id);
+      // Marcar primeiro_acesso e salvar dados médicos
+      const profileUpdate: any = { primeiro_acesso: true };
+      if (form.role === 'unidade') {
+        profileUpdate.crm = form.crm;
+        profileUpdate.especialidade = form.especialidade;
+      }
+      await supabase.from('profiles').update(profileUpdate).eq('id', result.user_id);
 
       // Salvar permissões de módulos
       const { error: permError } = await supabase.from('permissoes_usuario').upsert({
