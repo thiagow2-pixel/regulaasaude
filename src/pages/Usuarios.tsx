@@ -442,6 +442,28 @@ export default function Usuarios() {
               </div>
             )}
 
+            {/* Dados médicos */}
+            {form.role === 'unidade' && (
+              <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                <p className="text-sm font-semibold flex items-center gap-1.5"><Stethoscope className="w-4 h-4 text-primary" /> Dados do Médico</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>CRM *</Label>
+                    <Input placeholder="CRM/UF 00000" value={form.crm} onChange={e => setForm(f => ({ ...f, crm: e.target.value }))} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Especialidade *</Label>
+                    <Select value={form.especialidade} onValueChange={v => setForm(f => ({ ...f, especialidade: v }))}>
+                      <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                      <SelectContent>
+                        {ESPECIALIDADES_MEDICAS.map(e => <SelectItem key={e.codigo} value={e.codigo}>{e.nome}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
               🔑 A senha inicial será <strong>123456</strong>. O usuário deverá alterá-la no primeiro acesso.
             </div>
