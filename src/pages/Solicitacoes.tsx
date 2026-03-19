@@ -220,7 +220,7 @@ export default function Solicitacoes() {
         q = q.or(filters.join(','));
       }
 
-      q = q.order('created_at', { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+      q = q.order('data_solicitacao', { ascending: sortOrder === 'asc' }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       const { data, error, count } = await q;
       if (error) {
         console.error('Solicitacoes search error:', error);
