@@ -27,6 +27,7 @@ import {
   CalendarDays, Upload, FileSpreadsheet, Building2, MessageCircle, ArrowUpDown, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+import { useDebounce } from '@/hooks/use-debounce';
 import * as XLSX from 'xlsx';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
