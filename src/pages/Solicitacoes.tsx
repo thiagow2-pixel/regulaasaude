@@ -1137,6 +1137,15 @@ export default function Solicitacoes() {
               {Object.entries(prioridadeConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 h-10"
+            onClick={() => { setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc'); setPage(0); }}
+          >
+            {sortOrder === 'desc' ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" />}
+            {sortOrder === 'desc' ? 'Mais recente' : 'Mais antiga'}
+          </Button>
         </CardContent>
       </Card>
 
