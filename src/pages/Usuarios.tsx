@@ -84,7 +84,7 @@ export default function Usuarios() {
   const [usuarioSelecionado, setUsuarioSelecionado] = useState<UsuarioMunicipio | null>(null);
 
   // Form criar
-  const [form, setForm] = useState({ nome: '', email: '', role: 'operacional', posto_id: '' });
+  const [form, setForm] = useState({ nome: '', email: '', role: 'operacional', posto_id: '', crm: '', especialidade: '' });
   const [modulosSelecionados, setModulosSelecionados] = useState<string[]>([]);
   const [postos, setPostos] = useState<{ id: string; nome: string }[]>([]);
 
