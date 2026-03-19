@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Shield, Search, Users, Clock, CheckCircle2, AlertCircle,
-  Eye, Lock, FileText, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter, Eraser, CalendarDays
+  Eye, Lock, FileText, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter, Eraser
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import { HelpSystem } from '@/components/HelpSystem';
@@ -234,11 +234,11 @@ export default function PortalTransparencia() {
     const realizados = sols.filter(s => s.status === 'realizada').length;
     setStats({ naFila, agendados, realizados });
 
-    // Build individual records with position per specialty
+    // Build individual records with real queue position (only who is waiting)
     const filaItems: FilaIndividual[] = [];
     const atendidosItems: FilaIndividual[] = [];
-    // Counters per specialty group for queue position
-    const filaCounterByEsp = new Map<string, number>();
+    // Queue counter per procedure (real fila da especialidade/procedimento)
+    const filaCounterByProc = new Map<string, number>();
     const atendidosCounterByEsp = new Map<string, number>();
 
     for (const sol of sols as any[]) {
@@ -247,6 +247,7 @@ export default function PortalTransparencia() {
       const procCode = sol.procedimentos?.codigo ?? '—';
       const procDesc = sol.procedimentos?.descricao ?? rawLabel;
       const cpfVal = (sol as any).pacientes?.cpf ?? null;
+      const procKey = sol.procedimento_id ?? `${groupName}::${procCode}::${procDesc}`;
 
       const item = {
         data_solicitacao: sol.data_solicitacao,
@@ -261,9 +262,9 @@ export default function PortalTransparencia() {
         especialidade: groupName,
       };
 
-      if (['pendente', 'em_analise', 'agendada'].includes(sol.status)) {
-        const pos = (filaCounterByEsp.get(groupName) ?? 0) + 1;
-        filaCounterByEsp.set(groupName, pos);
+      if (['pendente', 'em_analise'].includes(sol.status)) {
+        const pos = (filaCounterByProc.get(procKey) ?? 0) + 1;
+        filaCounterByProc.set(procKey, pos);
         filaItems.push({ ...item, ordem: pos });
       } else if (sol.status === 'realizada') {
         const pos = (atendidosCounterByEsp.get(groupName) ?? 0) + 1;
@@ -709,26 +710,6 @@ export default function PortalTransparencia() {
           </Card>
         )}
 
-        {/* Stats cards */}
-        {(abaAtiva === 'fila' || abaAtiva === 'atendidos') && (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { label: 'Na Fila', value: stats.naFila, icon: Clock, colorClass: 'text-orange-600' },
-              { label: 'Agendados', value: stats.agendados, icon: CalendarDays, colorClass: 'text-purple-600' },
-              { label: 'Realizados', value: stats.realizados, icon: CheckCircle2, colorClass: 'text-teal-600' },
-            ].map(c => (
-              <Card key={c.label} className="shadow-card border-border">
-                <CardContent className="p-4 flex items-center gap-3">
-                  <c.icon className={`w-8 h-8 ${c.colorClass} opacity-80`} />
-                  <div>
-                    <p className="text-xs text-muted-foreground">{c.label}</p>
-                    <p className={`text-2xl font-bold ${c.colorClass}`}>{loadingStats ? '...' : c.value.toLocaleString('pt-BR')}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
 
         {/* Fila de Procedimentos Eletivos */}
         {abaAtiva === 'fila' && (
