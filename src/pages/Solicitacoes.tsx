@@ -1089,6 +1089,28 @@ export default function Solicitacoes() {
         if (error) throw error;
       }
 
+      // ── 6) Atualizar posto_id dos pacientes baseado no CNES solicitante ──
+      const postosCnesMap = new Map<string, string>();
+      (postos ?? []).forEach(p => { if (p.cnes) postosCnesMap.set(p.cnes, p.id); });
+      
+      const pacientePostoUpdates: { id: string; posto_id: string }[] = [];
+      for (const sr of solRows) {
+        if (sr.cnes_solicitante && postosCnesMap.has(sr.cnes_solicitante)) {
+          pacientePostoUpdates.push({
+            id: sr.paciente_id,
+            posto_id: postosCnesMap.get(sr.cnes_solicitante)!,
+          });
+        }
+      }
+      // Deduplica por paciente (último CNES ganha)
+      const uniqueUpdates = new Map<string, string>();
+      pacientePostoUpdates.forEach(u => uniqueUpdates.set(u.id, u.posto_id));
+      
+      for (const [pacId, postoId] of uniqueUpdates) {
+        await supabase.from('pacientes').update({ posto_id: postoId }).eq('id', pacId);
+      }
+      if (uniqueUpdates.size > 0) console.log(`[Import] ${uniqueUpdates.size} pacientes vinculados ao posto de saúde`);
+
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes-select'] });
