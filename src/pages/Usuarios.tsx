@@ -23,7 +23,22 @@ interface UsuarioMunicipio {
   primeiro_acesso: boolean | null;
   created_at: string | null;
   modulos?: string[];
+  crm?: string | null;
+  especialidade?: string | null;
 }
+
+const ESPECIALIDADES_MEDICAS = [
+  { codigo: 'clinico_geral', nome: 'Clínico Geral' },
+  { codigo: 'ginecologista', nome: 'Ginecologista' },
+  { codigo: 'pediatra', nome: 'Pediatra' },
+  { codigo: 'ortopedista', nome: 'Ortopedista' },
+  { codigo: 'cardiologista', nome: 'Cardiologista' },
+  { codigo: 'dermatologista', nome: 'Dermatologista' },
+  { codigo: 'psicologo', nome: 'Psicólogo' },
+  { codigo: 'nutricionista', nome: 'Nutricionista' },
+  { codigo: 'fisioterapeuta', nome: 'Fisioterapeuta' },
+  { codigo: 'fonoaudiologo', nome: 'Fonoaudiólogo' },
+];
 
 const MODULOS_DISPONIVEIS = [
   { id: 'pacientes',            label: '👤 Pacientes' },
