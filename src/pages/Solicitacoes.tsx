@@ -136,6 +136,8 @@ export default function Solicitacoes() {
   const [statusChange, setStatusChange] = useState<StatusChange | null>(null);
   const [cancelMotivo, setCancelMotivo] = useState('');
   const [agendamentoData, setAgendamentoData] = useState('');
+  const [pacienteSearch, setPacienteSearch] = useState('');
+  const [showPacienteList, setShowPacienteList] = useState(false);
 
   // ── Queries ──
   const { data: pacientes } = useQuery({
@@ -238,6 +240,15 @@ export default function Solicitacoes() {
     },
   });
 
+  const filteredPacientes = (() => {
+    if (!pacienteSearch.trim() || pacienteSearch.trim().length < 2) return [];
+    const q = pacienteSearch.toLowerCase();
+    return (pacientes ?? []).filter(p =>
+      p.nome.toLowerCase().includes(q) ||
+      (p.cpf && p.cpf.includes(q)) ||
+      (p.cns && p.cns.includes(q))
+    );
+  })();
 
 
 
@@ -371,6 +382,8 @@ export default function Solicitacoes() {
         cnes_executante: sol.cnes_executante ?? '',
         competencia: sol.competencia ?? '',
       });
+      const pac = pacientes?.find(p => p.id === sol.paciente_id);
+      setPacienteSearch(pac ? pac.nome + (pac.cpf ? ` · CPF: ${pac.cpf}` : '') : '');
       setEditingPrioridade(sol.prioridade);
       setEditingRetorno(sol.retorno ?? false);
       if (sol.procedimento_id && allProcedimentos) {
@@ -386,6 +399,7 @@ export default function Solicitacoes() {
       setEditingProc(null);
       setEditingPrioridade('eletivo');
       setEditingRetorno(false);
+      setPacienteSearch('');
     }
     setProcSearch('');
     setShowProcSearch(false);
@@ -400,6 +414,8 @@ export default function Solicitacoes() {
     setEditingProc(null);
     setProcSearch('');
     setShowProcSearch(false);
+    setPacienteSearch('');
+    setShowPacienteList(false);
   };
 
   const adicionarProc = (proc: Procedimento) => {
@@ -1298,14 +1314,53 @@ export default function Solicitacoes() {
           <form onSubmit={e => { e.preventDefault(); if (form.paciente_id) createMutation.mutate(); }} className="space-y-4">
 
             {/* Paciente */}
-            <div>
+            <div className="relative">
               <Label>Paciente *</Label>
-              <Select value={form.paciente_id} onValueChange={v => setForm(f => ({ ...f, paciente_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Selecione o paciente..." /></SelectTrigger>
-                <SelectContent>
-                  {pacientes?.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}{p.cpf ? ` · CPF: ${p.cpf}` : ''}{p.cns ? ` · CNS: ${p.cns}` : ''}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <div className="relative">
+                <Input
+                  placeholder="Digite o nome do paciente..."
+                  value={pacienteSearch}
+                  onChange={e => {
+                    setPacienteSearch(e.target.value);
+                    if (!e.target.value.trim()) setForm(f => ({ ...f, paciente_id: '' }));
+                    setShowPacienteList(true);
+                  }}
+                  onFocus={() => setShowPacienteList(true)}
+                />
+                {form.paciente_id && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 p-0"
+                    onClick={() => { setPacienteSearch(''); setForm(f => ({ ...f, paciente_id: '' })); }}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                )}
+              </div>
+              {showPacienteList && pacienteSearch.trim().length >= 2 && (
+                <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-md">
+                  {filteredPacientes.length === 0 ? (
+                    <div className="p-3 text-sm text-muted-foreground text-center">Nenhum paciente encontrado</div>
+                  ) : (
+                    filteredPacientes.slice(0, 30).map(p => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors ${form.paciente_id === p.id ? 'bg-primary/10 font-semibold' : ''}`}
+                        onClick={() => {
+                          setForm(f => ({ ...f, paciente_id: p.id }));
+                          setPacienteSearch(p.nome + (p.cpf ? ` · CPF: ${p.cpf}` : ''));
+                          setShowPacienteList(false);
+                        }}
+                      >
+                        {p.nome}{p.cpf ? <span className="text-muted-foreground"> · CPF: {p.cpf}</span> : ''}{p.cns ? <span className="text-muted-foreground"> · CNS: {p.cns}</span> : ''}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
 
             {/* ── Procedimentos ── */}
