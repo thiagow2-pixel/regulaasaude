@@ -348,12 +348,8 @@ export default function FilaRegulacao() {
                   </TableRow>
                 ) : (
                   (() => {
-                    // Calcular posição por especialidade (procedimento_id)
-                    const posCounter = new Map<string, number>();
                     return filteredPendentes?.map((sol) => {
-                      const procKey = sol.procedimento_id ?? '__sem_proc__';
-                      const pos = (posCounter.get(procKey) ?? 0) + 1;
-                      posCounter.set(procKey, pos);
+                      const pos = globalPositions.get(sol.id) ?? 0;
                       const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
                       return (
                         <TableRow
