@@ -202,6 +202,7 @@ export function HelpSystem({ context, municipioId }: HelpSystemProps = {}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const lastMsgCountRef = useRef(0);
+  const lastQueryRef = useRef<string>(''); // track last CPF+DOB combo queried
 
   const isPortal = context === 'portal';
   const subtitle = isPortal ? 'Portal da Transparência' : 'Assistente RegulaSaúde';
