@@ -94,7 +94,7 @@ export default function Usuarios() {
 
     const { data: perfis } = await supabase
       .from('profiles')
-      .select('id, nome, email, role, ativo, primeiro_acesso, created_at')
+      .select('id, nome, email, role, ativo, primeiro_acesso, created_at, crm, especialidade')
       .eq('municipio_id', profile.municipio_id)
       .neq('role', 'master_saas')
       .order('nome');
