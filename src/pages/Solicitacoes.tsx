@@ -382,6 +382,8 @@ export default function Solicitacoes() {
         cnes_executante: sol.cnes_executante ?? '',
         competencia: sol.competencia ?? '',
       });
+      const pac = pacientes?.find(p => p.id === sol.paciente_id);
+      setPacienteSearch(pac ? pac.nome + (pac.cpf ? ` · CPF: ${pac.cpf}` : '') : '');
       setEditingPrioridade(sol.prioridade);
       setEditingRetorno(sol.retorno ?? false);
       if (sol.procedimento_id && allProcedimentos) {
