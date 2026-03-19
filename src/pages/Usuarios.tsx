@@ -255,7 +255,7 @@ export default function Usuarios() {
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">Gerencie os usuários e permissões de acesso ao sistema</p>
         </div>
-        <Button onClick={() => { setForm({ nome: '', email: '', role: 'operacional', posto_id: '' }); setModulosSelecionados([]); setDialogCriar(true); }} className="gap-2">
+        <Button onClick={() => { setForm({ nome: '', email: '', role: 'operacional', posto_id: '', crm: '', especialidade: '' }); setModulosSelecionados([]); setDialogCriar(true); }} className="gap-2">
           <UserPlus className="w-4 h-4" />Novo Usuário
         </Button>
       </div>
