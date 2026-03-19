@@ -9,7 +9,25 @@ const VITA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/vita-chat`;
 function speakText(text: string, onEnd?: () => void) {
   if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
-  const clean = text.replace(/[💙🏥📋✅❌⚠️🔍]/g, '').trim();
+  // Remove ALL emojis, symbols, special unicode characters, markdown artifacts
+  const clean = text
+    .replace(/[\u{1F600}-\u{1F64F}]/gu, '') // emoticons
+    .replace(/[\u{1F300}-\u{1F5FF}]/gu, '') // misc symbols & pictographs
+    .replace(/[\u{1F680}-\u{1F6FF}]/gu, '') // transport & map
+    .replace(/[\u{1F1E0}-\u{1F1FF}]/gu, '') // flags
+    .replace(/[\u{2600}-\u{26FF}]/gu, '')   // misc symbols
+    .replace(/[\u{2700}-\u{27BF}]/gu, '')   // dingbats
+    .replace(/[\u{FE00}-\u{FE0F}]/gu, '')   // variation selectors
+    .replace(/[\u{1F900}-\u{1F9FF}]/gu, '') // supplemental symbols
+    .replace(/[\u{1FA00}-\u{1FA6F}]/gu, '') // chess symbols
+    .replace(/[\u{1FA70}-\u{1FAFF}]/gu, '') // symbols extended-A
+    .replace(/[\u{200D}]/gu, '')            // zero width joiner
+    .replace(/[\u{20E3}]/gu, '')            // combining enclosing keycap
+    .replace(/[#*]\s?/g, '')                // markdown headers/bold markers
+    .replace(/\*\*/g, '')                   // bold markdown
+    .replace(/\n{2,}/g, '. ')              // multiple newlines → pause
+    .replace(/\s{2,}/g, ' ')               // collapse whitespace
+    .trim();
   if (!clean) return;
   const utterance = new SpeechSynthesisUtterance(clean);
   utterance.lang = 'pt-BR';
