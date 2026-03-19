@@ -150,7 +150,7 @@ export default function FilaRegulacao() {
       if (prioA !== prioB) return prioA - prioB;
       const dateA = a.data_solicitacao ? new Date(a.data_solicitacao).getTime() : 0;
       const dateB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
-      return dateA - dateB;
+      return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
     });
     return list;
   })();
