@@ -1169,13 +1169,6 @@ export default function Solicitacoes() {
                 return (
                   <TableRow key={sol.id} className="hover:bg-muted/30 transition-colors">
                     <TableCell>
-                      {sol.status === 'pendente' && filaPositions?.[sol.id] ? (
-                        <span className="text-sm font-bold text-muted-foreground">#{filaPositions[sol.id]}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
                       <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-primary">
                         <Hash className="w-3 h-3" />{sol.protocolo ?? 'Gerando...'}
                       </div>
