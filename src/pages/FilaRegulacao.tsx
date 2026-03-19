@@ -59,6 +59,7 @@ export default function FilaRegulacao() {
   const [searchText, setSearchText] = useState('');
   const [filterView, setFilterView] = useState<'fila' | 'agendadas'>('fila');
   const [confirmRealizadaId, setConfirmRealizadaId] = useState<string | null>(null);
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   // ── Solicitações pendentes (Fila) ──
   const { data: solsPendentes, isLoading: loadingPendentes } = useQuery({
