@@ -55,7 +55,11 @@ export default function PoliclinicaConsulta() {
   const [busca, setBusca] = useState('');
   const [filtroEsp, setFiltroEsp] = useState('todos');
 
-  // Evolução
+  // Auto-detect doctor specialty from profile
+  const medicoEspecialidade = (profile as any)?.especialidade as string | null;
+  const medicoCrm = (profile as any)?.crm as string | null;
+
+  // Evolução - auto-fill CRM
   const [evolucao, setEvolucao] = useState({
     anamnese: '', exame_fisico: '', hipotese_diagnostica: '', cid10: '', conduta: '', crm: '',
   });
@@ -67,15 +71,36 @@ export default function PoliclinicaConsulta() {
   const [historicoOpen, setHistoricoOpen] = useState(false);
   const [historico, setHistorico] = useState<any[]>([]);
 
+  // Auto-fill CRM on mount
+  useEffect(() => {
+    if (medicoCrm) {
+      setEvolucao(prev => ({ ...prev, crm: medicoCrm }));
+    }
+  }, [medicoCrm]);
+
+  // Auto-set specialty filter for doctors
+  useEffect(() => {
+    if (medicoEspecialidade) {
+      setFiltroEsp(medicoEspecialidade);
+    }
+  }, [medicoEspecialidade]);
+
   const load = useCallback(async () => {
     setLoading(true);
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const { data } = await supabase
+    let query = supabase
       .from('atendimentos' as any)
       .select('id, paciente_id, data_atendimento, tipo, status, especialidade, pacientes(nome, cpf, data_nascimento)')
       .gte('data_atendimento', today.toISOString())
       .in('status', ['aguardando_consulta', 'em_consulta'])
       .order('data_atendimento', { ascending: true }) as any;
+    
+    // If doctor has specialty, auto-filter
+    if (medicoEspecialidade) {
+      query = query.eq('especialidade', medicoEspecialidade);
+    }
+    
+    const { data } = await query;
     setAtendimentos(data ?? []);
     setLoading(false);
   }, []);
