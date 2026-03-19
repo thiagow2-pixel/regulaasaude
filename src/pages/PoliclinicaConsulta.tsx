@@ -440,7 +440,12 @@ export default function PoliclinicaConsulta() {
                 <div key={ev.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>{format(new Date(ev.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
-                    {ev.cid10 && <Badge variant="outline">{ev.cid10}</Badge>}
+                    <div className="flex items-center gap-2">
+                      {ev.cid10 && <Badge variant="outline">{ev.cid10}</Badge>}
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => imprimirAtendimento(ev)}>
+                        <Printer className="w-3 h-3" />
+                      </Button>
+                    </div>
                   </div>
                   {ev.hipotese_diagnostica && <p className="text-sm"><span className="font-semibold">Diagnóstico:</span> {ev.hipotese_diagnostica}</p>}
                   {ev.anamnese && <p className="text-sm"><span className="font-semibold">Anamnese:</span> {ev.anamnese}</p>}
