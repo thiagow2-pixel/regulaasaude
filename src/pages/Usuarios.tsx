@@ -67,6 +67,7 @@ const ROLE_LABEL: Record<string, string> = {
 const ROLES_CRIAVEIS = [
   { id: 'operacional', label: 'Operacional', desc: 'Acesso completo aos módulos permitidos' },
   { id: 'enfermeiro', label: 'Enfermeiro(a)', desc: 'Visualiza pacientes do seu posto, sem agendar na fila' },
+  { id: 'unidade', label: 'Médico(a)', desc: 'Atende consultas na policlínica com CRM e especialidade' },
 ];
 
 export default function Usuarios() {
