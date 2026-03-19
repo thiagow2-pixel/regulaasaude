@@ -99,6 +99,77 @@ export type Database = {
           },
         ]
       }
+      atendimentos: {
+        Row: {
+          created_at: string | null
+          data_atendimento: string | null
+          id: string
+          municipio_id: string
+          observacoes: string | null
+          paciente_id: string
+          posto_id: string | null
+          profissional_id: string | null
+          status: string | null
+          tipo: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          data_atendimento?: string | null
+          id?: string
+          municipio_id: string
+          observacoes?: string | null
+          paciente_id: string
+          posto_id?: string | null
+          profissional_id?: string | null
+          status?: string | null
+          tipo?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          data_atendimento?: string | null
+          id?: string
+          municipio_id?: string
+          observacoes?: string | null
+          paciente_id?: string
+          posto_id?: string | null
+          profissional_id?: string | null
+          status?: string | null
+          tipo?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "atendimentos_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "atendimentos_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "atendimentos_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "postos_saude"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "atendimentos_profissional_id_fkey"
+            columns: ["profissional_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           acao: string
@@ -495,6 +566,76 @@ export type Database = {
           tipo?: string
         }
         Relationships: []
+      }
+      evolucoes_clinicas: {
+        Row: {
+          anamnese: string | null
+          assinatura_digital: boolean | null
+          atendimento_id: string
+          cid10: string | null
+          conduta: string | null
+          created_at: string | null
+          exame_fisico: string | null
+          hipotese_diagnostica: string | null
+          id: string
+          municipio_id: string
+          profissional_crm: string | null
+          profissional_id: string | null
+          profissional_nome: string | null
+        }
+        Insert: {
+          anamnese?: string | null
+          assinatura_digital?: boolean | null
+          atendimento_id: string
+          cid10?: string | null
+          conduta?: string | null
+          created_at?: string | null
+          exame_fisico?: string | null
+          hipotese_diagnostica?: string | null
+          id?: string
+          municipio_id: string
+          profissional_crm?: string | null
+          profissional_id?: string | null
+          profissional_nome?: string | null
+        }
+        Update: {
+          anamnese?: string | null
+          assinatura_digital?: boolean | null
+          atendimento_id?: string
+          cid10?: string | null
+          conduta?: string | null
+          created_at?: string | null
+          exame_fisico?: string | null
+          hipotese_diagnostica?: string | null
+          id?: string
+          municipio_id?: string
+          profissional_crm?: string | null
+          profissional_id?: string | null
+          profissional_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evolucoes_clinicas_atendimento_id_fkey"
+            columns: ["atendimento_id"]
+            isOneToOne: false
+            referencedRelation: "atendimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evolucoes_clinicas_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evolucoes_clinicas_profissional_id_fkey"
+            columns: ["profissional_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       fila_regulacao: {
         Row: {
@@ -952,6 +1093,67 @@ export type Database = {
           },
         ]
       }
+      prescricoes: {
+        Row: {
+          atendimento_id: string
+          created_at: string | null
+          descricao: string
+          id: string
+          municipio_id: string
+          observacoes: string | null
+          posologia: string | null
+          profissional_id: string | null
+          quantidade: string | null
+          tipo: string | null
+        }
+        Insert: {
+          atendimento_id: string
+          created_at?: string | null
+          descricao: string
+          id?: string
+          municipio_id: string
+          observacoes?: string | null
+          posologia?: string | null
+          profissional_id?: string | null
+          quantidade?: string | null
+          tipo?: string | null
+        }
+        Update: {
+          atendimento_id?: string
+          created_at?: string | null
+          descricao?: string
+          id?: string
+          municipio_id?: string
+          observacoes?: string | null
+          posologia?: string | null
+          profissional_id?: string | null
+          quantidade?: string | null
+          tipo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescricoes_atendimento_id_fkey"
+            columns: ["atendimento_id"]
+            isOneToOne: false
+            referencedRelation: "atendimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescricoes_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescricoes_profissional_id_fkey"
+            columns: ["profissional_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       procedimentos: {
         Row: {
           ativo: boolean | null
@@ -1327,6 +1529,76 @@ export type Database = {
             columns: ["solicitante_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      triagens: {
+        Row: {
+          altura: number | null
+          atendimento_id: string
+          created_at: string | null
+          enfermeiro_id: string | null
+          frequencia_cardiaca: number | null
+          id: string
+          municipio_id: string
+          observacoes: string | null
+          peso: number | null
+          pressao_arterial: string | null
+          queixa_principal: string | null
+          saturacao: number | null
+          temperatura: number | null
+        }
+        Insert: {
+          altura?: number | null
+          atendimento_id: string
+          created_at?: string | null
+          enfermeiro_id?: string | null
+          frequencia_cardiaca?: number | null
+          id?: string
+          municipio_id: string
+          observacoes?: string | null
+          peso?: number | null
+          pressao_arterial?: string | null
+          queixa_principal?: string | null
+          saturacao?: number | null
+          temperatura?: number | null
+        }
+        Update: {
+          altura?: number | null
+          atendimento_id?: string
+          created_at?: string | null
+          enfermeiro_id?: string | null
+          frequencia_cardiaca?: number | null
+          id?: string
+          municipio_id?: string
+          observacoes?: string | null
+          peso?: number | null
+          pressao_arterial?: string | null
+          queixa_principal?: string | null
+          saturacao?: number | null
+          temperatura?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "triagens_atendimento_id_fkey"
+            columns: ["atendimento_id"]
+            isOneToOne: false
+            referencedRelation: "atendimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "triagens_enfermeiro_id_fkey"
+            columns: ["enfermeiro_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "triagens_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
             referencedColumns: ["id"]
           },
         ]
