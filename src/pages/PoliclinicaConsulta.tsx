@@ -16,7 +16,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import {
   Stethoscope, Search, FileSignature, Plus, Trash2,
-  Heart, Thermometer, Activity, UserCheck, History, Pill
+  Heart, Thermometer, Activity, UserCheck, History, Pill, Printer
 } from 'lucide-react';
 
 const ESPECIALIDADES: Record<string, string> = {
