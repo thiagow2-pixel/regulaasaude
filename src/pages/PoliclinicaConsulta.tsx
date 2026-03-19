@@ -97,10 +97,23 @@ export default function PoliclinicaConsulta() {
   };
 
   const openHistorico = async (pacienteId: string) => {
+    // First get atendimento IDs for this patient
+    const { data: atendimentoIds } = await supabase
+      .from('atendimentos' as any)
+      .select('id')
+      .eq('paciente_id', pacienteId) as any;
+    
+    if (!atendimentoIds?.length) {
+      setHistorico([]);
+      setHistoricoOpen(true);
+      return;
+    }
+
+    const ids = atendimentoIds.map((a: any) => a.id);
     const { data } = await supabase
       .from('evolucoes_clinicas' as any)
-      .select('*, atendimentos!inner(data_atendimento, especialidade, tipo)')
-      .eq('atendimentos.paciente_id' as any, pacienteId)
+      .select('*')
+      .in('atendimento_id', ids)
       .order('created_at', { ascending: false })
       .limit(20) as any;
     setHistorico(data ?? []);
