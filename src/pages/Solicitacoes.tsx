@@ -136,6 +136,18 @@ export default function Solicitacoes() {
   const [statusChange, setStatusChange] = useState<StatusChange | null>(null);
   const [cancelMotivo, setCancelMotivo] = useState('');
   const [agendamentoData, setAgendamentoData] = useState('');
+  const [pacienteSearch, setPacienteSearch] = useState('');
+  const [showPacienteList, setShowPacienteList] = useState(false);
+
+  const filteredPacientes = (() => {
+    if (!pacienteSearch.trim() || pacienteSearch.trim().length < 2) return [];
+    const q = pacienteSearch.toLowerCase();
+    return (pacientes ?? []).filter(p =>
+      p.nome.toLowerCase().includes(q) ||
+      (p.cpf && p.cpf.includes(q)) ||
+      (p.cns && p.cns.includes(q))
+    );
+  })();
 
   // ── Queries ──
   const { data: pacientes } = useQuery({
