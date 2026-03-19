@@ -382,6 +382,47 @@ export function HelpSystem({ context, municipioId }: HelpSystemProps = {}) {
     setMessages(updated);
     setInput('');
 
+    // In portal context, check if we have CPF + DOB to auto-query
+    if (isPortal && municipioId) {
+      const { cpf, dob } = findInConversation(updated);
+      const queryKey = `${cpf}_${dob}`;
+
+      if (cpf && dob && queryKey !== lastQueryRef.current) {
+        lastQueryRef.current = queryKey;
+
+        try {
+          const { data, error } = await supabase.rpc('portal_consulta_paciente', {
+            p_cpf: cpf,
+            p_data_nascimento: dob,
+            p_municipio_id: municipioId,
+          });
+
+          let resultMsg: string;
+          if (error || !data || (data as any[]).length === 0) {
+            resultMsg = '[SISTEMA] NENHUM_RESULTADO — Nenhuma solicitação encontrada para CPF e data de nascimento informados.';
+          } else {
+            const records = data as any[];
+            const nome = records[0]?.nome_paciente ?? 'Paciente';
+            const lines = records.map((r: any, i: number) => {
+              const pos = r.posicao_fila ? `Posição #${r.posicao_fila}` : 'Sem posição na fila';
+              const status = r.status ?? '—';
+              const proc = r.procedimento_descricao ?? 'Não especificado';
+              const agend = r.data_agendamento ? new Date(r.data_agendamento).toLocaleDateString('pt-BR') : 'Sem agendamento';
+              return `${i + 1}. ${proc} — ${pos} — Status: ${status} — Agendamento: ${agend}`;
+            });
+            resultMsg = `[SISTEMA] RESULTADO_CONSULTA para ${nome}:\n${lines.join('\n')}`;
+          }
+
+          // Inject result as system context and let Vita process it
+          const withResult: Message[] = [...updated, { role: 'user', content: resultMsg }];
+          await streamVita(withResult);
+          return;
+        } catch {
+          // If RPC fails, just continue normally
+        }
+      }
+    }
+
     await streamVita(updated);
   }
 
