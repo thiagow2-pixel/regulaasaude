@@ -1314,7 +1314,7 @@ export default function Solicitacoes() {
           <form onSubmit={e => { e.preventDefault(); if (form.paciente_id) createMutation.mutate(); }} className="space-y-4">
 
             {/* Paciente */}
-            <div>
+            <div className="relative">
               <Label>Paciente *</Label>
               <div className="relative">
                 <Input
