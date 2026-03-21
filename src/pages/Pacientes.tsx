@@ -206,26 +206,26 @@ export default function Pacientes() {
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Users className="w-6 h-6 text-primary" /> Pacientes
+          <h1 className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+            <Users className="w-5 h-5 md:w-6 md:h-6 text-primary" /> Pacientes
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             {data?.count ?? 0} paciente{(data?.count ?? 0) !== 1 ? 's' : ''} cadastrado{(data?.count ?? 0) !== 1 ? 's' : ''}
           </p>
         </div>
-        <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+        <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
           <Plus className="w-4 h-4" /> Novo Paciente
         </Button>
       </div>
 
       {/* Filters */}
       <Card className="shadow-card border-border">
-        <CardContent className="p-4 flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+        <CardContent className="p-3 md:p-4 flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Buscar por nome, CPF ou CNS..."
@@ -249,9 +249,9 @@ export default function Pacientes() {
       </Card>
 
       {/* Table */}
-      <Card className="shadow-card border-border">
-        <CardContent className="p-0">
-          <Table>
+      <Card className="shadow-card border-border overflow-hidden">
+        <CardContent className="p-0 overflow-x-auto">
+          <Table className="min-w-[800px]">
             <TableHeader>
               <TableRow className="bg-muted/40">
                 <TableHead className="font-semibold">Nome</TableHead>
@@ -321,8 +321,8 @@ export default function Pacientes() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3 md:px-4 py-3 border-t border-border">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Página {page + 1} de {totalPages} · {data?.count} registros
             </p>
             <div className="flex gap-2">
@@ -352,7 +352,7 @@ export default function Pacientes() {
                   <Label htmlFor="nome">Nome Completo *</Label>
                   <Input id="nome" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} required />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label htmlFor="nome_mae">Nome da Mãe</Label>
                     <Input id="nome_mae" value={form.nome_mae} onChange={e => setForm(f => ({ ...f, nome_mae: e.target.value }))} />
@@ -362,7 +362,7 @@ export default function Pacientes() {
                     <Input id="data_nascimento" type="date" value={form.data_nascimento} onChange={e => setForm(f => ({ ...f, data_nascimento: e.target.value }))} />
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <Label htmlFor="cns">CNS</Label>
                     <Input id="cns" placeholder="000 0000 0000 0000" value={maskCNS(form.cns)} onChange={e => setForm(f => ({ ...f, cns: e.target.value }))} />
@@ -383,7 +383,7 @@ export default function Pacientes() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label htmlFor="telefone">Telefone</Label>
                     <Input id="telefone" placeholder="(00) 00000-0000" value={maskPhone(form.telefone)} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} />
@@ -404,7 +404,7 @@ export default function Pacientes() {
                   <Label htmlFor="endereco">Endereço</Label>
                   <Input id="endereco" value={form.endereco} onChange={e => setForm(f => ({ ...f, endereco: e.target.value }))} />
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <Label htmlFor="bairro">Bairro</Label>
                     <Input id="bairro" value={form.bairro} onChange={e => setForm(f => ({ ...f, bairro: e.target.value }))} />

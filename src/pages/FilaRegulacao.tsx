@@ -217,25 +217,25 @@ export default function FilaRegulacao() {
   };
 
   return (
-    <div className="p-6 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <ListOrdered className="w-6 h-6 text-primary" /> Fila de Regulação
-          </h1>
-          <p className="text-muted-foreground text-sm mt-0.5">
-            {filterView === 'fila'
-              ? `${filteredPendentes?.length ?? 0} solicitações aguardando regulação`
-              : `${filteredAgendadas?.length ?? 0} solicitações agendadas`}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-5">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+              <ListOrdered className="w-5 h-5 md:w-6 md:h-6 text-primary" /> Fila de Regulação
+            </h1>
+            <p className="text-muted-foreground text-sm mt-0.5">
+              {filterView === 'fila'
+                ? `${filteredPendentes?.length ?? 0} solicitações aguardando regulação`
+                : `${filteredAgendadas?.length ?? 0} solicitações agendadas`}
+            </p>
+          </div>
           <div className="flex rounded-lg border border-border overflow-hidden text-sm">
             <button
               onClick={() => setFilterView('fila')}
               className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 ${filterView === 'fila' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
             >
-              <ListOrdered className="w-4 h-4" /> Fila Pendente
+              <ListOrdered className="w-4 h-4" /> <span className="hidden sm:inline">Fila</span> Pendente
             </button>
             <button
               onClick={() => setFilterView('agendadas')}
@@ -249,60 +249,56 @@ export default function FilaRegulacao() {
               )}
             </button>
           </div>
-
-          {filterView === 'fila' && (
-            <>
-              <Select value={filterEspecialidade} onValueChange={setFilterEspecialidade}>
-                <SelectTrigger className="w-56">
-                  <Stethoscope className="w-4 h-4 mr-1.5 text-muted-foreground" />
-                  <SelectValue placeholder="Especialidade" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todas especialidades</SelectItem>
-                  {especialidades.map(([id, label]) => (
-                    <SelectItem key={id} value={id} className="text-xs">{label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
-                <SelectTrigger className="w-44">
-                  <SelectValue placeholder="Filtrar prioridade" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todas prioridades</SelectItem>
-                  <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
-                  <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 h-10"
-                onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
-              >
-                {sortOrder === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
-                {sortOrder === 'asc' ? 'Mais antiga' : 'Mais recente'}
-              </Button>
-            </>
-          )}
         </div>
+
+        {filterView === 'fila' && (
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 flex-wrap">
+            <div className="relative flex-1 min-w-0 sm:max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar paciente, protocolo..."
+                className="pl-9"
+                value={searchText}
+                onChange={e => setSearchText(e.target.value)}
+              />
+            </div>
+            <Select value={filterEspecialidade} onValueChange={setFilterEspecialidade}>
+              <SelectTrigger className="w-full sm:w-52">
+                <Stethoscope className="w-4 h-4 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="Especialidade" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todas especialidades</SelectItem>
+                {especialidades.map(([id, label]) => (
+                  <SelectItem key={id} value={id} className="text-xs">{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
+              <SelectTrigger className="w-full sm:w-40">
+                <SelectValue placeholder="Prioridade" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todas prioridades</SelectItem>
+                <SelectItem value="prioritario">🟡 Prioritários</SelectItem>
+                <SelectItem value="eletivo">🔵 Eletivos</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 h-10"
+              onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+            >
+              {sortOrder === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+              <span className="hidden sm:inline">{sortOrder === 'asc' ? 'Mais antiga' : 'Mais recente'}</span>
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* Search */}
-      {filterView === 'fila' && (
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar paciente, protocolo ou procedimento..."
-            className="pl-9"
-            value={searchText}
-            onChange={e => setSearchText(e.target.value)}
-          />
-        </div>
-      )}
-
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="shadow-card border-border bg-accent">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
@@ -325,9 +321,9 @@ export default function FilaRegulacao() {
 
       {/* ── Fila Pendente View ── */}
       {filterView === 'fila' && (
-        <Card className="shadow-card border-border">
-          <CardContent className="p-0">
-            <Table>
+        <Card className="shadow-card border-border overflow-hidden">
+          <CardContent className="p-0 overflow-x-auto">
+            <Table className="min-w-[800px]">
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead className="font-semibold w-16">Pos.</TableHead>
@@ -402,9 +398,9 @@ export default function FilaRegulacao() {
 
       {/* ── Agendadas View ── */}
       {filterView === 'agendadas' && (
-        <Card className="shadow-card border-border">
-          <CardContent className="p-0">
-            <Table>
+        <Card className="shadow-card border-border overflow-hidden">
+          <CardContent className="p-0 overflow-x-auto">
+            <Table className="min-w-[750px]">
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead className="font-semibold">Protocolo</TableHead>

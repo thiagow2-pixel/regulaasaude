@@ -1138,20 +1138,20 @@ export default function Solicitacoes() {
 
   // ── Render ──
   return (
-    <div className="p-6 space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <ClipboardList className="w-6 h-6 text-primary" /> Solicitações de Regulação
+          <h1 className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 md:w-6 md:h-6 text-primary" /> Solicitações de Regulação
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">{data?.count ?? 0} solicitações encontradas</p>
         </div>
         <div className="flex gap-2">
           <input type="file" ref={fileInputRef} accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="gap-2">
-            <Upload className="w-4 h-4" /> Importar Excel
+          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2 text-xs md:text-sm">
+            <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Importar</span> Excel
           </Button>
-          <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+          <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2 text-xs md:text-sm">
             <Plus className="w-4 h-4" /> Nova Solicitação
           </Button>
         </div>
@@ -1159,41 +1159,43 @@ export default function Solicitacoes() {
 
       {/* Filters */}
       <Card className="shadow-card border-border">
-        <CardContent className="p-4 flex flex-wrap gap-3">
-          <div className="relative flex-1 min-w-48">
+        <CardContent className="p-3 md:p-4 flex flex-col sm:flex-row flex-wrap gap-2 md:gap-3">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Buscar por nome, CPF, protocolo ou especialidade..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
+            <Input placeholder="Buscar por nome, CPF, protocolo..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
           </div>
-          <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(0); }}>
-            <SelectTrigger className="w-44"><SelectValue placeholder="Status" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos os status</SelectItem>
-              {Object.entries(statusConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={filterPrioridade} onValueChange={v => { setFilterPrioridade(v); setPage(0); }}>
-            <SelectTrigger className="w-44"><SelectValue placeholder="Prioridade" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todas prioridades</SelectItem>
-              {Object.entries(prioridadeConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 h-10"
-            onClick={() => { setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc'); setPage(0); }}
-          >
-            {sortOrder === 'desc' ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" />}
-            {sortOrder === 'desc' ? 'Mais recente' : 'Mais antiga'}
-          </Button>
+          <div className="flex gap-2 flex-wrap">
+            <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(0); }}>
+              <SelectTrigger className="w-36 md:w-44"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os status</SelectItem>
+                {Object.entries(statusConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={filterPrioridade} onValueChange={v => { setFilterPrioridade(v); setPage(0); }}>
+              <SelectTrigger className="w-36 md:w-44"><SelectValue placeholder="Prioridade" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todas prioridades</SelectItem>
+                {Object.entries(prioridadeConfig).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 h-10"
+              onClick={() => { setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc'); setPage(0); }}
+            >
+              {sortOrder === 'desc' ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" />}
+              <span className="hidden sm:inline">{sortOrder === 'desc' ? 'Mais recente' : 'Mais antiga'}</span>
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
       {/* Table */}
-      <Card className="shadow-card border-border">
-        <CardContent className="p-0">
-          <Table>
+      <Card className="shadow-card border-border overflow-hidden">
+        <CardContent className="p-0 overflow-x-auto">
+          <Table className="min-w-[900px]">
             <TableHeader>
               <TableRow className="bg-muted/40">
                 <TableHead>Protocolo</TableHead>
@@ -1319,8 +1321,8 @@ export default function Solicitacoes() {
           </Table>
         </CardContent>
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-            <p className="text-sm text-muted-foreground">Página {page + 1} de {totalPages} · {data?.count} registros</p>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3 md:px-4 py-3 border-t border-border">
+            <p className="text-xs sm:text-sm text-muted-foreground">Página {page + 1} de {totalPages} · {data?.count} registros</p>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}><ChevronLeft className="w-4 h-4" /></Button>
               <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}><ChevronRight className="w-4 h-4" /></Button>
@@ -1545,7 +1547,7 @@ export default function Solicitacoes() {
               <p className="text-xs font-semibold uppercase tracking-wide text-primary flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5" /> Dados para e-SUS Regulação
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs">Posto de Origem (Solicitante)</Label>
                   <Select value={form.posto_origem_id} onValueChange={v => {
@@ -1571,7 +1573,7 @@ export default function Solicitacoes() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <Label className="text-xs">CNES Solicitante</Label>
                   <Input placeholder="0000000" value={form.cnes_solicitante} onChange={e => setForm(f => ({ ...f, cnes_solicitante: e.target.value }))} maxLength={7} className="h-9 font-mono text-xs" />
@@ -1587,7 +1589,7 @@ export default function Solicitacoes() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="cid10">CID-10</Label>
                 <Input id="cid10" placeholder="Ex: J18.9" value={form.cid10} onChange={e => setForm(f => ({ ...f, cid10: e.target.value.toUpperCase() }))} />
