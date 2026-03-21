@@ -224,8 +224,8 @@ export default function Pacientes() {
 
       {/* Filters */}
       <Card className="shadow-card border-border">
-        <CardContent className="p-4 flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+        <CardContent className="p-3 md:p-4 flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Buscar por nome, CPF ou CNS..."
