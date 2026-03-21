@@ -1547,7 +1547,7 @@ export default function Solicitacoes() {
               <p className="text-xs font-semibold uppercase tracking-wide text-primary flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5" /> Dados para e-SUS Regulação
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs">Posto de Origem (Solicitante)</Label>
                   <Select value={form.posto_origem_id} onValueChange={v => {
