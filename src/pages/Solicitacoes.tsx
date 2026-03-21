@@ -1138,20 +1138,20 @@ export default function Solicitacoes() {
 
   // ── Render ──
   return (
-    <div className="p-6 space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <ClipboardList className="w-6 h-6 text-primary" /> Solicitações de Regulação
+          <h1 className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 md:w-6 md:h-6 text-primary" /> Solicitações de Regulação
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">{data?.count ?? 0} solicitações encontradas</p>
         </div>
         <div className="flex gap-2">
           <input type="file" ref={fileInputRef} accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="gap-2">
-            <Upload className="w-4 h-4" /> Importar Excel
+          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2 text-xs md:text-sm">
+            <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Importar</span> Excel
           </Button>
-          <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+          <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2 text-xs md:text-sm">
             <Plus className="w-4 h-4" /> Nova Solicitação
           </Button>
         </div>
