@@ -321,9 +321,9 @@ export default function FilaRegulacao() {
 
       {/* ── Fila Pendente View ── */}
       {filterView === 'fila' && (
-        <Card className="shadow-card border-border">
-          <CardContent className="p-0">
-            <Table>
+        <Card className="shadow-card border-border overflow-hidden">
+          <CardContent className="p-0 overflow-x-auto">
+            <Table className="min-w-[800px]">
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead className="font-semibold w-16">Pos.</TableHead>
