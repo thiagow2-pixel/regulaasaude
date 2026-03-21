@@ -362,7 +362,7 @@ export default function Pacientes() {
                     <Input id="data_nascimento" type="date" value={form.data_nascimento} onChange={e => setForm(f => ({ ...f, data_nascimento: e.target.value }))} />
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <Label htmlFor="cns">CNS</Label>
                     <Input id="cns" placeholder="000 0000 0000 0000" value={maskCNS(form.cns)} onChange={e => setForm(f => ({ ...f, cns: e.target.value }))} />
