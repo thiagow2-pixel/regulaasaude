@@ -321,8 +321,8 @@ export default function Pacientes() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3 md:px-4 py-3 border-t border-border">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Página {page + 1} de {totalPages} · {data?.count} registros
             </p>
             <div className="flex gap-2">
