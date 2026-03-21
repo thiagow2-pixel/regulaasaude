@@ -206,18 +206,18 @@ export default function Pacientes() {
   const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Users className="w-6 h-6 text-primary" /> Pacientes
+          <h1 className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+            <Users className="w-5 h-5 md:w-6 md:h-6 text-primary" /> Pacientes
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             {data?.count ?? 0} paciente{(data?.count ?? 0) !== 1 ? 's' : ''} cadastrado{(data?.count ?? 0) !== 1 ? 's' : ''}
           </p>
         </div>
-        <Button onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+        <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
           <Plus className="w-4 h-4" /> Novo Paciente
         </Button>
       </div>
