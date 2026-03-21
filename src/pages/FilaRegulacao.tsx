@@ -398,9 +398,9 @@ export default function FilaRegulacao() {
 
       {/* ── Agendadas View ── */}
       {filterView === 'agendadas' && (
-        <Card className="shadow-card border-border">
-          <CardContent className="p-0">
-            <Table>
+        <Card className="shadow-card border-border overflow-hidden">
+          <CardContent className="p-0 overflow-x-auto">
+            <Table className="min-w-[750px]">
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead className="font-semibold">Protocolo</TableHead>

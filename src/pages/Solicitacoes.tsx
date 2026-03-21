@@ -1321,8 +1321,8 @@ export default function Solicitacoes() {
           </Table>
         </CardContent>
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-            <p className="text-sm text-muted-foreground">Página {page + 1} de {totalPages} · {data?.count} registros</p>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3 md:px-4 py-3 border-t border-border">
+            <p className="text-xs sm:text-sm text-muted-foreground">Página {page + 1} de {totalPages} · {data?.count} registros</p>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}><ChevronLeft className="w-4 h-4" /></Button>
               <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}><ChevronRight className="w-4 h-4" /></Button>
