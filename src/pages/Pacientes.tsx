@@ -383,7 +383,7 @@ export default function Pacientes() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label htmlFor="telefone">Telefone</Label>
                     <Input id="telefone" placeholder="(00) 00000-0000" value={maskPhone(form.telefone)} onChange={e => setForm(f => ({ ...f, telefone: e.target.value }))} />
