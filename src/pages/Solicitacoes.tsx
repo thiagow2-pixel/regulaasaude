@@ -1573,7 +1573,7 @@ export default function Solicitacoes() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <Label className="text-xs">CNES Solicitante</Label>
                   <Input placeholder="0000000" value={form.cnes_solicitante} onChange={e => setForm(f => ({ ...f, cnes_solicitante: e.target.value }))} maxLength={7} className="h-9 font-mono text-xs" />
