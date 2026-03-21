@@ -253,8 +253,8 @@ export default function Almoxarifado() {
                 <Input placeholder="Buscar por produto, NF, fornecedor..." value={searchMov} onChange={e => setSearchMov(e.target.value)} className="pl-9" />
               </div>
             </CardHeader>
-            <CardContent className="p-0">
-              <Table>
+            <CardContent className="p-0 overflow-x-auto">
+              <Table className="min-w-[700px]">
                 <TableHeader>
                   <TableRow className="bg-muted/40">
                     <TableHead>Tipo</TableHead><TableHead>Produto</TableHead><TableHead>Qtd</TableHead><TableHead>Fornecedor / Destinatário</TableHead><TableHead>NF</TableHead><TableHead>Data</TableHead><TableHead className="text-right">Doc</TableHead>
