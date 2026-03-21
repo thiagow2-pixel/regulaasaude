@@ -152,23 +152,23 @@ export default function Almoxarifado() {
   const totalSaidas = movimentacoes.filter(m => m.tipo === 'saida').reduce((s, m) => s + m.quantidade, 0);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Package className="w-6 h-6 text-primary" /> Almoxarifado
+          <h1 className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+            <Package className="w-5 h-5 md:w-6 md:h-6 text-primary" /> Almoxarifado
           </h1>
-          <p className="text-muted-foreground mt-1">Controle de entrada, saída e distribuição de materiais</p>
+          <p className="text-muted-foreground text-sm mt-1">Controle de entrada, saída e distribuição</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => { setFormEntrada({ produto_id: '', quantidade: '1', fornecedor: '', nota_fiscal: '', observacoes: '' }); setDialogEntrada(true); }} className="gap-2">
-            <ArrowUp className="w-4 h-4" /> Entrada (NF)
+          <Button size="sm" variant="outline" onClick={() => { setFormEntrada({ produto_id: '', quantidade: '1', fornecedor: '', nota_fiscal: '', observacoes: '' }); setDialogEntrada(true); }} className="gap-1.5 text-xs md:text-sm">
+            <ArrowUp className="w-4 h-4" /> Entrada
           </Button>
-          <Button variant="outline" onClick={() => { setFormSaida({ produto_id: '', quantidade: '1', destinatario_tipo: 'posto_saude', destinatario_id: '', destinatario_nome: '', observacoes: '' }); setSearchPaciente(''); setPacientes([]); setDialogSaida(true); }} className="gap-2">
-            <ArrowDown className="w-4 h-4" /> Distribuição / Saída
+          <Button size="sm" variant="outline" onClick={() => { setFormSaida({ produto_id: '', quantidade: '1', destinatario_tipo: 'posto_saude', destinatario_id: '', destinatario_nome: '', observacoes: '' }); setSearchPaciente(''); setPacientes([]); setDialogSaida(true); }} className="gap-1.5 text-xs md:text-sm">
+            <ArrowDown className="w-4 h-4" /> Saída
           </Button>
-          <Button onClick={() => abrirProd()} className="gap-2"><Plus className="w-4 h-4" /> Novo Produto</Button>
+          <Button size="sm" onClick={() => abrirProd()} className="gap-1.5 text-xs md:text-sm"><Plus className="w-4 h-4" /> Novo Produto</Button>
         </div>
       </div>
 
