@@ -298,7 +298,7 @@ export default function FilaRegulacao() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="shadow-card border-border bg-accent">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
