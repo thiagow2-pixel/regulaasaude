@@ -208,8 +208,8 @@ export default function Almoxarifado() {
                 <Input placeholder="Buscar produto ou categoria..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
               </div>
             </CardHeader>
-            <CardContent className="p-0">
-              <Table>
+            <CardContent className="p-0 overflow-x-auto">
+              <Table className="min-w-[600px]">
                 <TableHeader>
                   <TableRow className="bg-muted/40">
                     <TableHead>Nome</TableHead><TableHead>Categoria</TableHead><TableHead>Unidade</TableHead><TableHead>Estoque</TableHead><TableHead>Mínimo</TableHead><TableHead className="text-right">Ações</TableHead>
