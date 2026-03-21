@@ -352,7 +352,7 @@ export default function Pacientes() {
                   <Label htmlFor="nome">Nome Completo *</Label>
                   <Input id="nome" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} required />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label htmlFor="nome_mae">Nome da Mãe</Label>
                     <Input id="nome_mae" value={form.nome_mae} onChange={e => setForm(f => ({ ...f, nome_mae: e.target.value }))} />
