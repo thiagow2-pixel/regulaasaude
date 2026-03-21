@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import { Package, Plus, Search, AlertTriangle, Edit, ArrowUp, ArrowDown, Printer, Building2, User, Landmark } from 'lucide-react';
+import { Package, Plus, Search, AlertTriangle, Edit, ArrowUp, ArrowDown, Printer, Building2, User, Landmark, FileUp, FileText, X } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import AlmoxarifadoDocumento from '@/components/almoxarifado/AlmoxarifadoDocumento';
 
@@ -20,6 +21,116 @@ interface Produto { id: string; nome: string; categoria: string | null; unidade:
 interface Movimentacao { id: string; tipo: string; quantidade: number; data_movimentacao: string | null; fornecedor: string | null; nota_fiscal: string | null; observacoes: string | null; destinatario_tipo: string | null; destinatario_nome: string | null; destinatario_id: string | null; produto?: { nome: string }; }
 interface PostoSaude { id: string; nome: string; }
 interface Paciente { id: string; nome: string; cpf: string | null; }
+
+interface NfItem {
+  nome: string;
+  quantidade: number;
+  unidade: string;
+  selecionado: boolean;
+  produto_id: string; // id existente ou vazio para criar novo
+}
+
+interface NfData {
+  numero: string;
+  fornecedor: string;
+  itens: NfItem[];
+}
+
+function parseNfeXml(xmlText: string): NfData | null {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlText, 'text/xml');
+
+    // Check for parse errors
+    const parseError = doc.querySelector('parsererror');
+    if (parseError) return null;
+
+    // NF-e namespace handling - try with and without namespace
+    const getNs = (tag: string) => {
+      let el = doc.getElementsByTagName(tag);
+      if (el.length === 0) el = doc.getElementsByTagName(`nfe:${tag}`);
+      if (el.length === 0) {
+        // Try namespace URI approach
+        const ns = 'http://www.portalfiscal.inf.br/nfe';
+        const els = doc.getElementsByTagNameNS(ns, tag);
+        if (els.length > 0) return els;
+      }
+      return el;
+    };
+
+    const getTextContent = (parent: Element, tag: string): string => {
+      let el = parent.getElementsByTagName(tag);
+      if (el.length === 0) {
+        const ns = 'http://www.portalfiscal.inf.br/nfe';
+        el = parent.getElementsByTagNameNS(ns, tag) as any;
+      }
+      return el.length > 0 ? (el[0].textContent ?? '') : '';
+    };
+
+    // Get NF number
+    const ideEls = getNs('ide');
+    let nfNumero = '';
+    if (ideEls.length > 0) {
+      nfNumero = getTextContent(ideEls[0] as Element, 'nNF');
+    }
+
+    // Get supplier
+    const emitEls = getNs('emit');
+    let fornecedor = '';
+    if (emitEls.length > 0) {
+      fornecedor = getTextContent(emitEls[0] as Element, 'xNome') || getTextContent(emitEls[0] as Element, 'xFant');
+    }
+
+    // Get items (det elements)
+    const detEls = getNs('det');
+    const itens: NfItem[] = [];
+    for (let i = 0; i < detEls.length; i++) {
+      const det = detEls[i] as Element;
+      const prodName = getTextContent(det, 'xProd');
+      const qCom = getTextContent(det, 'qCom');
+      const uCom = getTextContent(det, 'uCom');
+
+      if (prodName) {
+        const unidadeMap: Record<string, string> = {
+          'UN': 'un', 'UND': 'un', 'UNID': 'un', 'UNIDADE': 'un',
+          'CX': 'cx', 'CAIXA': 'cx',
+          'PC': 'pc', 'PCT': 'pc', 'PACOTE': 'pc',
+          'KG': 'kg', 'KILO': 'kg',
+          'LT': 'lt', 'L': 'lt', 'LITRO': 'lt',
+          'RL': 'rl', 'ROLO': 'rl',
+          'PT': 'pt',
+          'FR': 'fr', 'FRASCO': 'fr',
+        };
+        const unidadeRaw = (uCom || 'UN').toUpperCase().trim();
+        const unidade = unidadeMap[unidadeRaw] || 'un';
+
+        itens.push({
+          nome: prodName,
+          quantidade: Math.round(parseFloat(qCom) || 1),
+          unidade,
+          selecionado: true,
+          produto_id: '',
+        });
+      }
+    }
+
+    if (itens.length === 0) return null;
+
+    return { numero: nfNumero, fornecedor, itens };
+  } catch {
+    return null;
+  }
+}
+
+const CATEGORIAS = [
+  'Material de Escritório', 'Material de Limpeza', 'Material Hospitalar',
+  'Material Cirúrgico', 'Material de Curativo', 'Equipamento Médico',
+  'EPI - Equipamento de Proteção', 'Descartáveis', 'Higiene e Cuidados',
+  'Insumos Laboratoriais', 'Odontológico', 'Alimentos e Nutrição',
+  'Informática e TI', 'Mobiliário', 'Manutenção Predial',
+  'Elétrico e Eletrônico', 'Combustível e Lubrificante',
+  'Uniformes e Vestuário', 'Impressos e Formulários', 'Gases Medicinais', 'Outros',
+];
 
 export default function Almoxarifado() {
   const { profile } = useAuth();
@@ -42,6 +153,11 @@ export default function Almoxarifado() {
   const [formEntrada, setFormEntrada] = useState({ produto_id: '', quantidade: '1', fornecedor: '', nota_fiscal: '', observacoes: '' });
   const [formSaida, setFormSaida] = useState({ produto_id: '', quantidade: '1', destinatario_tipo: 'posto_saude', destinatario_id: '', destinatario_nome: '', observacoes: '' });
   const [searchPaciente, setSearchPaciente] = useState('');
+
+  // XML NF states
+  const [nfData, setNfData] = useState<NfData | null>(null);
+  const [nfMode, setNfMode] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -85,23 +201,126 @@ export default function Almoxarifado() {
     setSaving(false);
   };
 
-  const registrarEntrada = async () => {
-    if (!formEntrada.produto_id) { toast({ title: 'Selecione um produto', variant: 'destructive' }); return; }
-    if (!formEntrada.nota_fiscal) { toast({ title: 'Nota Fiscal é obrigatória na entrada', variant: 'destructive' }); return; }
-    setSaving(true);
-    const { error } = await supabase.from('movimentacoes_almoxarifado').insert({
-      produto_id: formEntrada.produto_id,
-      tipo: 'entrada' as const,
-      quantidade: Number(formEntrada.quantidade),
-      fornecedor: formEntrada.fornecedor || null,
-      nota_fiscal: formEntrada.nota_fiscal || null,
-      observacoes: formEntrada.observacoes || null,
-      municipio_id: profile!.municipio_id!,
-      responsavel_id: profile!.id,
+  const handleXmlUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.xml')) {
+      toast({ title: 'Formato inválido', description: 'Selecione um arquivo XML de Nota Fiscal.', variant: 'destructive' });
+      return;
+    }
+
+    const text = await file.text();
+    const parsed = parseNfeXml(text);
+
+    if (!parsed) {
+      toast({ title: 'XML inválido', description: 'Não foi possível ler o XML da NF-e. Verifique se é um XML de nota fiscal válido.', variant: 'destructive' });
+      return;
+    }
+
+    // Try to match items to existing products by name similarity
+    const itensComMatch = parsed.itens.map(item => {
+      const nomeNorm = item.nome.toLowerCase().trim();
+      const match = produtos.find(p => p.nome.toLowerCase().trim() === nomeNorm);
+      return { ...item, produto_id: match?.id ?? '' };
     });
-    if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Entrada registrada com sucesso!' }); setDialogEntrada(false); fetchAll(); }
-    setSaving(false);
+
+    setNfData({ ...parsed, itens: itensComMatch });
+    setNfMode(true);
+    setFormEntrada(f => ({
+      ...f,
+      nota_fiscal: parsed.numero,
+      fornecedor: parsed.fornecedor,
+    }));
+
+    toast({ title: `XML lido com sucesso!`, description: `${parsed.itens.length} item(ns) encontrado(s) na NF ${parsed.numero}` });
+
+    // Reset file input
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const registrarEntrada = async () => {
+    if (!formEntrada.nota_fiscal) { toast({ title: 'Nota Fiscal é obrigatória na entrada', variant: 'destructive' }); return; }
+
+    if (nfMode && nfData) {
+      // Batch mode from XML
+      const itensSelecionados = nfData.itens.filter(i => i.selecionado);
+      if (itensSelecionados.length === 0) {
+        toast({ title: 'Selecione pelo menos um item', variant: 'destructive' });
+        return;
+      }
+
+      setSaving(true);
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const item of itensSelecionados) {
+        let produtoId = item.produto_id;
+
+        // If no existing product matched, create a new one
+        if (!produtoId) {
+          const { data: newProd, error: prodError } = await supabase
+            .from('produtos_almoxarifado')
+            .insert({
+              nome: item.nome,
+              unidade: item.unidade,
+              estoque: 0,
+              estoque_minimo: 5,
+              municipio_id: profile!.municipio_id!,
+            })
+            .select('id')
+            .single();
+
+          if (prodError || !newProd) {
+            errorCount++;
+            continue;
+          }
+          produtoId = newProd.id;
+        }
+
+        const { error } = await supabase.from('movimentacoes_almoxarifado').insert({
+          produto_id: produtoId,
+          tipo: 'entrada' as const,
+          quantidade: item.quantidade,
+          fornecedor: formEntrada.fornecedor || null,
+          nota_fiscal: formEntrada.nota_fiscal || null,
+          observacoes: formEntrada.observacoes || null,
+          municipio_id: profile!.municipio_id!,
+          responsavel_id: profile!.id,
+        });
+
+        if (error) errorCount++;
+        else successCount++;
+      }
+
+      setSaving(false);
+      if (errorCount > 0) {
+        toast({ title: `${successCount} entrada(s) registrada(s), ${errorCount} erro(s)`, variant: 'destructive' });
+      } else {
+        toast({ title: `${successCount} entrada(s) registrada(s) com sucesso!` });
+      }
+      setDialogEntrada(false);
+      setNfMode(false);
+      setNfData(null);
+      fetchAll();
+    } else {
+      // Single item mode
+      if (!formEntrada.produto_id) { toast({ title: 'Selecione um produto', variant: 'destructive' }); return; }
+      setSaving(true);
+      const { error } = await supabase.from('movimentacoes_almoxarifado').insert({
+        produto_id: formEntrada.produto_id,
+        tipo: 'entrada' as const,
+        quantidade: Number(formEntrada.quantidade),
+        fornecedor: formEntrada.fornecedor || null,
+        nota_fiscal: formEntrada.nota_fiscal || null,
+        observacoes: formEntrada.observacoes || null,
+        municipio_id: profile!.municipio_id!,
+        responsavel_id: profile!.id,
+      });
+      if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+      else { toast({ title: 'Entrada registrada com sucesso!' }); setDialogEntrada(false); fetchAll(); }
+      setSaving(false);
+    }
   };
 
   const registrarSaida = async () => {
@@ -151,6 +370,20 @@ export default function Almoxarifado() {
   const totalEntradas = movimentacoes.filter(m => m.tipo === 'entrada').reduce((s, m) => s + m.quantidade, 0);
   const totalSaidas = movimentacoes.filter(m => m.tipo === 'saida').reduce((s, m) => s + m.quantidade, 0);
 
+  const toggleNfItem = (idx: number) => {
+    if (!nfData) return;
+    const newItens = [...nfData.itens];
+    newItens[idx] = { ...newItens[idx], selecionado: !newItens[idx].selecionado };
+    setNfData({ ...nfData, itens: newItens });
+  };
+
+  const setNfItemProduto = (idx: number, produtoId: string) => {
+    if (!nfData) return;
+    const newItens = [...nfData.itens];
+    newItens[idx] = { ...newItens[idx], produto_id: produtoId };
+    setNfData({ ...nfData, itens: newItens });
+  };
+
   return (
     <div className="p-3 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
@@ -162,7 +395,7 @@ export default function Almoxarifado() {
           <p className="text-muted-foreground text-sm mt-1">Controle de entrada, saída e distribuição</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button size="sm" variant="outline" onClick={() => { setFormEntrada({ produto_id: '', quantidade: '1', fornecedor: '', nota_fiscal: '', observacoes: '' }); setDialogEntrada(true); }} className="gap-1.5 text-xs md:text-sm">
+          <Button size="sm" variant="outline" onClick={() => { setFormEntrada({ produto_id: '', quantidade: '1', fornecedor: '', nota_fiscal: '', observacoes: '' }); setNfMode(false); setNfData(null); setDialogEntrada(true); }} className="gap-1.5 text-xs md:text-sm">
             <ArrowUp className="w-4 h-4" /> Entrada
           </Button>
           <Button size="sm" variant="outline" onClick={() => { setFormSaida({ produto_id: '', quantidade: '1', destinatario_tipo: 'posto_saude', destinatario_id: '', destinatario_nome: '', observacoes: '' }); setSearchPaciente(''); setPacientes([]); setDialogSaida(true); }} className="gap-1.5 text-xs md:text-sm">
@@ -311,27 +544,7 @@ export default function Almoxarifado() {
                 <SelectTrigger><SelectValue placeholder="Selecionar categoria" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">Sem categoria</SelectItem>
-                  <SelectItem value="Material de Escritório">Material de Escritório</SelectItem>
-                  <SelectItem value="Material de Limpeza">Material de Limpeza</SelectItem>
-                  <SelectItem value="Material Hospitalar">Material Hospitalar</SelectItem>
-                  <SelectItem value="Material Cirúrgico">Material Cirúrgico</SelectItem>
-                  <SelectItem value="Material de Curativo">Material de Curativo</SelectItem>
-                  <SelectItem value="Equipamento Médico">Equipamento Médico</SelectItem>
-                  <SelectItem value="EPI - Equipamento de Proteção">EPI - Equipamento de Proteção</SelectItem>
-                  <SelectItem value="Descartáveis">Descartáveis</SelectItem>
-                  <SelectItem value="Higiene e Cuidados">Higiene e Cuidados</SelectItem>
-                  <SelectItem value="Insumos Laboratoriais">Insumos Laboratoriais</SelectItem>
-                  <SelectItem value="Odontológico">Odontológico</SelectItem>
-                  <SelectItem value="Alimentos e Nutrição">Alimentos e Nutrição</SelectItem>
-                  <SelectItem value="Informática e TI">Informática e TI</SelectItem>
-                  <SelectItem value="Mobiliário">Mobiliário</SelectItem>
-                  <SelectItem value="Manutenção Predial">Manutenção Predial</SelectItem>
-                  <SelectItem value="Elétrico e Eletrônico">Elétrico e Eletrônico</SelectItem>
-                  <SelectItem value="Combustível e Lubrificante">Combustível e Lubrificante</SelectItem>
-                  <SelectItem value="Uniformes e Vestuário">Uniformes e Vestuário</SelectItem>
-                  <SelectItem value="Impressos e Formulários">Impressos e Formulários</SelectItem>
-                  <SelectItem value="Gases Medicinais">Gases Medicinais</SelectItem>
-                  <SelectItem value="Outros">Outros</SelectItem>
+                  {CATEGORIAS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -357,28 +570,110 @@ export default function Almoxarifado() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Entrada com NF */}
-      <Dialog open={dialogEntrada} onOpenChange={setDialogEntrada}>
-        <DialogContent className="max-w-md">
+      {/* Dialog Entrada com NF / XML */}
+      <Dialog open={dialogEntrada} onOpenChange={(open) => { setDialogEntrada(open); if (!open) { setNfMode(false); setNfData(null); } }}>
+        <DialogContent className={nfMode ? "max-w-2xl max-h-[90vh] overflow-y-auto" : "max-w-md"}>
           <DialogHeader><DialogTitle className="flex items-center gap-2"><ArrowUp className="w-5 h-5 text-green-600" /> Entrada de Mercadoria</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
-            <div className="space-y-1.5"><Label>Produto *</Label>
-              <Select value={formEntrada.produto_id} onValueChange={v => setFormEntrada(f => ({ ...f, produto_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Selecionar produto" /></SelectTrigger>
-                <SelectContent>{produtos.map(p => <SelectItem key={p.id} value={p.id}>{p.nome} ({p.estoque ?? 0} em estoque)</SelectItem>)}</SelectContent>
-              </Select>
+            {/* XML Upload area */}
+            <div className="border-2 border-dashed border-border rounded-lg p-4 text-center space-y-2 bg-muted/20">
+              <FileUp className="w-8 h-8 text-muted-foreground mx-auto" />
+              <p className="text-sm text-muted-foreground">Importe o XML da Nota Fiscal para preencher automaticamente</p>
+              <input ref={fileInputRef} type="file" accept=".xml" className="hidden" onChange={handleXmlUpload} />
+              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-1.5">
+                <FileText className="w-4 h-4" /> Selecionar XML da NF-e
+              </Button>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Quantidade *</Label><Input type="number" min="1" value={formEntrada.quantidade} onChange={e => setFormEntrada(f => ({ ...f, quantidade: e.target.value }))} /></div>
-              <div className="space-y-1.5"><Label>Nota Fiscal *</Label><Input value={formEntrada.nota_fiscal} onChange={e => setFormEntrada(f => ({ ...f, nota_fiscal: e.target.value }))} placeholder="Nº da NF" /></div>
-            </div>
-            <div className="space-y-1.5"><Label>Fornecedor</Label><Input value={formEntrada.fornecedor} onChange={e => setFormEntrada(f => ({ ...f, fornecedor: e.target.value }))} placeholder="Nome do fornecedor" /></div>
+
+            {/* NF Data from XML */}
+            {nfMode && nfData && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default" className="bg-green-100 text-green-700 hover:bg-green-100">
+                      <FileText className="w-3 h-3 mr-1" /> XML importado
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">{nfData.itens.length} item(ns)</span>
+                  </div>
+                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => { setNfMode(false); setNfData(null); }}>
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+
+                {/* Items list */}
+                <div className="border border-border rounded-md overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40">
+                        <TableHead className="w-10"></TableHead>
+                        <TableHead>Produto (NF)</TableHead>
+                        <TableHead className="w-16">Qtd</TableHead>
+                        <TableHead className="w-14">Un</TableHead>
+                        <TableHead>Vincular a produto existente</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {nfData.itens.map((item, idx) => (
+                        <TableRow key={idx} className={!item.selecionado ? 'opacity-40' : ''}>
+                          <TableCell>
+                            <Checkbox checked={item.selecionado} onCheckedChange={() => toggleNfItem(idx)} />
+                          </TableCell>
+                          <TableCell className="text-sm font-medium">{item.nome}</TableCell>
+                          <TableCell className="text-sm">{item.quantidade}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{item.unidade}</TableCell>
+                          <TableCell>
+                            <Select value={item.produto_id || '__new__'} onValueChange={v => setNfItemProduto(idx, v === '__new__' ? '' : v)}>
+                              <SelectTrigger className="h-8 text-xs">
+                                <SelectValue placeholder="Criar novo" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="__new__">➕ Criar novo produto</SelectItem>
+                                {produtos.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+
+            {/* Manual fields (shown always for NF number / supplier, or full form if not XML mode) */}
+            {!nfMode && (
+              <div className="space-y-1.5"><Label>Produto *</Label>
+                <Select value={formEntrada.produto_id} onValueChange={v => setFormEntrada(f => ({ ...f, produto_id: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecionar produto" /></SelectTrigger>
+                  <SelectContent>{produtos.map(p => <SelectItem key={p.id} value={p.id}>{p.nome} ({p.estoque ?? 0} em estoque)</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {!nfMode && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5"><Label>Quantidade *</Label><Input type="number" min="1" value={formEntrada.quantidade} onChange={e => setFormEntrada(f => ({ ...f, quantidade: e.target.value }))} /></div>
+                <div className="space-y-1.5"><Label>Nota Fiscal *</Label><Input value={formEntrada.nota_fiscal} onChange={e => setFormEntrada(f => ({ ...f, nota_fiscal: e.target.value }))} placeholder="Nº da NF" /></div>
+              </div>
+            )}
+
+            {nfMode && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5"><Label>Nota Fiscal</Label><Input value={formEntrada.nota_fiscal} onChange={e => setFormEntrada(f => ({ ...f, nota_fiscal: e.target.value }))} /></div>
+                <div className="space-y-1.5"><Label>Fornecedor</Label><Input value={formEntrada.fornecedor} onChange={e => setFormEntrada(f => ({ ...f, fornecedor: e.target.value }))} /></div>
+              </div>
+            )}
+
+            {!nfMode && (
+              <div className="space-y-1.5"><Label>Fornecedor</Label><Input value={formEntrada.fornecedor} onChange={e => setFormEntrada(f => ({ ...f, fornecedor: e.target.value }))} placeholder="Nome do fornecedor" /></div>
+            )}
+
             <div className="space-y-1.5"><Label>Observações</Label><Textarea value={formEntrada.observacoes} onChange={e => setFormEntrada(f => ({ ...f, observacoes: e.target.value }))} rows={2} /></div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogEntrada(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => { setDialogEntrada(false); setNfMode(false); setNfData(null); }}>Cancelar</Button>
             <Button onClick={registrarEntrada} disabled={saving} className="gap-2">
-              {saving ? 'Salvando...' : <><ArrowUp className="w-4 h-4" /> Registrar Entrada</>}
+              {saving ? 'Salvando...' : <><ArrowUp className="w-4 h-4" /> {nfMode ? `Registrar ${nfData?.itens.filter(i => i.selecionado).length ?? 0} Entrada(s)` : 'Registrar Entrada'}</>}
             </Button>
           </DialogFooter>
         </DialogContent>
