@@ -371,12 +371,6 @@ export default function PortalTransparencia() {
 
   const consultarPaciente = async () => {
     if (bloqueado || !municipio) return;
-    const novasTentativas = tentativas + 1;
-    if (novasTentativas > 5) {
-      setBloqueado(true);
-      setErroConsulta('Muitas tentativas. Aguarde 10 minutos ou procure a secretaria de saúde.');
-      return;
-    }
     const cpfLimpo = cpf.replace(/\D/g, '');
     if (cpfLimpo.length !== 11) { setErroConsulta('CPF inválido. Digite os 11 dígitos.'); return; }
     if (!dataNasc) { setErroConsulta('Informe a data de nascimento.'); return; }
@@ -386,18 +380,27 @@ export default function PortalTransparencia() {
     setResultados(null);
     setNomePaciente('');
 
-    const cpfHash = btoa(cpfLimpo).slice(0, 20);
-    await supabase.from('portal_consultas_log').insert({ cpf_hash: cpfHash, municipio_id: municipio.id });
-
-    // Use secure RPC function - validates CPF + DOB server-side
+    // Rate limiting and logging are now handled server-side in the RPC
     const { data: rpcResults, error } = await supabase.rpc('portal_consulta_paciente', {
       p_cpf: cpfLimpo,
       p_data_nascimento: dataNasc,
       p_municipio_id: municipio.id,
     });
 
-    if (error || !rpcResults || rpcResults.length === 0) {
-      setTentativas(novasTentativas);
+    if (error) {
+      if (error.message?.includes('RATE_LIMIT_EXCEEDED')) {
+        setBloqueado(true);
+        setErroConsulta('Muitas tentativas. Aguarde 10 minutos ou procure a secretaria de saúde.');
+      } else {
+        setTentativas(prev => prev + 1);
+        setErroConsulta('Nenhum paciente encontrado. Verifique CPF e data de nascimento.');
+      }
+      setConsultando(false);
+      return;
+    }
+
+    if (!rpcResults || rpcResults.length === 0) {
+      setTentativas(prev => prev + 1);
       setErroConsulta('Nenhum paciente encontrado. Verifique CPF e data de nascimento.');
       setConsultando(false);
       return;
