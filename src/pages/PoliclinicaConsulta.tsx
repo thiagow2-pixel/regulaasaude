@@ -227,14 +227,14 @@ export default function PoliclinicaConsulta() {
       </style></head><body>
       <h1>Prontuário Eletrônico — Consulta Médica</h1>
       <p style="font-size:12px;color:#666;">Data: ${ev.created_at ? format(new Date(ev.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'N/A'}</p>
-      ${ev.anamnese ? `<div class="field"><div class="label">Anamnese</div><div class="value">${ev.anamnese}</div></div>` : ''}
-      ${ev.exame_fisico ? `<div class="field"><div class="label">Exame Físico</div><div class="value">${ev.exame_fisico}</div></div>` : ''}
-      ${ev.hipotese_diagnostica ? `<div class="field"><div class="label">Hipótese Diagnóstica</div><div class="value">${ev.hipotese_diagnostica}${ev.cid10 ? ` (CID-10: ${ev.cid10})` : ''}</div></div>` : ''}
-      ${ev.conduta ? `<div class="field"><div class="label">Conduta</div><div class="value">${ev.conduta}</div></div>` : ''}
+      ${ev.anamnese ? `<div class="field"><div class="label">Anamnese</div><div class="value">${esc(ev.anamnese)}</div></div>` : ''}
+      ${ev.exame_fisico ? `<div class="field"><div class="label">Exame Físico</div><div class="value">${esc(ev.exame_fisico)}</div></div>` : ''}
+      ${ev.hipotese_diagnostica ? `<div class="field"><div class="label">Hipótese Diagnóstica</div><div class="value">${esc(ev.hipotese_diagnostica)}${ev.cid10 ? ` (CID-10: ${esc(ev.cid10)})` : ''}</div></div>` : ''}
+      ${ev.conduta ? `<div class="field"><div class="label">Conduta</div><div class="value">${esc(ev.conduta)}</div></div>` : ''}
       ${ev.assinatura_digital && ev.profissional_nome ? `
         <div class="signature">
-          <p><strong>${ev.profissional_nome}</strong></p>
-          <p>${ev.profissional_crm ?? ''}</p>
+          <p><strong>${esc(ev.profissional_nome)}</strong></p>
+          <p>${esc(ev.profissional_crm ?? '')}</p>
           <p style="font-size:11px;color:#888;">Assinado digitalmente</p>
         </div>
       ` : ''}
