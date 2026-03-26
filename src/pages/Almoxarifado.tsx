@@ -289,8 +289,15 @@ export default function Almoxarifado() {
           responsavel_id: profile!.id,
         });
 
-        if (error) errorCount++;
-        else successCount++;
+        if (error) {
+          errorCount++;
+        } else {
+          // Soma a quantidade ao estoque existente
+          const prodAtual = produtos.find(p => p.id === produtoId);
+          const estoqueAtual = prodAtual?.estoque ?? 0;
+          await supabase.from('produtos_almoxarifado').update({ estoque: estoqueAtual + item.quantidade }).eq('id', produtoId);
+          successCount++;
+        }
       }
 
       setSaving(false);
@@ -307,18 +314,26 @@ export default function Almoxarifado() {
       // Single item mode
       if (!formEntrada.produto_id) { toast({ title: 'Selecione um produto', variant: 'destructive' }); return; }
       setSaving(true);
+      const qty = Number(formEntrada.quantidade);
       const { error } = await supabase.from('movimentacoes_almoxarifado').insert({
         produto_id: formEntrada.produto_id,
         tipo: 'entrada' as const,
-        quantidade: Number(formEntrada.quantidade),
+        quantidade: qty,
         fornecedor: formEntrada.fornecedor || null,
         nota_fiscal: formEntrada.nota_fiscal || null,
         observacoes: formEntrada.observacoes || null,
         municipio_id: profile!.municipio_id!,
         responsavel_id: profile!.id,
       });
-      if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
-      else { toast({ title: 'Entrada registrada com sucesso!' }); setDialogEntrada(false); fetchAll(); }
+      if (error) {
+        toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+      } else {
+        // Soma a quantidade ao estoque existente
+        const prodAtual = produtos.find(p => p.id === formEntrada.produto_id);
+        const estoqueAtual = prodAtual?.estoque ?? 0;
+        await supabase.from('produtos_almoxarifado').update({ estoque: estoqueAtual + qty }).eq('id', formEntrada.produto_id);
+        toast({ title: 'Entrada registrada com sucesso!' }); setDialogEntrada(false); fetchAll();
+      }
       setSaving(false);
     }
   };
@@ -334,10 +349,11 @@ export default function Almoxarifado() {
     }
     setSaving(true);
     const destNome = formSaida.destinatario_tipo === 'secretaria' ? 'Secretaria de Saúde' : formSaida.destinatario_nome;
+    const qtySaida = Number(formSaida.quantidade);
     const { error } = await supabase.from('movimentacoes_almoxarifado').insert({
       produto_id: formSaida.produto_id,
       tipo: 'saida' as const,
-      quantidade: Number(formSaida.quantidade),
+      quantidade: qtySaida,
       observacoes: formSaida.observacoes || null,
       municipio_id: profile!.municipio_id!,
       responsavel_id: profile!.id,
@@ -345,8 +361,15 @@ export default function Almoxarifado() {
       destinatario_nome: destNome,
       destinatario_id: formSaida.destinatario_id || null,
     });
-    if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Saída registrada com sucesso!' }); setDialogSaida(false); fetchAll(); }
+    if (error) {
+      toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+    } else {
+      // Subtrai a quantidade do estoque existente
+      const prodAtual = produtos.find(p => p.id === formSaida.produto_id);
+      const estoqueAtual = prodAtual?.estoque ?? 0;
+      await supabase.from('produtos_almoxarifado').update({ estoque: Math.max(0, estoqueAtual - qtySaida) }).eq('id', formSaida.produto_id);
+      toast({ title: 'Saída registrada com sucesso!' }); setDialogSaida(false); fetchAll();
+    }
     setSaving(false);
   };
 
