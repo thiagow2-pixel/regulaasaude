@@ -209,6 +209,9 @@ export default function PoliclinicaConsulta() {
     load();
   };
 
+  const esc = (s: string | null | undefined): string =>
+    (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
   const imprimirAtendimento = (ev: any) => {
     const win = window.open('', '_blank');
     if (!win) return;
