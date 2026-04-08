@@ -543,28 +543,33 @@ export default function Solicitacoes() {
     try {
       const s = (v: any): string => (v == null ? '' : String(v));
       // Parse date from various formats to yyyy-mm-dd, returns '' if invalid
-      const parseDate = (raw: string): string => {
+      const parseDate = (raw: string, isBirthDate = false): string => {
         if (!raw) return '';
         const t = raw.trim();
         let result = '';
 
-        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01, 45700 = 2025-02-08)
+        // Handle Excel serial date numbers (e.g., 44567 = 2022-01-01)
         if (/^\d{4,5}(\.\d+)?$/.test(t)) {
           const serial = parseFloat(t);
-          // Excel epoch: 1900-01-01 is serial 1 (with the 1900 leap year bug, offset by 1)
-          const excelEpoch = new Date(1899, 11, 30); // Dec 30, 1899
+          const excelEpoch = new Date(1899, 11, 30);
           const msPerDay = 24 * 60 * 60 * 1000;
           const d = new Date(excelEpoch.getTime() + serial * msPerDay);
-          const yy = d.getFullYear();
+          let yy = d.getFullYear();
           const mm = String(d.getMonth() + 1).padStart(2, '0');
           const dd = String(d.getDate()).padStart(2, '0');
+          // For birth dates, if year is in the future, subtract 100
+          if (isBirthDate && yy > new Date().getFullYear()) {
+            yy -= 100;
+          }
           result = `${yy}-${mm}-${dd}`;
         } else if (t.includes('/')) {
           const parts = t.split('/');
           if (parts.length === 3) {
-            const expandYear = (v: string) => {
+            const expandYear = (v: string, birth: boolean) => {
               if (v.length <= 2) {
                 const n = parseInt(v, 10);
+                // For birth dates: 2-digit years almost always mean 19xx
+                if (birth) return `19${v.padStart(2,'0')}`;
                 return n >= 26 ? `19${v.padStart(2,'0')}` : `20${v.padStart(2,'0')}`;
               }
               return v;
@@ -573,38 +578,33 @@ export default function Solicitacoes() {
             const n0 = parseInt(parts[0]), n1 = parseInt(parts[1]);
 
             if (parts[0].length === 4) {
-              // yyyy/mm/dd
               result = `${parts[0]}-${parts[1].padStart(2,'0')}-${parts[2].padStart(2,'0')}`;
             } else if (n1 > 12) {
-              // p1 > 12 means p1 is day → format is mm/dd/yy (US)
-              const year = expandYear(parts[2]);
+              const year = expandYear(parts[2], isBirthDate);
               result = `${year}-${parts[0].padStart(2,'0')}-${parts[1].padStart(2,'0')}`;
             } else if (n0 > 12) {
-              // p0 > 12 means p0 is day → format is dd/mm/yy (BR)
-              const year = expandYear(parts[2]);
+              const year = expandYear(parts[2], isBirthDate);
               result = `${year}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
             } else {
-              // Both ≤ 12, assume Brazilian dd/mm/yy
-              const year = expandYear(parts[2]);
+              const year = expandYear(parts[2], isBirthDate);
               result = `${year}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
             }
           }
         } else if (t.includes('-')) {
           const dashParts = t.split('T')[0].split('-');
           if (dashParts.length === 3) {
-            const expandYear = (v: string) => {
+            const expandYear = (v: string, birth: boolean) => {
               if (v.length <= 2) {
                 const n = parseInt(v, 10);
+                if (birth) return `19${v.padStart(2,'0')}`;
                 return n >= 26 ? `19${v.padStart(2,'0')}` : `20${v.padStart(2,'0')}`;
               }
               return v;
             };
             if (dashParts[0].length === 4) {
-              // yyyy-mm-dd (ISO)
               result = `${dashParts[0]}-${dashParts[1].padStart(2,'0')}-${dashParts[2].padStart(2,'0')}`;
             } else if (dashParts[2].length === 4 || (dashParts[2].length <= 2 && parseInt(dashParts[0]) <= 31)) {
-              // dd-mm-yyyy ou dd-mm-yy (BR)
-              const year = expandYear(dashParts[2]);
+              const year = expandYear(dashParts[2], isBirthDate);
               result = `${year}-${dashParts[1].padStart(2,'0')}-${dashParts[0].padStart(2,'0')}`;
             } else {
               result = t.split('T')[0];
@@ -618,10 +618,27 @@ export default function Solicitacoes() {
         if (result) {
           const match = result.match(/^(\d{4})-(\d{2})-(\d{2})$/);
           if (match) {
-            const yn = parseInt(match[1]), mn = parseInt(match[2]), dn = parseInt(match[3]);
-            // Reject invalid dates and years before 2000 for health system data
-            if (mn < 1 || mn > 12 || dn < 1 || dn > 31 || yn < 2000 || yn > 2100) {
-              // If year is in 1900s, try adding 100 years (common Excel serial mismatch)
+            let yn = parseInt(match[1]);
+            const mn = parseInt(match[2]), dn = parseInt(match[3]);
+            if (mn < 1 || mn > 12 || dn < 1 || dn > 31) {
+              console.warn(`[Import] Data inválida descartada: "${raw}" -> "${result}"`);
+              return '';
+            }
+            // For birth dates: year must be between 1900 and current year
+            if (isBirthDate) {
+              const currentYear = new Date().getFullYear();
+              if (yn > currentYear) {
+                yn -= 100;
+                console.warn(`[Import] Data nascimento corrigida: "${raw}" → ${yn}`);
+              }
+              if (yn < 1900 || yn > currentYear) {
+                console.warn(`[Import] Data nascimento inválida: "${raw}" -> "${result}"`);
+                return '';
+              }
+              return `${yn}-${match[2]}-${match[3]}`;
+            }
+            // For other dates (solicitacao, agendamento): accept 2000-2100
+            if (yn < 2000 || yn > 2100) {
               if (yn >= 1900 && yn < 2000) {
                 const fixedYear = yn + 100;
                 if (fixedYear <= 2100) {
