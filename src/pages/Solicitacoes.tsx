@@ -888,7 +888,7 @@ export default function Solicitacoes() {
         const cns = cnsRaw.length === 15 ? cnsRaw : '';
 
         const dtNascRaw = s(row['DT_NASCIMENTO'] || row['DATA_NASCIMENTO'] || row['dt_nascimento']);
-        const dtNasc = parseDate(dtNascRaw);
+        const dtNasc = parseDate(dtNascRaw, true);
         if (parsedList.length < 5) console.log(`[Import Debug] DT_NASCIMENTO raw="${dtNascRaw}" parsed="${dtNasc}"`);
         const nmMae = s(row['NO_MAE_PACIENTE']);
         const sexoR = s(row['SEXO_PACIENTE']).toUpperCase();
