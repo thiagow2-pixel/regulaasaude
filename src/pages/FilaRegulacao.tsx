@@ -21,8 +21,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { useDebounce } from '@/hooks/use-debounce';
 
-type Prioridade = 'prioritario' | 'eletivo';
-type StatusSol = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
 interface Paciente { id: string; nome: string; }
 interface Procedimento { id: string; codigo: string; descricao: string; }
