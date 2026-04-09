@@ -65,7 +65,7 @@ export default function FilaRegulacao() {
         .select('*, pacientes(nome), procedimentos(codigo, descricao)', { count: 'exact' })
         .eq('status', 'pendente');
 
-      if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade);
+      if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as any);
       if (filterEspecialidade !== 'todos') q = q.eq('procedimento_id', filterEspecialidade);
 
       // Server-side search
