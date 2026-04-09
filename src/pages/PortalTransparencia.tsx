@@ -208,9 +208,23 @@ export default function PortalTransparencia() {
 
   const carregarDados = async (mid: string) => {
     setLoadingStats(true);
-    // Use secure RPC function - no direct table access
-    const { data: rpcData } = await supabase.rpc('portal_fila_publica', { p_municipio_id: mid });
-    const sols = (rpcData ?? []).map((r: any) => ({
+    // Use secure RPC function with pagination to bypass 1000-row limit
+    const PAGE_SIZE = 1000;
+    let allRpcData: any[] = [];
+    let page = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      const { data: rpcData } = await supabase
+        .rpc('portal_fila_publica', { p_municipio_id: mid })
+        .range(from, to);
+      const chunk = rpcData ?? [];
+      allRpcData = allRpcData.concat(chunk);
+      hasMore = chunk.length === PAGE_SIZE;
+      page++;
+    }
+    const sols = allRpcData.map((r: any) => ({
       prioridade: r.prioridade,
       status: r.status,
       observacoes: r.observacoes,
