@@ -16,28 +16,18 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
 import {
-  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash, Search, Stethoscope, ArrowUp, ArrowDown
+  ListOrdered, AlertCircle, Clock, Activity, CheckCircle2, CalendarDays, Hash, Search, Stethoscope, ArrowUp, ArrowDown, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useDebounce } from '@/hooks/use-debounce';
 
 type Prioridade = 'prioritario' | 'eletivo';
 type StatusSol = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
-interface Solicitacao {
-  id: string;
-  protocolo: string | null;
-  prioridade: Prioridade;
-  status: StatusSol;
-  data_agendamento: string | null;
-  data_solicitacao: string | null;
-  paciente_id: string;
-  procedimento_id: string | null;
-  observacoes: string | null;
-  municipio_id: string;
-}
-
 interface Paciente { id: string; nome: string; }
 interface Procedimento { id: string; codigo: string; descricao: string; }
+
+const PAGE_SIZE = 50;
 
 const prioridadeConfig = {
   prioritario: { label: 'Prioritário', className: 'bg-accent text-accent-foreground border border-border', emoji: '🟡', order: 1 },
@@ -56,39 +46,77 @@ export default function FilaRegulacao() {
   const [filterPrioridade, setFilterPrioridade] = useState<string>('todos');
   const [filterEspecialidade, setFilterEspecialidade] = useState<string>('todos');
   const [searchText, setSearchText] = useState('');
+  const debouncedSearch = useDebounce(searchText, 400);
   const [filterView, setFilterView] = useState<'fila' | 'agendadas'>('fila');
   const [confirmRealizadaId, setConfirmRealizadaId] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(0);
+  const [pageAgendadas, setPageAgendadas] = useState(0);
 
-  // ── Solicitações pendentes (Fila) ──
-  const { data: solsPendentes, isLoading: loadingPendentes } = useQuery({
-    queryKey: ['fila-pendentes', filterPrioridade],
+  // Reset page on filter change
+  const handleFilterChange = (setter: (v: string) => void) => (v: string) => { setter(v); setPage(0); };
+
+  // ── Solicitações pendentes with server-side pagination ──
+  const { data: pendentesResult, isLoading: loadingPendentes } = useQuery({
+    queryKey: ['fila-pendentes', filterPrioridade, filterEspecialidade, debouncedSearch, sortOrder, page],
     queryFn: async () => {
       let q = supabase
         .from('solicitacoes')
-        .select('*, pacientes(nome), procedimentos(codigo, descricao)')
+        .select('*, pacientes(nome), procedimentos(codigo, descricao)', { count: 'exact' })
         .eq('status', 'pendente');
-      if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
-      q = q.order('data_solicitacao', { ascending: true });
-      const { data, error } = await q;
+
+      if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade);
+      if (filterEspecialidade !== 'todos') q = q.eq('procedimento_id', filterEspecialidade);
+
+      // Server-side search
+      if (debouncedSearch.trim()) {
+        const term = debouncedSearch.trim();
+        // Search in protocolo and observacoes
+        const filters = [`protocolo.ilike.%${term}%`, `observacoes.ilike.%${term}%`];
+        
+        // Also search patients by name
+        const { data: matchedPac } = await supabase
+          .from('pacientes')
+          .select('id')
+          .ilike('nome', `%${term}%`)
+          .limit(100);
+        if (matchedPac?.length) {
+          filters.push(`paciente_id.in.(${matchedPac.map(p => p.id).join(',')})`);
+        }
+        q = q.or(filters.join(','));
+      }
+
+      q = q.order('data_solicitacao', { ascending: sortOrder === 'asc' })
+           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+
+      const { data, error, count } = await q;
       if (error) throw error;
-      return data as any[];
+      return { data: data as any[], count: count ?? 0 };
     },
   });
 
-  // ── Solicitações agendadas ──
-  const { data: solsAgendadas, isLoading: loadingAgendadas } = useQuery({
-    queryKey: ['solicitacoes-agendadas'],
+  const solsPendentes = pendentesResult?.data ?? [];
+  const totalPendentes = pendentesResult?.count ?? 0;
+  const totalPages = Math.ceil(totalPendentes / PAGE_SIZE);
+
+  // ── Solicitações agendadas with pagination ──
+  const { data: agendadasResult, isLoading: loadingAgendadas } = useQuery({
+    queryKey: ['solicitacoes-agendadas', pageAgendadas],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from('solicitacoes')
-        .select('*, pacientes(nome), procedimentos(codigo, descricao)')
+        .select('*, pacientes(nome), procedimentos(codigo, descricao)', { count: 'exact' })
         .eq('status', 'agendada')
-        .order('data_agendamento', { ascending: true });
+        .order('data_agendamento', { ascending: true })
+        .range(pageAgendadas * PAGE_SIZE, (pageAgendadas + 1) * PAGE_SIZE - 1);
       if (error) throw error;
-      return data as any[];
+      return { data: data as any[], count: count ?? 0 };
     },
   });
+
+  const solsAgendadas = agendadasResult?.data ?? [];
+  const totalAgendadas = agendadasResult?.count ?? 0;
+  const totalPagesAgendadas = Math.ceil(totalAgendadas / PAGE_SIZE);
 
   const { data: pacientes } = useQuery({
     queryKey: ['pacientes-select'],
@@ -117,6 +145,7 @@ export default function FilaRegulacao() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['solicitacoes-agendadas'] });
+      queryClient.invalidateQueries({ queryKey: ['fila-pendentes'] });
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
       toast({ title: 'Solicitação marcada como realizada!' });
       setConfirmRealizadaId(null);
@@ -124,67 +153,25 @@ export default function FilaRegulacao() {
     onError: (e: Error) => toast({ title: 'Erro', description: e.message, variant: 'destructive' }),
   });
 
-  // ── Helpers ──
-  const pacienteIds = new Set(pacientes?.map(p => p.id) ?? []);
-
-  // Build unique specialty list from pending solicitations
+  // Build unique specialty list from procedimentos table
   const especialidades = (() => {
     const map = new Map<string, string>();
-    solsPendentes?.forEach(s => {
-      if (s.procedimentos) {
-        map.set(s.procedimento_id, `${s.procedimentos.codigo} — ${s.procedimentos.descricao}`);
-      }
+    procedimentos?.forEach(p => {
+      map.set(p.id, `${p.codigo} — ${p.descricao}`);
     });
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
   })();
 
-  // Apply filters: enfermeiro, prioridade, especialidade (but NOT search — we need global positions)
-  const baseFiltered = (() => {
-    let list = solsPendentes ?? [];
-    if (isEnfermeiro) list = list.filter(s => pacienteIds.has(s.paciente_id));
-    if (filterEspecialidade !== 'todos') list = list.filter(s => s.procedimento_id === filterEspecialidade);
-    list = [...list].sort((a, b) => {
-      const prioA = (prioridadeConfig[a.prioridade] ?? prioridadeConfig.prioritario).order;
-      const prioB = (prioridadeConfig[b.prioridade] ?? prioridadeConfig.prioritario).order;
-      if (prioA !== prioB) return prioA - prioB;
-      const dateA = a.data_solicitacao ? new Date(a.data_solicitacao).getTime() : 0;
-      const dateB = b.data_solicitacao ? new Date(b.data_solicitacao).getTime() : 0;
-      return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
-    });
-    return list;
-  })();
+  const pacienteIds = new Set(pacientes?.map(p => p.id) ?? []);
 
-  // Pre-compute global queue position per specialty
-  const globalPositions = (() => {
-    const posMap = new Map<string, number>();
-    const counter = new Map<string, number>();
-    baseFiltered.forEach(sol => {
-      const procKey = sol.procedimento_id ?? '__sem_proc__';
-      const pos = (counter.get(procKey) ?? 0) + 1;
-      counter.set(procKey, pos);
-      posMap.set(sol.id, pos);
-    });
-    return posMap;
-  })();
-
-  // Now apply search filter
-  const filteredPendentes = (() => {
-    if (!searchText.trim()) return baseFiltered;
-    const q = searchText.toLowerCase();
-    return baseFiltered.filter(s => {
-      const nome = (s.pacientes?.nome ?? '').toLowerCase();
-      const proto = (s.protocolo ?? '').toLowerCase();
-      const proc = s.procedimentos ? `${s.procedimentos.codigo} ${s.procedimentos.descricao}`.toLowerCase() : '';
-      return nome.includes(q) || proto.includes(q) || proc.includes(q);
-    });
-  })();
+  // Filter for enfermeiro (client-side, since it's a special case)
+  const filteredPendentes = isEnfermeiro
+    ? solsPendentes.filter(s => pacienteIds.has(s.paciente_id))
+    : solsPendentes;
 
   const filteredAgendadas = isEnfermeiro
-    ? solsAgendadas?.filter(s => pacienteIds.has(s.paciente_id))
+    ? solsAgendadas.filter(s => pacienteIds.has(s.paciente_id))
     : solsAgendadas;
-
-  const prioritarios = filteredPendentes?.filter(s => s.prioridade === 'prioritario' || s.prioridade === 'urgente').length ?? 0;
-  const eletivos = filteredPendentes?.filter(s => s.prioridade === 'eletivo').length ?? 0;
 
   const tempoEspera = (data: string | null) => {
     if (!data) return '—';
@@ -197,23 +184,39 @@ export default function FilaRegulacao() {
   const getPacienteName = (sol: any) => sol?.pacientes?.nome ?? pacientes?.find(p => p.id === sol?.paciente_id)?.nome ?? '...';
   const getProcLabel = (sol: any) => {
     const obs = sol?.observacoes ?? '';
-    // 1) ESP: (novo formato)
     const espMatch = obs.match(/ESP:\s*([^|]+)/);
     if (espMatch) return espMatch[1].trim();
-    // 2) CBO: (formato antigo)
     const cboMatch = obs.match(/CBO:\s*([^|]+)/);
     if (cboMatch) return cboMatch[1].trim();
-    // 3) Procedimento SIGTAP vinculado
     if (sol?.procedimentos) return `${sol.procedimentos.codigo} — ${sol.procedimentos.descricao}`;
     if (sol?.hipotese_diagnostica) return sol.hipotese_diagnostica;
     if (sol?.cid10) return `CID: ${sol.cid10}`;
     return '—';
   };
 
-  const podeRealizar = (sol: Solicitacao): boolean => {
+  const podeRealizar = (sol: any): boolean => {
     if (!sol.data_agendamento) return false;
     const agStr = sol.data_agendamento.split('T')[0];
     return todayBrasilia() >= agStr;
+  };
+
+  const PaginationControls = ({ currentPage, totalPgs, onPageChange }: { currentPage: number; totalPgs: number; onPageChange: (p: number) => void }) => {
+    if (totalPgs <= 1) return null;
+    return (
+      <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+        <span className="text-sm text-muted-foreground">
+          Página {currentPage + 1} de {totalPgs}
+        </span>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={currentPage === 0} onClick={() => onPageChange(currentPage - 1)}>
+            <ChevronLeft className="w-4 h-4" /> Anterior
+          </Button>
+          <Button variant="outline" size="sm" disabled={currentPage >= totalPgs - 1} onClick={() => onPageChange(currentPage + 1)}>
+            Próximo <ChevronRight className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -226,8 +229,8 @@ export default function FilaRegulacao() {
             </h1>
             <p className="text-muted-foreground text-sm mt-0.5">
               {filterView === 'fila'
-                ? `${filteredPendentes?.length ?? 0} solicitações aguardando regulação`
-                : `${filteredAgendadas?.length ?? 0} solicitações agendadas`}
+                ? `${totalPendentes} solicitações aguardando regulação`
+                : `${totalAgendadas} solicitações agendadas`}
             </p>
           </div>
           <div className="flex rounded-lg border border-border overflow-hidden text-sm">
@@ -242,9 +245,9 @@ export default function FilaRegulacao() {
               className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 ${filterView === 'agendadas' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
             >
               <CalendarDays className="w-4 h-4" /> Agendadas
-              {(filteredAgendadas?.length ?? 0) > 0 && (
+              {totalAgendadas > 0 && (
                 <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${filterView === 'agendadas' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
-                  {filteredAgendadas?.length}
+                  {totalAgendadas}
                 </span>
               )}
             </button>
@@ -259,10 +262,10 @@ export default function FilaRegulacao() {
                 placeholder="Buscar paciente, protocolo..."
                 className="pl-9"
                 value={searchText}
-                onChange={e => setSearchText(e.target.value)}
+                onChange={e => { setSearchText(e.target.value); setPage(0); }}
               />
             </div>
-            <Select value={filterEspecialidade} onValueChange={setFilterEspecialidade}>
+            <Select value={filterEspecialidade} onValueChange={handleFilterChange(setFilterEspecialidade)}>
               <SelectTrigger className="w-full sm:w-52">
                 <Stethoscope className="w-4 h-4 mr-1.5 text-muted-foreground" />
                 <SelectValue placeholder="Especialidade" />
@@ -274,7 +277,7 @@ export default function FilaRegulacao() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={filterPrioridade} onValueChange={setFilterPrioridade}>
+            <Select value={filterPrioridade} onValueChange={handleFilterChange(setFilterPrioridade)}>
               <SelectTrigger className="w-full sm:w-40">
                 <SelectValue placeholder="Prioridade" />
               </SelectTrigger>
@@ -288,7 +291,7 @@ export default function FilaRegulacao() {
               variant="outline"
               size="sm"
               className="gap-1.5 h-10"
-              onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+              onClick={() => { setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc'); setPage(0); }}
             >
               {sortOrder === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
               <span className="hidden sm:inline">{sortOrder === 'asc' ? 'Mais antiga' : 'Mais recente'}</span>
@@ -302,8 +305,8 @@ export default function FilaRegulacao() {
         <Card className="shadow-card border-border bg-accent">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-accent-foreground">Prioritários na Fila</p>
-              <p className="text-3xl font-bold text-foreground">{prioritarios}</p>
+              <p className="text-sm font-medium text-accent-foreground">Na Fila</p>
+              <p className="text-3xl font-bold text-foreground">{totalPendentes}</p>
             </div>
             <Activity className="w-8 h-8 text-muted-foreground" />
           </CardContent>
@@ -312,7 +315,7 @@ export default function FilaRegulacao() {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-primary">Agendadas</p>
-              <p className="text-3xl font-bold text-primary">{filteredAgendadas?.length ?? 0}</p>
+              <p className="text-3xl font-bold text-primary">{totalAgendadas}</p>
             </div>
             <CalendarDays className="w-8 h-8 text-primary opacity-50" />
           </CardContent>
@@ -344,7 +347,7 @@ export default function FilaRegulacao() {
                       ))}
                     </TableRow>
                   ))
-                ) : filteredPendentes?.length === 0 ? (
+                ) : filteredPendentes.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-16 text-muted-foreground">
                       <ListOrdered className="w-12 h-12 mx-auto mb-3 opacity-25" />
@@ -353,18 +356,14 @@ export default function FilaRegulacao() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  (() => {
-                    return filteredPendentes?.map((sol) => {
-                      const pos = globalPositions.get(sol.id) ?? 0;
-                      const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
-                      return (
-                        <TableRow
-                          key={sol.id}
-                          className="hover:bg-muted/30 transition-colors"
-                        >
-                          <TableCell>
-                            <span className="text-lg font-bold text-muted-foreground">#{pos}</span>
-                          </TableCell>
+                  filteredPendentes.map((sol, idx) => {
+                    const pos = page * PAGE_SIZE + idx + 1;
+                    const pConf = prioridadeConfig[sol.prioridade as keyof typeof prioridadeConfig] ?? prioridadeConfig.prioritario;
+                    return (
+                      <TableRow key={sol.id} className="hover:bg-muted/30 transition-colors">
+                        <TableCell>
+                          <span className="text-lg font-bold text-muted-foreground">#{pos}</span>
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 font-mono text-xs font-semibold text-primary">
                             <Hash className="w-3 h-3" />{sol.protocolo ?? '—'}
@@ -387,11 +386,11 @@ export default function FilaRegulacao() {
                         </TableCell>
                       </TableRow>
                     );
-                    });
-                  })()
+                  })
                 )}
               </TableBody>
             </Table>
+            <PaginationControls currentPage={page} totalPgs={totalPages} onPageChange={setPage} />
           </CardContent>
         </Card>
       )}
@@ -420,7 +419,7 @@ export default function FilaRegulacao() {
                       ))}
                     </TableRow>
                   ))
-                ) : filteredAgendadas?.length === 0 ? (
+                ) : filteredAgendadas.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
                       <CalendarDays className="w-12 h-12 mx-auto mb-3 opacity-25" />
@@ -429,8 +428,8 @@ export default function FilaRegulacao() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredAgendadas?.map(sol => {
-                    const pConf = prioridadeConfig[sol.prioridade] ?? prioridadeConfig.prioritario;
+                  filteredAgendadas.map(sol => {
+                    const pConf = prioridadeConfig[sol.prioridade as keyof typeof prioridadeConfig] ?? prioridadeConfig.prioritario;
                     const pode = podeRealizar(sol);
                     const agStr = sol.data_agendamento ? sol.data_agendamento.split('T')[0] : null;
                     const isHoje = agStr === todayBrasilia();
@@ -492,6 +491,7 @@ export default function FilaRegulacao() {
                 )}
               </TableBody>
             </Table>
+            <PaginationControls currentPage={pageAgendadas} totalPgs={totalPagesAgendadas} onPageChange={setPageAgendadas} />
           </CardContent>
         </Card>
       )}
