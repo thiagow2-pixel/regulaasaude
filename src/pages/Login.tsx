@@ -252,12 +252,13 @@ export default function Login() {
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center text-center px-12 max-w-lg">
           {/* Main icon */}
-          <div className="relative mb-8">
+          <div className="relative mb-8 animate-fade-up">
             <div
               className="w-24 h-24 rounded-3xl flex items-center justify-center shadow-2xl"
               style={{
                 background: 'linear-gradient(135deg, rgba(14,120,210,0.9), rgba(0,180,150,0.9))',
                 boxShadow: '0 0 60px rgba(14,120,210,0.5), 0 0 120px rgba(0,180,150,0.2)',
+                animation: 'iconFloat 4s ease-in-out infinite',
               }}
             >
               <Activity className="w-12 h-12 text-white" strokeWidth={1.5} />
@@ -269,19 +270,19 @@ export default function Login() {
             }} />
           </div>
 
-          <h1 className="text-5xl font-bold text-white tracking-tight mb-2"
+          <h1 className="text-5xl font-bold text-white tracking-tight mb-2 animate-fade-up-delay-1"
             style={{ textShadow: '0 2px 20px rgba(14,120,210,0.5)' }}>
             RegulaSaúde
           </h1>
-          <p className="text-lg font-medium mb-2" style={{ color: 'rgba(120,210,255,0.9)' }}>
+          <p className="text-lg font-medium mb-2 animate-fade-up-delay-2" style={{ color: 'rgba(120,210,255,0.9)' }}>
             Sistema de Gestão Municipal de Saúde
           </p>
-          <p className="text-sm mb-10" style={{ color: 'rgba(180,220,255,0.55)' }}>
+          <p className="text-sm mb-10 animate-fade-up-delay-3" style={{ color: 'rgba(180,220,255,0.55)' }}>
             Regulação · Transporte · Vigilância · Farmácia
           </p>
 
           {/* ECG line */}
-          <div className="w-full mb-10">
+          <div className="w-full mb-10 animate-fade-up-delay-4">
             <ECGLine />
           </div>
 
@@ -291,9 +292,13 @@ export default function Login() {
               { label: 'Módulos', value: '12+' },
               { label: 'Integrado', value: 'e-SUS' },
               { label: 'Segurança', value: '100%' },
-            ].map(s => (
-              <div key={s.label} className="flex flex-col items-center p-3 rounded-xl"
-                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(100,200,255,0.15)' }}>
+            ].map((s, i) => (
+              <div key={s.label} className="flex flex-col items-center p-3 rounded-xl transition-transform duration-300 hover:scale-105"
+                style={{
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(100,200,255,0.15)',
+                  animation: `fadeUp 0.4s ease-out ${0.3 + i * 0.1}s both`,
+                }}>
                 <span className="text-xl font-bold" style={{ color: 'rgba(100,220,255,0.95)' }}>{s.value}</span>
                 <span className="text-xs mt-0.5" style={{ color: 'rgba(180,210,255,0.5)' }}>{s.label}</span>
               </div>
@@ -346,7 +351,7 @@ export default function Login() {
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-sm font-medium">E-mail</Label>
+              <Label htmlFor="email" className="text-sm font-medium text-foreground" style={{ color: 'hsl(220, 25%, 15%)' }}>E-mail</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -362,7 +367,7 @@ export default function Login() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-sm font-medium">Senha</Label>
+              <Label htmlFor="password" className="text-sm font-medium text-foreground" style={{ color: 'hsl(220, 25%, 15%)' }}>Senha</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
