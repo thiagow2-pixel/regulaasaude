@@ -216,6 +216,10 @@
   50% { transform: rotate(-15deg) translateX(30%); }
   100% { transform: rotate(-15deg) translateX(-30%); }
 }
+@keyframes iconFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
 
 /* ── Ocultar badge Lovable ── */
 #lovable-badge,
