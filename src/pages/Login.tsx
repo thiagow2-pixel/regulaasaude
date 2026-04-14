@@ -16,13 +16,14 @@ function AnimatedGradientBg() {
       <div
         className="absolute inset-0"
         style={{
-          background: 'linear-gradient(135deg, hsl(210 20% 98%) 0%, hsl(210 30% 94%) 30%, hsl(210 20% 98%) 60%, hsl(200 25% 95%) 100%)',
+          background: 'linear-gradient(135deg, hsl(220 30% 96%) 0%, hsl(210 40% 92%) 30%, hsl(220 25% 95%) 60%, hsl(200 30% 93%) 100%)',
+          animation: 'bgShift 8s ease-in-out infinite alternate',
         }}
       />
       <div
-        className="absolute w-[600px] h-[600px] rounded-full opacity-30 blur-3xl"
+        className="absolute w-[600px] h-[600px] rounded-full opacity-25 blur-3xl"
         style={{
-          background: 'radial-gradient(circle, hsl(210 85% 85%), transparent 70%)',
+          background: 'radial-gradient(circle, hsl(210 85% 80%), transparent 70%)',
           top: '-10%',
           right: '-15%',
           animation: 'floatBlob1 8s ease-in-out infinite',
@@ -31,7 +32,7 @@ function AnimatedGradientBg() {
       <div
         className="absolute w-[500px] h-[500px] rounded-full opacity-20 blur-3xl"
         style={{
-          background: 'radial-gradient(circle, hsl(158 55% 80%), transparent 70%)',
+          background: 'radial-gradient(circle, hsl(158 55% 75%), transparent 70%)',
           bottom: '-10%',
           left: '-10%',
           animation: 'floatBlob2 10s ease-in-out infinite',
@@ -40,11 +41,32 @@ function AnimatedGradientBg() {
       <div
         className="absolute w-[300px] h-[300px] rounded-full opacity-15 blur-2xl"
         style={{
-          background: 'radial-gradient(circle, hsl(210 60% 80%), transparent 70%)',
+          background: 'radial-gradient(circle, hsl(210 60% 78%), transparent 70%)',
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
           animation: 'floatBlob3 12s ease-in-out infinite',
+        }}
+      />
+      {/* Floating light streaks */}
+      <div
+        className="absolute w-[200%] h-[1px] opacity-10"
+        style={{
+          background: 'linear-gradient(90deg, transparent, hsl(210 85% 55%), transparent)',
+          top: '30%',
+          left: '-50%',
+          animation: 'streakMove 6s ease-in-out infinite',
+          transform: 'rotate(-15deg)',
+        }}
+      />
+      <div
+        className="absolute w-[200%] h-[1px] opacity-8"
+        style={{
+          background: 'linear-gradient(90deg, transparent, hsl(158 55% 50%), transparent)',
+          top: '60%',
+          left: '-50%',
+          animation: 'streakMove 8s ease-in-out infinite reverse',
+          transform: 'rotate(10deg)',
         }}
       />
     </div>
@@ -310,7 +332,7 @@ export default function Login() {
                 Acesso Seguro
               </span>
             </div>
-            <h2 className="text-3xl font-bold text-foreground">Bem-vindo de volta</h2>
+            <h2 className="text-3xl font-bold" style={{ color: 'hsl(220, 25%, 20%)' }}>Bem-vindo de volta</h2>
             <p className="text-muted-foreground mt-1 text-sm">
               Entre com suas credenciais para acessar o sistema.
             </p>
@@ -331,7 +353,7 @@ export default function Login() {
                   id="email"
                   type="email"
                   placeholder="seu@email.com"
-                  className="pl-9 h-11"
+                  className="pl-9 h-11 bg-white border-border text-foreground"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required
@@ -347,7 +369,7 @@ export default function Login() {
                   id="password"
                   type={showPass ? 'text' : 'password'}
                   placeholder="••••••••"
-                  className="pl-9 pr-10 h-11"
+                  className="pl-9 pr-10 h-11 bg-white border-border text-foreground"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
