@@ -274,11 +274,11 @@ export default function Login() {
             style={{ textShadow: '0 2px 20px rgba(14,120,210,0.5)' }}>
             RegulaSaúde
           </h1>
-          <p className="text-lg font-medium mb-2 animate-fade-up-delay-2" style={{ color: 'rgba(120,210,255,0.9)' }}>
-            Sistema de Gestão Municipal de Saúde
-          </p>
-          <p className="text-sm mb-10 animate-fade-up-delay-3" style={{ color: 'rgba(180,220,255,0.55)' }}>
-            Regulação · Transporte · Vigilância · Farmácia
+           <p className="text-lg font-medium mb-2 animate-fade-up-delay-2" style={{ color: 'white' }}>
+             Sistema de Gestão Municipal de Saúde
+           </p>
+           <p className="text-sm mb-10 animate-fade-up-delay-3" style={{ color: 'rgba(255,255,255,0.75)' }}>
+             Regulação · Transporte · Vigilância · Farmácia
           </p>
 
           {/* ECG line */}
