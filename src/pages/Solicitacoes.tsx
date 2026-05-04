@@ -1014,14 +1014,15 @@ export default function Solicitacoes() {
         page++;
       }
 
+      const normKey = (v: string) => (v || '').trim().toUpperCase().replace(/\s+/g, ' ');
       const buildDupKey = (pacId: string, procId: string, cid: string, datePart: string, idLocal: string, esp: string) => {
-        return `${pacId}|${procId}|${cid}|${datePart}|${idLocal}|${esp}`;
+        return `${pacId}|${procId}|${normKey(cid)}|${datePart}|${normKey(idLocal)}|${normKey(esp)}`;
       };
 
       const existingKeys = new Set(
         allExistingSols.map(s => {
-          const idLocal = s.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
-          const espMatch = s.observacoes?.match(/ESP:\s*([^|]+)/)?.[1]?.trim() || '';
+          const idLocal = s.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1] || '';
+          const espMatch = s.observacoes?.match(/ESP:\s*([^|]+)/)?.[1] || '';
           const datePart = s.data_solicitacao ? s.data_solicitacao.substring(0, 10) : '';
           return buildDupKey(s.paciente_id, s.procedimento_id || '', s.cid10 || '', datePart, idLocal, espMatch);
         })
