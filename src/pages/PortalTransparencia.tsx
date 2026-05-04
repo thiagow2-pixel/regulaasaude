@@ -77,12 +77,13 @@ const maskCPF = (cpf: string | null): string => {
 };
 
 const getLabel = (sol: any): string => {
+  // Prioriza a descrição oficial do SIGTAP (procedimento vinculado)
+  if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
   const obs = sol.observacoes ?? '';
   const espMatch = obs.match(/ESP:\s*([^|]+)/);
   if (espMatch) return espMatch[1].trim();
   const cboMatch = obs.match(/CBO:\s*([^|]+)/);
   if (cboMatch) return cboMatch[1].trim();
-  if (sol.procedimentos) return `${sol.procedimentos.codigo ?? ''} — ${sol.procedimentos.descricao}`.replace(/^\s*—\s*/, '');
   if (sol.hipotese_diagnostica) return sol.hipotese_diagnostica;
   if (sol.cid10) return `CID: ${sol.cid10}`;
   return 'Procedimento não especificado';

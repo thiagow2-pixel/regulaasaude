@@ -1014,14 +1014,15 @@ export default function Solicitacoes() {
         page++;
       }
 
+      const normKey = (v: string) => (v || '').trim().toUpperCase().replace(/\s+/g, ' ');
       const buildDupKey = (pacId: string, procId: string, cid: string, datePart: string, idLocal: string, esp: string) => {
-        return `${pacId}|${procId}|${cid}|${datePart}|${idLocal}|${esp}`;
+        return `${pacId}|${procId}|${normKey(cid)}|${datePart}|${normKey(idLocal)}|${normKey(esp)}`;
       };
 
       const existingKeys = new Set(
         allExistingSols.map(s => {
-          const idLocal = s.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
-          const espMatch = s.observacoes?.match(/ESP:\s*([^|]+)/)?.[1]?.trim() || '';
+          const idLocal = s.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1] || '';
+          const espMatch = s.observacoes?.match(/ESP:\s*([^|]+)/)?.[1] || '';
           const datePart = s.data_solicitacao ? s.data_solicitacao.substring(0, 10) : '';
           return buildDupKey(s.paciente_id, s.procedimento_id || '', s.cid10 || '', datePart, idLocal, espMatch);
         })
@@ -1043,20 +1044,27 @@ export default function Solicitacoes() {
         let obsFixed = pr.obs;
         if (!procId && pr.codigoSigtap && allProcedimentos) {
           const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap);
-          if (found) {
-            procId = found.id;
-            // Se não tem ESP: nas observações, adicionar o nome do procedimento SIGTAP
-            if (!obsFixed.includes('ESP:')) {
-              obsFixed = `ESP: ${found.descricao} | ${obsFixed}`;
+          if (found) procId = found.id;
+        }
+        // Se procedimento SIGTAP foi resolvido, garantir que ESP: nas observações
+        // reflita o nome OFICIAL do procedimento (SIGTAP) ao invés do CBO bruto.
+        if (procId && allProcedimentos) {
+          const procObj = allProcedimentos.find(p => p.id === procId);
+          if (procObj) {
+            if (/ESP:\s*[^|]+/.test(obsFixed)) {
+              obsFixed = obsFixed.replace(/ESP:\s*[^|]+/, `ESP: ${procObj.descricao} `);
+            } else {
+              obsFixed = `ESP: ${procObj.descricao} | ${obsFixed}`;
             }
           }
         }
 
-        // Verificar duplicata - incluindo especialidade para evitar falsos positivos
-        const idLocal = obsFixed.match(/ID_LOCAL:\s*([^|]+)/)?.[1]?.trim() || '';
-        const espFromObs = obsFixed.match(/ESP:\s*([^|]+)/)?.[1]?.trim() || '';
+        // Verificar duplicata - chave normalizada (trim + uppercase) para robustez
+        const norm = (v: string) => (v || '').trim().toUpperCase().replace(/\s+/g, ' ');
+        const idLocal = norm(obsFixed.match(/ID_LOCAL:\s*([^|]+)/)?.[1] || '');
+        const espFromObs = norm(obsFixed.match(/ESP:\s*([^|]+)/)?.[1] || '');
         const datePart = pr.dataSol || '';
-        const dupKey = buildDupKey(pacienteId, procId || '', pr.cid || '', datePart, idLocal, espFromObs);
+        const dupKey = buildDupKey(pacienteId, procId || '', norm(pr.cid || ''), datePart, idLocal, espFromObs);
         if (existingKeys.has(dupKey)) {
           dupCount++;
           continue;
