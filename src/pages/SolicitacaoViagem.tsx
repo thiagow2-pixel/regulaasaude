@@ -327,6 +327,7 @@ export default function SolicitacaoViagem() {
     setForm(f => ({
       ...f,
       nome_paciente: p.nome,
+      cpf_paciente: p.cpf ?? '',
       telefone_paciente: p.telefone ?? '',
       sia_cns_paciente: p.cns ?? f.sia_cns_paciente,
     }));
@@ -345,6 +346,9 @@ export default function SolicitacaoViagem() {
     }));
     setShowDropdownAcomp(false);
   };
+
+  // Cadastro rápido
+  const [cadastroRapidoAberto, setCadastroRapidoAberto] = useState<null | 'paciente' | 'acompanhante'>(null);
 
   const resetDialog = () => {
     setForm(emptyForm);
