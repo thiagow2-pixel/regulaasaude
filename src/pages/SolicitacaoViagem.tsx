@@ -119,9 +119,17 @@ function CidadeDropdown({
         );
         const data: { nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }[] = await res.json();
         const q = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const filtrados = data
-          .filter(c => c.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
-          .slice(0, 12)
+          .filter(c => norm(c.nome).includes(q))
+          .sort((a, b) => {
+            const an = norm(a.nome), bn = norm(b.nome);
+            const ae = an === q ? 0 : an.startsWith(q) ? 1 : 2;
+            const be = bn === q ? 0 : bn.startsWith(q) ? 1 : 2;
+            if (ae !== be) return ae - be;
+            return an.length - bn.length || an.localeCompare(bn);
+          })
+          .slice(0, 15)
           .map(c => `${c.nome} - ${c.microrregiao.mesorregiao.UF.sigla}`);
         setSugestoes(filtrados);
         setAberto(filtrados.length > 0);
