@@ -234,12 +234,13 @@ div[style*="position: fixed"][style*="bottom"][style*="right"] > a[href*="lovabl
 }
 
 /* ── Impressão de Programação de Viagens ── */
-@page { size: A4; margin: 12mm 10mm; }
 @media print {
   @page {
     size: A4 landscape;
-    margin: 15mm 12mm;
+    margin: 12mm 14mm;
   }
+
+  html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
 
   body * { visibility: hidden !important; }
 
@@ -250,10 +251,21 @@ div[style*="position: fixed"][style*="bottom"][style*="right"] > a[href*="lovabl
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
+    right: 0 !important;
     width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    display: block !important;
   }
 
-  table { page-break-inside: auto; }
+  #area-impressao .folha-cidade {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+  }
+
+  table { page-break-inside: auto; width: 100% !important; }
   tr { page-break-inside: avoid; page-break-after: auto; }
 
   * {
