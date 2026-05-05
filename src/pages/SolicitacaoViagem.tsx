@@ -30,9 +30,75 @@ interface SolicitacaoViagem {
   sia_procedimento: string | null;
   telefone_paciente: string | null;
   cpf_acompanhante: string | null;
+  cpf_paciente?: string | null;
 }
 
-interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; }
+interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; data_nascimento?: string | null; }
+
+/** Modal de cadastro rápido de paciente */
+function CadastroRapidoPaciente({
+  open, onOpenChange, nomeInicial, municipio_id, onCadastrado,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  nomeInicial: string;
+  municipio_id: string | null;
+  onCadastrado: (p: Paciente) => void;
+}) {
+  const { toast } = useToast();
+  const [salvando, setSalvando] = useState(false);
+  const [nome, setNome] = useState(nomeInicial);
+  const [cpf, setCpf] = useState('');
+  const [cns, setCns] = useState('');
+  const [telefone, setTelefone] = useState('');
+  const [dataNasc, setDataNasc] = useState('');
+
+  useEffect(() => { if (open) { setNome(nomeInicial); setCpf(''); setCns(''); setTelefone(''); setDataNasc(''); } }, [open, nomeInicial]);
+
+  const salvar = async () => {
+    if (!nome.trim()) { toast({ title: 'Informe o nome', variant: 'destructive' }); return; }
+    if (!municipio_id) { toast({ title: 'Sem município vinculado', variant: 'destructive' }); return; }
+    setSalvando(true);
+    const cpfDigits = cpf.replace(/\D/g, '') || null;
+    const { data, error } = await supabase.from('pacientes').insert({
+      nome: nome.trim(),
+      cpf: cpfDigits,
+      cns: cns.replace(/\D/g, '') || null,
+      telefone: telefone || null,
+      data_nascimento: dataNasc || null,
+      municipio_id,
+      ativo: true,
+    } as any).select('id, nome, cpf, telefone, cns, data_nascimento').single();
+    setSalvando(false);
+    if (error) { toast({ title: 'Erro ao cadastrar', description: error.message, variant: 'destructive' }); return; }
+    toast({ title: 'Paciente cadastrado!' });
+    onCadastrado(data as Paciente);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Cadastro Rápido de Paciente</DialogTitle></DialogHeader>
+        <div className="space-y-3 py-2">
+          <div className="space-y-1.5"><Label>Nome completo *</Label><Input value={nome} onChange={e => setNome(e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5"><Label>CPF</Label><Input value={cpf} onChange={e => setCpf(e.target.value)} placeholder="000.000.000-00" /></div>
+            <div className="space-y-1.5"><Label>Data Nasc.</Label><Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5"><Label>CNS (Cartão SUS)</Label><Input value={cns} onChange={e => setCns(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Telefone</Label><Input value={telefone} onChange={e => setTelefone(e.target.value)} placeholder="(00) 00000-0000" /></div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Cadastrar e Selecionar'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 
 /** Dropdown de autocomplete para pacientes */
@@ -119,9 +185,17 @@ function CidadeDropdown({
         );
         const data: { nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }[] = await res.json();
         const q = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const filtrados = data
-          .filter(c => c.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
-          .slice(0, 12)
+          .filter(c => norm(c.nome).includes(q))
+          .sort((a, b) => {
+            const an = norm(a.nome), bn = norm(b.nome);
+            const ae = an === q ? 0 : an.startsWith(q) ? 1 : 2;
+            const be = bn === q ? 0 : bn.startsWith(q) ? 1 : 2;
+            if (ae !== be) return ae - be;
+            return an.length - bn.length || an.localeCompare(bn);
+          })
+          .slice(0, 15)
           .map(c => `${c.nome} - ${c.microrregiao.mesorregiao.UF.sigla}`);
         setSugestoes(filtrados);
         setAberto(filtrados.length > 0);
@@ -196,6 +270,7 @@ export default function SolicitacaoViagem() {
 
   const emptyForm = {
     nome_paciente: '',
+    cpf_paciente: '',
     acompanhante: '',
     destino: '',
     cidade_destino: '',
@@ -221,7 +296,7 @@ export default function SolicitacaoViagem() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante')
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
@@ -254,6 +329,7 @@ export default function SolicitacaoViagem() {
     setForm(f => ({
       ...f,
       nome_paciente: p.nome,
+      cpf_paciente: p.cpf ?? '',
       telefone_paciente: p.telefone ?? '',
       sia_cns_paciente: p.cns ?? f.sia_cns_paciente,
     }));
@@ -273,6 +349,9 @@ export default function SolicitacaoViagem() {
     setShowDropdownAcomp(false);
   };
 
+  // Cadastro rápido
+  const [cadastroRapidoAberto, setCadastroRapidoAberto] = useState<null | 'paciente' | 'acompanhante'>(null);
+
   const resetDialog = () => {
     setForm(emptyForm);
     setBuscaPaciente('');
@@ -290,6 +369,7 @@ export default function SolicitacaoViagem() {
     setAcompanhanteCadastrado(!!(s as any).cpf_acompanhante);
     setForm({
       nome_paciente: s.nome_paciente ?? '',
+      cpf_paciente: (s as any).cpf_paciente ?? '',
       acompanhante: s.acompanhante ?? '',
       destino: s.destino,
       cidade_destino: s.cidade_destino ?? '',
@@ -342,6 +422,7 @@ export default function SolicitacaoViagem() {
 
     const payload = {
       nome_paciente: form.nome_paciente,
+      cpf_paciente: form.cpf_paciente || null,
       acompanhante: form.acompanhante || null,
       destino: form.destino,
       cidade_destino: form.cidade_destino,
@@ -483,30 +564,43 @@ export default function SolicitacaoViagem() {
           <div className="space-y-4 py-2">
 
             {/* Paciente principal */}
-            <PacienteDropdown
-              label="Paciente *"
-              placeholder="Buscar por nome ou CPF..."
-              value={buscaPaciente}
-              onChange={v => { setBuscaPaciente(v); setForm(f => ({ ...f, nome_paciente: v })); }}
-              onSelect={selecionarPaciente}
-              resultados={pacientesFiltrados}
-              showDropdown={showDropdown}
-              onBlur={() => setShowDropdown(false)}
-            />
+            <div className="space-y-1.5">
+              <PacienteDropdown
+                label="Paciente *"
+                placeholder="Buscar por nome ou CPF..."
+                value={buscaPaciente}
+                onChange={v => { setBuscaPaciente(v); setForm(f => ({ ...f, nome_paciente: v, cpf_paciente: '' })); }}
+                onSelect={selecionarPaciente}
+                resultados={pacientesFiltrados}
+                showDropdown={showDropdown}
+                onBlur={() => setShowDropdown(false)}
+              />
+              {buscaPaciente.trim().length >= 2 && pacientesFiltrados.length === 0 && (
+                <Button type="button" variant="outline" size="sm" className="gap-1.5 mt-1" onClick={() => setCadastroRapidoAberto('paciente')}>
+                  <Plus className="w-3.5 h-3.5" />Cadastrar "{buscaPaciente}" como novo paciente
+                </Button>
+              )}
+            </div>
 
             {/* Acompanhante com autocomplete */}
-            <PacienteDropdown
-              label="Acompanhante"
-              placeholder="Buscar por nome ou CPF... ou digitar manualmente"
-              value={buscaAcomp}
-              onChange={v => { setBuscaAcomp(v); setForm(f => ({ ...f, acompanhante: v })); setAcompanhanteCadastrado(false); }}
-              onSelect={selecionarAcompanhante}
-              resultados={acompFiltrados}
-              showDropdown={showDropdownAcomp}
-              onBlur={() => setShowDropdownAcomp(false)}
-              optional
-            />
-
+            <div className="space-y-1.5">
+              <PacienteDropdown
+                label="Acompanhante"
+                placeholder="Buscar por nome ou CPF... ou digitar manualmente"
+                value={buscaAcomp}
+                onChange={v => { setBuscaAcomp(v); setForm(f => ({ ...f, acompanhante: v })); setAcompanhanteCadastrado(false); }}
+                onSelect={selecionarAcompanhante}
+                resultados={acompFiltrados}
+                showDropdown={showDropdownAcomp}
+                onBlur={() => setShowDropdownAcomp(false)}
+                optional
+              />
+              {buscaAcomp.trim().length >= 2 && acompFiltrados.length === 0 && (
+                <Button type="button" variant="outline" size="sm" className="gap-1.5 mt-1" onClick={() => setCadastroRapidoAberto('acompanhante')}>
+                  <Plus className="w-3.5 h-3.5" />Cadastrar "{buscaAcomp}" como novo paciente
+                </Button>
+              )}
+            </div>
             {/* CPF do acompanhante — preenchido automaticamente se cadastrado, manual se digitado */}
             {acompanhanteCadastrado && form.cpf_acompanhante ? (
               <div className="space-y-1.5">
@@ -559,6 +653,19 @@ export default function SolicitacaoViagem() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CadastroRapidoPaciente
+        open={cadastroRapidoAberto !== null}
+        onOpenChange={v => { if (!v) setCadastroRapidoAberto(null); }}
+        nomeInicial={cadastroRapidoAberto === 'paciente' ? buscaPaciente : buscaAcomp}
+        municipio_id={profile?.municipio_id ?? null}
+        onCadastrado={(p) => {
+          setPacientes(prev => [...prev, p]);
+          if (cadastroRapidoAberto === 'paciente') selecionarPaciente(p);
+          else selecionarAcompanhante(p);
+          setCadastroRapidoAberto(null);
+        }}
+      />
     </div>
   );
 }

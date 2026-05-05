@@ -1,0 +1,1 @@
+ALTER TABLE public.viagens ADD COLUMN IF NOT EXISTS cpf_paciente text;
