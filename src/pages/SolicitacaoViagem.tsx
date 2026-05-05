@@ -368,6 +368,7 @@ export default function SolicitacaoViagem() {
     setAcompanhanteCadastrado(!!(s as any).cpf_acompanhante);
     setForm({
       nome_paciente: s.nome_paciente ?? '',
+      cpf_paciente: (s as any).cpf_paciente ?? '',
       acompanhante: s.acompanhante ?? '',
       destino: s.destino,
       cidade_destino: s.cidade_destino ?? '',
