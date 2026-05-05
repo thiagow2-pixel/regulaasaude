@@ -201,107 +201,122 @@ export default function ProgramacaoViagem() {
               </div>
 
               {/* Área exclusiva de impressão — uma cidade por folha */}
-              <div id="area-impressao" className="hidden print:block">
+              <div id="area-impressao" className="hidden print:block" style={{ width: '100%' }}>
                 {porCidade.length === 0 ? (
                   <p style={{ textAlign: 'center', color: '#555', marginTop: '40px' }}>Nenhuma viagem para esta data.</p>
-                ) : porCidade.map((grupo, idx) => (
-                  <div
-                    key={grupo.cidade}
-                    style={{
-                      pageBreakBefore: idx === 0 ? 'auto' : 'always',
-                      breakBefore: idx === 0 ? 'auto' : 'page',
-                      paddingTop: idx === 0 ? 0 : '8mm',
-                    }}
-                  >
-                    {/* Cabeçalho de cada folha */}
-                    <div style={{ textAlign: 'center', borderBottom: '3px solid #1a56a0', paddingBottom: '10px', marginBottom: '14px' }}>
-                      <h1 style={{ fontSize: '20px', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 2px' }}>
-                        Programação de Viagens
-                      </h1>
-                      {municipioNome && (
-                        <p style={{ fontSize: '13px', fontWeight: '600', margin: '2px 0', color: '#444' }}>{municipioNome}</p>
-                      )}
-                      {/* Data em destaque */}
-                      <div style={{
-                        display: 'inline-block',
-                        background: '#1a56a0',
-                        color: '#fff',
-                        borderRadius: '6px',
-                        padding: '3px 16px',
-                        fontSize: '14px',
-                        fontWeight: 'bold',
-                        margin: '6px 0',
-                        letterSpacing: '0.5px',
-                      }}>
-                        {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
-                      </div>
-                      {/* Cidade em destaque */}
-                      <div style={{
-                        marginTop: '6px',
-                        fontSize: '18px',
-                        fontWeight: '800',
-                        color: '#1a3a6e',
-                        textTransform: 'uppercase',
-                        letterSpacing: '1px',
-                        borderTop: '1px solid #c7d8f0',
-                        paddingTop: '6px',
-                      }}>
-                        📍 {grupo.cidade}
-                      </div>
-                      <p style={{ fontSize: '11px', color: '#666', margin: '3px 0 0' }}>
-                        {grupo.items.length} passageiro(s)
-                      </p>
-                    </div>
+                ) : porCidade.map((grupo, idx) => {
+                  const manhaCidade = grupo.items.filter(s => (s.horario_consulta ?? '00:00') < '12:00');
+                  const tardeCidade = grupo.items.filter(s => (s.horario_consulta ?? '00:00') >= '12:00');
 
-                    {/* Tabela */}
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                  const renderTabela = (items: SolicitacaoViagem[]) => (
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.5px', margin: '0 auto' }}>
                       <thead>
                         <tr style={{ backgroundColor: '#e8eef6' }}>
-                          {['Paciente', 'Telefone', 'Acompanhante / CPF', 'Horário', 'Destino / Hospital', 'Local de Embarque'].map(h => (
-                            <th key={h} style={{ border: '1px solid #bbb', padding: '5px 7px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
+                          {['Paciente / CPF / CNS', 'Telefone', 'Acompanhante / CPF / CNS', 'Horário', 'Destino / Hospital', 'Local de Embarque'].map(h => (
+                            <th key={h} style={{ border: '1px solid #bbb', padding: '5px 6px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
-                        {grupo.items.map((s, i) => (
+                        {items.map((s, i) => (
                           <tr key={s.id} style={{ backgroundColor: i % 2 === 0 ? '#fff' : '#f9fafb' }}>
-                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', fontWeight: '600', color: '#111' }}>{s.nome_paciente ?? '—'}</td>
-                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>{s.telefone_paciente ?? '—'}</td>
-                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#444' }}>
-                               {s.acompanhante ?? '—'}
-                               {s.cpf_acompanhante && (
-                                 <span style={{ display: 'block', fontSize: '10px', color: '#666' }}>CPF: {s.cpf_acompanhante}</span>
-                               )}
-                             </td>
-                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
-                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.destino}</td>
-                             <td style={{ border: '1px solid #ddd', padding: '5px 7px', color: '#111' }}>{s.local_embarque ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', fontWeight: '600', color: '#111' }}>
+                              {s.nome_paciente ?? '—'}
+                              {s.cpf_paciente && <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CPF: {s.cpf_paciente}</span>}
+                              {s.sia_cns_paciente && <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CNS: {s.sia_cns_paciente}</span>}
+                            </td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#444' }}>{s.telefone_paciente ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111' }}>
+                              {s.acompanhante ?? '—'}
+                              {s.cpf_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CPF: {s.cpf_acompanhante}</span>}
+                              {s.sia_cns_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CNS: {s.sia_cns_acompanhante}</span>}
+                            </td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111' }}>{s.destino}</td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111' }}>{s.local_embarque ?? '—'}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
+                  );
 
-                    {/* Rodapé da folha — Assinatura */}
-                    <div style={{ marginTop: '28px', borderTop: '2px solid #333', paddingTop: '12px', fontSize: '11px', color: '#333' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                        {/* Bloco de assinatura */}
-                        <div style={{ flex: 1 }}>
-                          <p style={{ margin: '0 0 4px', fontWeight: '600', fontSize: '11px', color: '#444' }}>Responsável pela emissão:</p>
-                          <div style={{ borderBottom: '1px solid #333', width: '280px', marginBottom: '4px' }}></div>
-                          <p style={{ margin: 0, fontWeight: 'bold', fontSize: '12px' }}>{(profile as any)?.nome ?? ''}</p>
-                          <p style={{ margin: '1px 0 0', fontSize: '10px', color: '#666' }}>
-                            Impresso em {format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                          </p>
+                  return (
+                    <div
+                      key={grupo.cidade}
+                      style={{
+                        pageBreakBefore: idx === 0 ? 'auto' : 'always',
+                        breakBefore: idx === 0 ? 'auto' : 'page',
+                        paddingTop: idx === 0 ? 0 : '8mm',
+                        maxWidth: '190mm',
+                        margin: '0 auto',
+                        textAlign: 'left',
+                      }}
+                    >
+                      {/* Cabeçalho de cada folha */}
+                      <div style={{ textAlign: 'center', borderBottom: '3px solid #1a56a0', paddingBottom: '10px', marginBottom: '14px' }}>
+                        <h1 style={{ fontSize: '20px', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 2px' }}>
+                          Programação de Viagens
+                        </h1>
+                        {municipioNome && (
+                          <p style={{ fontSize: '13px', fontWeight: '600', margin: '2px 0', color: '#444' }}>{municipioNome}</p>
+                        )}
+                        <div style={{
+                          display: 'inline-block', background: '#1a56a0', color: '#fff', borderRadius: '6px',
+                          padding: '3px 16px', fontSize: '14px', fontWeight: 'bold', margin: '6px 0', letterSpacing: '0.5px',
+                        }}>
+                          {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
                         </div>
-                        {/* Logo / sistema */}
-                        <div style={{ textAlign: 'right', fontSize: '10px', color: '#999' }}>
-                          <p style={{ margin: 0, fontWeight: '600' }}>RegulaSaúde</p>
-                          <p style={{ margin: 0 }}>Sistema de Regulação em Saúde</p>
+                        <div style={{
+                          marginTop: '6px', fontSize: '18px', fontWeight: '800', color: '#1a3a6e',
+                          textTransform: 'uppercase', letterSpacing: '1px', borderTop: '1px solid #c7d8f0', paddingTop: '6px',
+                        }}>
+                          📍 {grupo.cidade}
+                        </div>
+                        <p style={{ fontSize: '11px', color: '#666', margin: '3px 0 0' }}>
+                          {grupo.items.length} passageiro(s) · Manhã: {manhaCidade.length} · Tarde: {tardeCidade.length}
+                        </p>
+                      </div>
+
+                      {/* Turno Manhã */}
+                      {manhaCidade.length > 0 && (
+                        <div style={{ marginBottom: '14px' }}>
+                          <div style={{ background: '#dbeafe', color: '#1e3a8a', padding: '5px 10px', fontSize: '12px', fontWeight: 'bold', textAlign: 'center', borderRadius: '4px', marginBottom: '6px' }}>
+                            ☀ TURNO DA MANHÃ — até 11:59 ({manhaCidade.length})
+                          </div>
+                          {renderTabela(manhaCidade)}
+                        </div>
+                      )}
+
+                      {/* Turno Tarde */}
+                      {tardeCidade.length > 0 && (
+                        <div style={{ marginBottom: '14px' }}>
+                          <div style={{ background: '#ffedd5', color: '#9a3412', padding: '5px 10px', fontSize: '12px', fontWeight: 'bold', textAlign: 'center', borderRadius: '4px', marginBottom: '6px' }}>
+                            🌙 TURNO DA TARDE — a partir de 12:00 ({tardeCidade.length})
+                          </div>
+                          {renderTabela(tardeCidade)}
+                        </div>
+                      )}
+
+                      {/* Rodapé da folha — Assinatura */}
+                      <div style={{ marginTop: '28px', borderTop: '2px solid #333', paddingTop: '12px', fontSize: '11px', color: '#333' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                          <div style={{ flex: 1 }}>
+                            <p style={{ margin: '0 0 4px', fontWeight: '600', fontSize: '11px', color: '#444' }}>Responsável pela emissão:</p>
+                            <div style={{ borderBottom: '1px solid #333', width: '280px', marginBottom: '4px' }}></div>
+                            <p style={{ margin: 0, fontWeight: 'bold', fontSize: '12px' }}>{(profile as any)?.nome ?? ''}</p>
+                            <p style={{ margin: '1px 0 0', fontSize: '10px', color: '#666' }}>
+                              Impresso em {format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                            </p>
+                          </div>
+                          <div style={{ textAlign: 'right', fontSize: '10px', color: '#999' }}>
+                            <p style={{ margin: 0, fontWeight: '600' }}>RegulaSaúde</p>
+                            <p style={{ margin: 0 }}>Sistema de Regulação em Saúde</p>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           )}
