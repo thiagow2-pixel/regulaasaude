@@ -32,7 +32,72 @@ interface SolicitacaoViagem {
   cpf_acompanhante: string | null;
 }
 
-interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; }
+interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; data_nascimento?: string | null; }
+
+/** Modal de cadastro rápido de paciente */
+function CadastroRapidoPaciente({
+  open, onOpenChange, nomeInicial, municipio_id, onCadastrado,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  nomeInicial: string;
+  municipio_id: string | null;
+  onCadastrado: (p: Paciente) => void;
+}) {
+  const { toast } = useToast();
+  const [salvando, setSalvando] = useState(false);
+  const [nome, setNome] = useState(nomeInicial);
+  const [cpf, setCpf] = useState('');
+  const [cns, setCns] = useState('');
+  const [telefone, setTelefone] = useState('');
+  const [dataNasc, setDataNasc] = useState('');
+
+  useEffect(() => { if (open) { setNome(nomeInicial); setCpf(''); setCns(''); setTelefone(''); setDataNasc(''); } }, [open, nomeInicial]);
+
+  const salvar = async () => {
+    if (!nome.trim()) { toast({ title: 'Informe o nome', variant: 'destructive' }); return; }
+    if (!municipio_id) { toast({ title: 'Sem município vinculado', variant: 'destructive' }); return; }
+    setSalvando(true);
+    const cpfDigits = cpf.replace(/\D/g, '') || null;
+    const { data, error } = await supabase.from('pacientes').insert({
+      nome: nome.trim(),
+      cpf: cpfDigits,
+      cns: cns.replace(/\D/g, '') || null,
+      telefone: telefone || null,
+      data_nascimento: dataNasc || null,
+      municipio_id,
+      ativo: true,
+    } as any).select('id, nome, cpf, telefone, cns, data_nascimento').single();
+    setSalvando(false);
+    if (error) { toast({ title: 'Erro ao cadastrar', description: error.message, variant: 'destructive' }); return; }
+    toast({ title: 'Paciente cadastrado!' });
+    onCadastrado(data as Paciente);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Cadastro Rápido de Paciente</DialogTitle></DialogHeader>
+        <div className="space-y-3 py-2">
+          <div className="space-y-1.5"><Label>Nome completo *</Label><Input value={nome} onChange={e => setNome(e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5"><Label>CPF</Label><Input value={cpf} onChange={e => setCpf(e.target.value)} placeholder="000.000.000-00" /></div>
+            <div className="space-y-1.5"><Label>Data Nasc.</Label><Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5"><Label>CNS (Cartão SUS)</Label><Input value={cns} onChange={e => setCns(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Telefone</Label><Input value={telefone} onChange={e => setTelefone(e.target.value)} placeholder="(00) 00000-0000" /></div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Cadastrar e Selecionar'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 
 /** Dropdown de autocomplete para pacientes */
