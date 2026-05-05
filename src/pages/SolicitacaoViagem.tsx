@@ -653,6 +653,19 @@ export default function SolicitacaoViagem() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CadastroRapidoPaciente
+        open={cadastroRapidoAberto !== null}
+        onOpenChange={v => { if (!v) setCadastroRapidoAberto(null); }}
+        nomeInicial={cadastroRapidoAberto === 'paciente' ? buscaPaciente : buscaAcomp}
+        municipio_id={profile?.municipio_id ?? null}
+        onCadastrado={(p) => {
+          setPacientes(prev => [...prev, p]);
+          if (cadastroRapidoAberto === 'paciente') selecionarPaciente(p);
+          else selecionarAcompanhante(p);
+          setCadastroRapidoAberto(null);
+        }}
+      />
     </div>
   );
 }
