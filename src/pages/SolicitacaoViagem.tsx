@@ -421,6 +421,7 @@ export default function SolicitacaoViagem() {
 
     const payload = {
       nome_paciente: form.nome_paciente,
+      cpf_paciente: form.cpf_paciente || null,
       acompanhante: form.acompanhante || null,
       destino: form.destino,
       cidade_destino: form.cidade_destino,
