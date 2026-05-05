@@ -28,6 +28,7 @@ interface SolicitacaoViagem {
   sia_procedimento: string | null;
   telefone_paciente: string | null;
   cpf_acompanhante: string | null;
+  cpf_paciente?: string | null;
 }
 
 export default function ProgramacaoViagem() {
