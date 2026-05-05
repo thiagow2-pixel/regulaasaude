@@ -269,6 +269,7 @@ export default function SolicitacaoViagem() {
 
   const emptyForm = {
     nome_paciente: '',
+    cpf_paciente: '',
     acompanhante: '',
     destino: '',
     cidade_destino: '',
