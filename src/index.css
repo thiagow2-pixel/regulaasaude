@@ -234,6 +234,7 @@ div[style*="position: fixed"][style*="bottom"][style*="right"] > a[href*="lovabl
 }
 
 /* ── Impressão de Programação de Viagens ── */
+@page { size: A4; margin: 12mm 10mm; }
 @media print {
   @page {
     size: A4 landscape;
