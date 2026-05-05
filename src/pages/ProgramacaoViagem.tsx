@@ -243,13 +243,14 @@ export default function ProgramacaoViagem() {
                   return (
                     <div
                       key={grupo.cidade}
+                      className="folha-cidade"
                       style={{
                         pageBreakBefore: idx === 0 ? 'auto' : 'always',
                         breakBefore: idx === 0 ? 'auto' : 'page',
-                        paddingTop: idx === 0 ? 0 : '8mm',
-                        maxWidth: '190mm',
+                        paddingTop: idx === 0 ? 0 : '4mm',
+                        width: '100%',
                         margin: '0 auto',
-                        textAlign: 'left',
+                        boxSizing: 'border-box',
                       }}
                     >
                       {/* Cabeçalho de cada folha */}
