@@ -564,30 +564,43 @@ export default function SolicitacaoViagem() {
           <div className="space-y-4 py-2">
 
             {/* Paciente principal */}
-            <PacienteDropdown
-              label="Paciente *"
-              placeholder="Buscar por nome ou CPF..."
-              value={buscaPaciente}
-              onChange={v => { setBuscaPaciente(v); setForm(f => ({ ...f, nome_paciente: v })); }}
-              onSelect={selecionarPaciente}
-              resultados={pacientesFiltrados}
-              showDropdown={showDropdown}
-              onBlur={() => setShowDropdown(false)}
-            />
+            <div className="space-y-1.5">
+              <PacienteDropdown
+                label="Paciente *"
+                placeholder="Buscar por nome ou CPF..."
+                value={buscaPaciente}
+                onChange={v => { setBuscaPaciente(v); setForm(f => ({ ...f, nome_paciente: v, cpf_paciente: '' })); }}
+                onSelect={selecionarPaciente}
+                resultados={pacientesFiltrados}
+                showDropdown={showDropdown}
+                onBlur={() => setShowDropdown(false)}
+              />
+              {buscaPaciente.trim().length >= 2 && pacientesFiltrados.length === 0 && (
+                <Button type="button" variant="outline" size="sm" className="gap-1.5 mt-1" onClick={() => setCadastroRapidoAberto('paciente')}>
+                  <Plus className="w-3.5 h-3.5" />Cadastrar "{buscaPaciente}" como novo paciente
+                </Button>
+              )}
+            </div>
 
             {/* Acompanhante com autocomplete */}
-            <PacienteDropdown
-              label="Acompanhante"
-              placeholder="Buscar por nome ou CPF... ou digitar manualmente"
-              value={buscaAcomp}
-              onChange={v => { setBuscaAcomp(v); setForm(f => ({ ...f, acompanhante: v })); setAcompanhanteCadastrado(false); }}
-              onSelect={selecionarAcompanhante}
-              resultados={acompFiltrados}
-              showDropdown={showDropdownAcomp}
-              onBlur={() => setShowDropdownAcomp(false)}
-              optional
-            />
-
+            <div className="space-y-1.5">
+              <PacienteDropdown
+                label="Acompanhante"
+                placeholder="Buscar por nome ou CPF... ou digitar manualmente"
+                value={buscaAcomp}
+                onChange={v => { setBuscaAcomp(v); setForm(f => ({ ...f, acompanhante: v })); setAcompanhanteCadastrado(false); }}
+                onSelect={selecionarAcompanhante}
+                resultados={acompFiltrados}
+                showDropdown={showDropdownAcomp}
+                onBlur={() => setShowDropdownAcomp(false)}
+                optional
+              />
+              {buscaAcomp.trim().length >= 2 && acompFiltrados.length === 0 && (
+                <Button type="button" variant="outline" size="sm" className="gap-1.5 mt-1" onClick={() => setCadastroRapidoAberto('acompanhante')}>
+                  <Plus className="w-3.5 h-3.5" />Cadastrar "{buscaAcomp}" como novo paciente
+                </Button>
+              )}
+            </div>
             {/* CPF do acompanhante — preenchido automaticamente se cadastrado, manual se digitado */}
             {acompanhanteCadastrado && form.cpf_acompanhante ? (
               <div className="space-y-1.5">
