@@ -1879,6 +1879,7 @@ export type Database = {
           acompanhante: string | null
           cidade_destino: string | null
           cpf_acompanhante: string | null
+          cpf_paciente: string | null
           created_at: string | null
           data_retorno: string | null
           data_saida: string | null
@@ -1906,6 +1907,7 @@ export type Database = {
           acompanhante?: string | null
           cidade_destino?: string | null
           cpf_acompanhante?: string | null
+          cpf_paciente?: string | null
           created_at?: string | null
           data_retorno?: string | null
           data_saida?: string | null
@@ -1933,6 +1935,7 @@ export type Database = {
           acompanhante?: string | null
           cidade_destino?: string | null
           cpf_acompanhante?: string | null
+          cpf_paciente?: string | null
           created_at?: string | null
           data_retorno?: string | null
           data_saida?: string | null
