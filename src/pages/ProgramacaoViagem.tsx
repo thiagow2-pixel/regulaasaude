@@ -300,7 +300,7 @@ export default function ProgramacaoViagem() {
                       )}
 
                       {/* Rodapé da folha — Assinatura */}
-                      <div style={{ marginTop: '28px', borderTop: '2px solid #333', paddingTop: '12px', fontSize: '11px', color: '#333' }}>
+                      <div className="folha-rodape" style={{ marginTop: '24px', borderTop: '2px solid #333', paddingTop: '10px', fontSize: '11px', color: '#333' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                           <div style={{ flex: 1 }}>
                             <p style={{ margin: '0 0 4px', fontWeight: '600', fontSize: '11px', color: '#444' }}>Responsável pela emissão:</p>
