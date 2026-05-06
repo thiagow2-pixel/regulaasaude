@@ -240,40 +240,41 @@ export default function ProgramacaoViagem() {
                     </table>
                   );
 
+                  const isLast = idx === porCidade.length - 1;
                   return (
                     <div
                       key={grupo.cidade}
                       className="folha-cidade"
                       style={{
-                        pageBreakBefore: idx === 0 ? 'auto' : 'always',
-                        breakBefore: idx === 0 ? 'auto' : 'page',
-                        paddingTop: idx === 0 ? 0 : '4mm',
                         width: '100%',
-                        margin: '0 auto',
+                        margin: 0,
+                        padding: 0,
                         boxSizing: 'border-box',
+                        pageBreakAfter: isLast ? 'auto' : 'always',
+                        breakAfter: isLast ? 'auto' : 'page',
                       }}
                     >
                       {/* Cabeçalho de cada folha */}
-                      <div style={{ textAlign: 'center', borderBottom: '3px solid #1a56a0', paddingBottom: '10px', marginBottom: '14px' }}>
-                        <h1 style={{ fontSize: '20px', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 2px' }}>
+                      <div className="folha-cabecalho" style={{ textAlign: 'center', borderBottom: '3px solid #1a56a0', paddingBottom: '8px', marginBottom: '12px' }}>
+                        <h1 style={{ fontSize: '18px', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 2px' }}>
                           Programação de Viagens
                         </h1>
                         {municipioNome && (
-                          <p style={{ fontSize: '13px', fontWeight: '600', margin: '2px 0', color: '#444' }}>{municipioNome}</p>
+                          <p style={{ fontSize: '12px', fontWeight: '600', margin: '2px 0', color: '#444' }}>{municipioNome}</p>
                         )}
                         <div style={{
                           display: 'inline-block', background: '#1a56a0', color: '#fff', borderRadius: '6px',
-                          padding: '3px 16px', fontSize: '14px', fontWeight: 'bold', margin: '6px 0', letterSpacing: '0.5px',
+                          padding: '2px 14px', fontSize: '13px', fontWeight: 'bold', margin: '4px 0', letterSpacing: '0.5px',
                         }}>
                           {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
                         </div>
                         <div style={{
-                          marginTop: '6px', fontSize: '18px', fontWeight: '800', color: '#1a3a6e',
-                          textTransform: 'uppercase', letterSpacing: '1px', borderTop: '1px solid #c7d8f0', paddingTop: '6px',
+                          marginTop: '4px', fontSize: '16px', fontWeight: '800', color: '#1a3a6e',
+                          textTransform: 'uppercase', letterSpacing: '1px', borderTop: '1px solid #c7d8f0', paddingTop: '4px',
                         }}>
                           📍 {grupo.cidade}
                         </div>
-                        <p style={{ fontSize: '11px', color: '#666', margin: '3px 0 0' }}>
+                        <p style={{ fontSize: '10.5px', color: '#666', margin: '2px 0 0' }}>
                           {grupo.items.length} passageiro(s) · Manhã: {manhaCidade.length} · Tarde: {tardeCidade.length}
                         </p>
                       </div>
