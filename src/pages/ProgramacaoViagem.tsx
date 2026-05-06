@@ -201,9 +201,11 @@ export default function ProgramacaoViagem() {
                 )}
               </div>
 
-              {/* Área exclusiva de impressão — uma cidade por folha */}
-              <div id="area-impressao" className="hidden print:block" style={{ width: '100%' }}>
+              {/* Área exclusiva de impressão — uma cidade por folha — montada via portal direto no <body> */}
+              {createPortal(
+                <div id="print-portal" style={{ display: 'none' }}>
                 {porCidade.length === 0 ? (
+                  <p style={{ textAlign: 'center', color: '#555', marginTop: '40px' }}>Nenhuma viagem para esta data.</p>
                   <p style={{ textAlign: 'center', color: '#555', marginTop: '40px' }}>Nenhuma viagem para esta data.</p>
                 ) : porCidade.map((grupo, idx) => {
                   const manhaCidade = grupo.items.filter(s => (s.horario_consulta ?? '00:00') < '12:00');
