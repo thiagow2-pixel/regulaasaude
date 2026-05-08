@@ -257,29 +257,38 @@ export default function ProgramacaoViagem() {
                       }}
                     >
                       {/* Cabeçalho de cada folha */}
-                      <div className="folha-cabecalho" style={{ textAlign: 'center', borderBottom: '3px solid #1a56a0', paddingBottom: '8px', marginBottom: '12px' }}>
-                        <h1 style={{ fontSize: '18px', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 2px' }}>
-                          Programação de Viagens
-                        </h1>
-                        {municipioNome && (
-                          <p style={{ fontSize: '12px', fontWeight: '600', margin: '2px 0', color: '#444' }}>{municipioNome}</p>
-                        )}
-                        <div style={{
-                          display: 'inline-block', background: '#1a56a0', color: '#fff', borderRadius: '6px',
-                          padding: '2px 14px', fontSize: '13px', fontWeight: 'bold', margin: '4px 0', letterSpacing: '0.5px',
-                        }}>
-                          {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
-                        </div>
-                        <div style={{
-                          marginTop: '4px', fontSize: '16px', fontWeight: '800', color: '#1a3a6e',
-                          textTransform: 'uppercase', letterSpacing: '1px', borderTop: '1px solid #c7d8f0', paddingTop: '4px',
-                        }}>
-                          📍 {grupo.cidade}
-                        </div>
-                        <p style={{ fontSize: '10.5px', color: '#666', margin: '2px 0 0' }}>
-                          {grupo.items.length} passageiro(s) · Manhã: {manhaCidade.length} · Tarde: {tardeCidade.length}
-                        </p>
-                      </div>
+                     
+                      <div className="folha-cabecalho" style={{ borderBottom: '2px solid #1a56a0', paddingBottom: '6px', marginBottom: '10px' }}>
+  
+  {/* Agrupa Título e Data na mesma linha */}
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '2px' }}>
+    <h1 style={{ fontSize: '15px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
+      Travel Schedule
+    </h1>
+    
+    <div style={{
+      background: '#1a56a0', color: '#fff', borderRadius: '4px',
+      padding: '1px 10px', fontSize: '11px', fontWeight: 'bold', letterSpacing: '0.5px',
+    }}>
+      {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
+    </div>
+  </div>
+
+  {municipioNome && (
+    <p style={{ textAlign: 'center', fontSize: '10px', fontWeight: '600', margin: '1px 0', color: '#444' }}>{municipioNome}</p>
+  )}
+
+  <div style={{
+    textAlign: 'center', marginTop: '2px', fontSize: '14px', fontWeight: '800', color: '#1a3a6e',
+    textTransform: 'uppercase', letterSpacing: '0.5px', borderTop: '1px solid #c7d8f0', paddingTop: '2px',
+  }}>
+    📍 {grupo.cidade}
+  </div>
+
+  <p style={{ textAlign: 'center', fontSize: '9px', color: '#666', margin: '1px 0 0' }}>
+    {grupo.items.length} passenger(s) · Morning: {manhaCidade.length} · Afternoon: {tardeCidade.length}
+  </p>
+</div>
 
                       {/* Turno Manhã */}
                       {manhaCidade.length > 0 && (
