@@ -263,7 +263,7 @@ export default function ProgramacaoViagem() {
   {/* Agrupa Título e Data na mesma linha */}
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '2px' }}>
     <h1 style={{ fontSize: '15px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
-      Travel Schedule
+  
     </h1>
     
     <div style={{
