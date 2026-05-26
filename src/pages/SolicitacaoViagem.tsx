@@ -186,8 +186,10 @@ function CidadeDropdown({
           `https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome`
         );
         const data: { nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }[] = await res.json();
+        
         const q = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        
         const filtrados = data
           .filter(c => norm(c.nome).includes(q))
           .sort((a, b) => {
@@ -199,6 +201,7 @@ function CidadeDropdown({
           })
           .slice(0, 15)
           .map(c => `${c.nome} - ${c.microrregiao.mesorregiao.UF.sigla}`);
+        
         setSugestoes(filtrados);
         setAberto(filtrados.length > 0);
       } catch {
