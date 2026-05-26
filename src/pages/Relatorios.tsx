@@ -156,7 +156,7 @@ async function downloadPDF(title: string, headers: string[], rows: string[][], c
     // Gerado por
     doc.setFontSize(8);
     doc.setFont(undefined as any, 'normal');
-    doc.text(`Gerado por: ${userName ?? 'Usuário'} · ${new Date().toLocaleString('pt-BR')}`, 14, y);
+    doc.text(`Gerado por: ${userName ?? 'Usuário'} · ${new Date().toLocaleString('pt-BR')}`, pageWidth / 2, y, { align: 'center' });
     y += 4;
 
     // Filtros aplicados
