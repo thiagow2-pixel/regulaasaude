@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Calendar, RefreshCw, Printer, Sun, Moon, Loader2 } from 'lucide-react';
+import { Calendar, RefreshCw, Printer, Sun, Moon, Loader2, MapPin, HeartPulse } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -88,12 +88,12 @@ export default function ProgramacaoViagem() {
   const TabelaViagens = ({ items, empty }: { items: SolicitacaoViagem[]; empty: string }) => (
     <Table>
       <TableHeader>
-        <TableRow style={{ backgroundColor: '#f3f4f6' }}>
-          <TableHead style={{ color: '#111' }}>Paciente</TableHead>
-          <TableHead style={{ color: '#111' }}>Acompanhante</TableHead>
-          <TableHead style={{ color: '#111' }}>Local de Embarque</TableHead>
-          <TableHead style={{ color: '#111' }}>Destino / Hospital</TableHead>
-          <TableHead className="text-center" style={{ color: '#111' }}>Horário</TableHead>
+        <TableRow className="bg-muted/50 border-none">
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Paciente</TableHead>
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Acompanhante</TableHead>
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Local de Embarque</TableHead>
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Destino / Hospital</TableHead>
+          <TableHead className="text-center font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Horário</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -103,11 +103,15 @@ export default function ProgramacaoViagem() {
           </TableCell></TableRow>
         ) : items.map(s => (
           <TableRow key={s.id}>
-            <TableCell className="font-medium" style={{ color: '#111' }}>{s.nome_paciente ?? '—'}</TableCell>
-            <TableCell className="text-sm" style={{ color: '#444' }}>{s.acompanhante ?? '—'}</TableCell>
-            <TableCell className="text-sm" style={{ color: '#111' }}>{s.local_embarque ?? '—'}</TableCell>
-            <TableCell className="text-sm" style={{ color: '#111' }}>{s.destino}</TableCell>
-            <TableCell className="text-center font-bold" style={{ color: '#111' }}>{s.horario_consulta ?? '—'}</TableCell>
+            <TableCell className="font-semibold text-foreground py-4">{s.nome_paciente ?? '—'}</TableCell>
+            <TableCell className="text-sm text-muted-foreground">{s.acompanhante ?? '—'}</TableCell>
+            <TableCell className="text-sm text-foreground">{s.local_embarque ?? '—'}</TableCell>
+            <TableCell className="text-sm text-foreground">{s.destino}</TableCell>
+            <TableCell className="text-center">
+              <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-bold ring-1 ring-primary/20">
+                {s.horario_consulta ?? '—'}
+              </span>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -124,43 +128,54 @@ export default function ProgramacaoViagem() {
   }));
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between print:hidden">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-primary" />Programação de Viagem
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 animate-fade-up">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 print:hidden">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
+            <MapPin className="w-3 h-3" /> Logística de Saúde
+          </div>
+          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground flex items-center gap-3">
+            Programação de Viagem
           </h1>
-          <p className="text-muted-foreground mt-1">Visualize, imprima e exporte a programação de transporte</p>
+          <p className="text-muted-foreground text-sm md:text-base">Gerencie o transporte de pacientes e acompanhantes com eficiência.</p>
+        </div>
+        <div className="flex items-center gap-3">
+           <Button onClick={() => window.print()} className="gap-2 shadow-lg shadow-primary/20 hover:scale-105 transition-transform px-6">
+              <Printer className="w-4 h-4" /> Gerar Relatório PDF
+            </Button>
         </div>
       </div>
 
 
 
       {/* ─── PROGRAMAÇÃO ─── */}
-          <div className="flex items-center gap-3 flex-wrap print:hidden">
-            <Label className="text-sm font-medium">Data da programação:</Label>
-            <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-44" />
-            <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada)} className="gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5" />Atualizar
-            </Button>
+          <div className="flex flex-col md:flex-row md:items-center gap-4 print:hidden bg-card p-4 rounded-2xl border border-border/50 shadow-sm">
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Data da Viagem</Label>
+              <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-full md:w-44 h-11 font-medium bg-muted/30 border-none focus-visible:ring-primary/30" />
+            </div>
+
             {/* Filtro por cidade */}
             {cidadesUnicasFiltro.length > 1 && (
-              <div className="flex items-center gap-2">
-                <Label className="text-sm font-medium">Cidade:</Label>
+              <div className="flex flex-col gap-1.5 flex-1">
+                <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Filtrar Destino</Label>
                 <select
                   value={cidadeFiltro}
                   onChange={e => setCidadeFiltro(e.target.value)}
-                  className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="h-11 rounded-md border-none bg-muted/30 px-3 py-1 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                 >
                   {cidadesUnicasFiltro.map(c => (
-                    <option key={c} value={c}>{c === 'todas' ? 'Todas as cidades' : c}</option>
+                    <option key={c} value={c}>{c === 'todas' ? 'Todos os destinos' : c}</option>
                   ))}
                 </select>
               </div>
             )}
-            <Button onClick={() => window.print()} className="gap-2 ml-auto">
-              <Printer className="w-4 h-4" />Imprimir PDF
-            </Button>
+
+            <div className="flex items-end h-full">
+              <Button variant="secondary" size="icon" onClick={() => fetchSolicitacoes(dataSelecionada)} className="h-11 w-11 rounded-xl">
+                <RefreshCw className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
 
           {loading ? (
@@ -177,10 +192,13 @@ export default function ProgramacaoViagem() {
                   </Card>
                 ) : (
                   <>
-                    <Card className="shadow-card border-border">
-                      <CardHeader className="pb-2 bg-blue-50">
-                        <CardTitle className="text-sm flex items-center gap-2 text-blue-700">
-                          <Sun className="w-4 h-4" />PERÍODO DA MANHÃ — até 11:59
+                    <Card className="shadow-xl border-none overflow-hidden bg-card/50 backdrop-blur-sm">
+                      <CardHeader className="pb-4 bg-primary/5 border-b border-primary/10">
+                        <CardTitle className="text-sm font-bold flex items-center gap-3 text-primary uppercase tracking-widest">
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                            <Sun className="w-4 h-4" />
+                          </div>
+                          PERÍODO DA MANHÃ — até 11:59
                           <span className="ml-auto text-xs font-normal text-muted-foreground">{manha.length} paciente(s)</span>
                         </CardTitle>
                       </CardHeader>
@@ -188,10 +206,13 @@ export default function ProgramacaoViagem() {
                         <TabelaViagens items={manha} empty="Nenhuma viagem no período da manhã." />
                       </CardContent>
                     </Card>
-                    <Card className="shadow-card border-border">
-                      <CardHeader className="pb-2 bg-orange-50">
-                        <CardTitle className="text-sm flex items-center gap-2 text-orange-700">
-                          <Moon className="w-4 h-4" />PERÍODO DA TARDE — a partir de 12:00
+                    <Card className="shadow-xl border-none overflow-hidden bg-card/50 backdrop-blur-sm">
+                      <CardHeader className="pb-4 bg-orange-500/5 border-b border-orange-500/10">
+                        <CardTitle className="text-sm font-bold flex items-center gap-3 text-orange-600 uppercase tracking-widest">
+                          <div className="p-2 bg-orange-500/10 rounded-lg">
+                            <Moon className="w-4 h-4" />
+                          </div>
+                          PERÍODO DA TARDE — a partir de 12:00
                           <span className="ml-auto text-xs font-normal text-muted-foreground">{tarde.length} paciente(s)</span>
                         </CardTitle>
                       </CardHeader>

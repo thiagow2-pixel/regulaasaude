@@ -125,13 +125,13 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
         collapsed ? 'justify-center' : 'justify-between'
       )}>
         {!collapsed && (
-          <div className="flex items-center gap-2.5 animate-slide-right">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
-              <Shield className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center gap-3 animate-slide-right">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg" style={{ background: 'linear-gradient(135deg, hsl(var(--sidebar-primary)), hsl(var(--primary)))' }}>
+              <HeartPulse className="w-5 h-5 text-white animate-pulse" aria-hidden="true" />
             </div>
             <div>
-              <p className="font-bold text-sm leading-none" style={{ color: 'hsl(var(--sidebar-accent-foreground))' }}>RegulaSaúde</p>
-              <p className="text-xs leading-none mt-0.5 opacity-60">Gestão Municipal</p>
+              <p className="font-extrabold text-sm tracking-tight" style={{ color: 'hsl(var(--sidebar-accent-foreground))' }}>RegulaSaúde</p>
+              <p className="text-[10px] font-medium uppercase tracking-wider opacity-50">SISTEMA GESTÃO</p>
             </div>
           </div>
         )}
@@ -159,7 +159,7 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
           return (
             <div key={group.title} className="mb-1">
               {!collapsed && (
-                <p className="text-xs font-semibold uppercase tracking-widest px-3 py-2 opacity-40">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-3 opacity-30 mt-4 first:mt-0">
                   {group.title}
                 </p>
               )}
@@ -199,10 +199,10 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
+                      'flex items-center gap-3 px-4 py-2.5 rounded-xl text-[13px] transition-all duration-300 group',
                       active
-                        ? 'text-white font-medium shadow-md'
-                        : 'opacity-70 hover:opacity-100 hover:bg-sidebar-accent hover:translate-x-0.5'
+                        ? 'text-white font-semibold shadow-lg shadow-primary/20'
+                        : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 hover:translate-x-1'
                     )}
                     style={active ? { backgroundColor: 'hsl(var(--sidebar-primary))' } : {}}
                   >
