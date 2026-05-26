@@ -409,6 +409,8 @@ export default function SolicitacaoViagem() {
     if (!form.horario_consulta) { toast({ title: 'Informe o horário da consulta', variant: 'destructive' }); return; }
     if (!form.data_saida) { toast({ title: 'Informe a data da viagem', variant: 'destructive' }); return; }
 
+    setSaving(true);
+
     if (form.cidade_destino && !form.cidade_destino.includes(' - ')) {
       toast({ title: 'Cidade inválida', description: 'Por favor, selecione uma cidade da lista sugerida.', variant: 'destructive' });
       setSaving(false);
