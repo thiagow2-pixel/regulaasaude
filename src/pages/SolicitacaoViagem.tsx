@@ -218,12 +218,18 @@ function CidadeDropdown({
         {loading && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
       </Label>
       <Input
-        placeholder="Digite o nome da cidade..."
+        placeholder="Digite para buscar e SELECIONE..."
         value={value}
         onChange={e => buscar(e.target.value)}
-        onBlur={() => setTimeout(() => setAberto(false), 180)}
+        onBlur={() => setTimeout(() => setAberto(false), 250)}
         autoComplete="off"
+        className={!value.includes(' - ') && value.length > 0 ? "border-orange-400 bg-orange-50/30" : ""}
       />
+      {!value.includes(' - ') && value.length > 2 && (
+        <p className="text-[10px] text-orange-600 font-medium animate-pulse">
+          ⚠️ Selecione uma cidade da lista para evitar erros.
+        </p>
+      )}
       {aberto && sugestoes.length > 0 && (
         <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg top-full mt-0.5 max-h-52 overflow-y-auto">
           {sugestoes.map(c => (
