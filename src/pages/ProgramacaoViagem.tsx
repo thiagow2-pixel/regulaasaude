@@ -216,7 +216,7 @@ export default function ProgramacaoViagem() {
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.5px', margin: '0 auto' }}>
                       <thead>
                         <tr style={{ backgroundColor: '#e8eef6' }}>
-                          {['Paciente / CPF / CNS', 'Telefone', 'Acompanhante / CPF / CNS', 'Horário', 'Destino / Hospital', 'Local de Embarque'].map(h => (
+                          {['Paciente / CPF / CNS', 'Telefone', 'Acompanhante / CPF / CNS', 'Veículo', 'Horário', 'Destino / Hospital', 'Local de Embarque'].map(h => (
                             <th key={h} style={{ border: '1px solid #bbb', padding: '5px 6px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
                           ))}
                         </tr>
