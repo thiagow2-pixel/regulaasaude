@@ -294,6 +294,8 @@ export default function SolicitacaoViagem() {
     sia_cns_acompanhante: '',
     sia_cid10: '',
     sia_procedimento: '',
+    tipo_veiculo: 'comum',
+    motivo: '',
   };
   const [form, setForm] = useState(emptyForm);
 
