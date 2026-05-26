@@ -161,7 +161,7 @@ async function downloadPDF(title: string, headers: string[], rows: string[][], c
 
     // Filtros aplicados
     if (filterText) {
-      doc.text(`Filtros: ${filterText}`, 14, y);
+      doc.text(`Filtros: ${filterText}`, pageWidth / 2, y, { align: 'center' });
       y += 4;
     }
     y += 2;
