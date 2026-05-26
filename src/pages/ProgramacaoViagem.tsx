@@ -44,6 +44,17 @@ export default function ProgramacaoViagem() {
   const [abaAtiva, setAbaAtiva] = useState<'programacao'>('programacao');
   const [cidadeFiltro, setCidadeFiltro] = useState<string>('todas');
 
+  const { data: configCabecalho } = useQuery({
+    queryKey: ['config-cabecalho'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('config_cabecalho')
+        .select('*')
+        .maybeSingle();
+      return data;
+    },
+  });
+
   const fetchSolicitacoes = async (data?: string) => {
     setLoading(true);
     const dia = data ?? dataSelecionada;
