@@ -88,12 +88,12 @@ export default function ProgramacaoViagem() {
   const TabelaViagens = ({ items, empty }: { items: SolicitacaoViagem[]; empty: string }) => (
     <Table>
       <TableHeader>
-        <TableRow style={{ backgroundColor: '#f3f4f6' }}>
-          <TableHead style={{ color: '#111' }}>Paciente</TableHead>
-          <TableHead style={{ color: '#111' }}>Acompanhante</TableHead>
-          <TableHead style={{ color: '#111' }}>Local de Embarque</TableHead>
-          <TableHead style={{ color: '#111' }}>Destino / Hospital</TableHead>
-          <TableHead className="text-center" style={{ color: '#111' }}>Horário</TableHead>
+        <TableRow className="bg-muted/50 border-none">
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Paciente</TableHead>
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Acompanhante</TableHead>
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Local de Embarque</TableHead>
+          <TableHead className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Destino / Hospital</TableHead>
+          <TableHead className="text-center font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Horário</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
