@@ -300,43 +300,15 @@ export default function ProgramacaoViagem() {
                       <div className="folha-cabecalho" style={{ borderBottom: '2px solid #1a56a0', paddingBottom: '6px', marginBottom: '10px' }}>
   
   {/* Agrupa Título e Data na mesma linha */}
-  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '2px' }}>
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
     <h1 style={{ fontSize: '15px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
-  
+      {municipioNome}
     </h1>
-    
-    
-    {configCabecalho && (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '8px' }}>
-        {configCabecalho.logo_url && (
-          <img src={configCabecalho.logo_url} alt="Logo" style={{ width: '60px', height: '60px', objectFit: 'contain' }} />
-        )}
-        <div style={{ textAlign: 'left' }}>
-          <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', textTransform: 'uppercase', color: '#1a3a6e' }}>
-            {configCabecalho.nome_prefeitura}
-          </p>
-          {configCabecalho.info_adicional && (
-            <p style={{ margin: 0, fontSize: '11px', fontWeight: '600', color: '#444' }}>{configCabecalho.info_adicional}</p>
-          )}
-          <p style={{ margin: 0, fontSize: '9px', color: '#666' }}>
-            {configCabecalho.endereco} {configCabecalho.telefone ? `| Tel: ${configCabecalho.telefone}` : ''}
-          </p>
-        </div>
-      </div>
-    )}
-
-    {!configCabecalho && (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '2px' }}>
-        <h1 style={{ fontSize: '15px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
-          {municipioNome}
-        </h1>
-      </div>
-    )}
     
     <div style={{
       background: '#1a56a0', color: '#fff', borderRadius: '4px',
       padding: '2px 12px', fontSize: '12px', fontWeight: 'bold', letterSpacing: '0.5px',
-      display: 'inline-block', margin: '4px 0'
+      display: 'inline-block'
     }}>
       PROGRAMAÇÃO DE VIAGEM: {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
     </div>
