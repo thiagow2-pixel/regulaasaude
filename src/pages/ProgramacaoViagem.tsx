@@ -30,6 +30,8 @@ interface SolicitacaoViagem {
   telefone_paciente: string | null;
   cpf_acompanhante: string | null;
   cpf_paciente?: string | null;
+  tipo_veiculo?: string | null;
+  motivo?: string | null;
 }
 
 export default function ProgramacaoViagem() {
