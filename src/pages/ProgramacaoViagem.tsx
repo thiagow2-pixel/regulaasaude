@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -43,6 +44,17 @@ export default function ProgramacaoViagem() {
   const [dataSelecionada, setDataSelecionada] = useState<string>(new Date().toISOString().slice(0, 10));
   const [abaAtiva, setAbaAtiva] = useState<'programacao'>('programacao');
   const [cidadeFiltro, setCidadeFiltro] = useState<string>('todas');
+
+  const { data: configCabecalho } = useQuery({
+    queryKey: ['config-cabecalho'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('config_cabecalho')
+        .select('*')
+        .maybeSingle();
+      return data;
+    },
+  });
 
   const fetchSolicitacoes = async (data?: string) => {
     setLoading(true);
@@ -293,23 +305,48 @@ export default function ProgramacaoViagem() {
   
     </h1>
     
+    
+    {configCabecalho && (
+      <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '8px' }}>
+        {configCabecalho.logo_url && (
+          <img src={configCabecalho.logo_url} alt="Logo" style={{ width: '60px', height: '60px', objectFit: 'contain' }} />
+        )}
+        <div style={{ textAlign: 'left' }}>
+          <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', textTransform: 'uppercase', color: '#1a3a6e' }}>
+            {configCabecalho.nome_prefeitura}
+          </p>
+          {configCabecalho.info_adicional && (
+            <p style={{ margin: 0, fontSize: '11px', fontWeight: '600', color: '#444' }}>{configCabecalho.info_adicional}</p>
+          )}
+          <p style={{ margin: 0, fontSize: '9px', color: '#666' }}>
+            {configCabecalho.endereco} {configCabecalho.telefone ? `| Tel: ${configCabecalho.telefone}` : ''}
+          </p>
+        </div>
+      </div>
+    )}
+
+    {!configCabecalho && (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '2px' }}>
+        <h1 style={{ fontSize: '15px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
+          {municipioNome}
+        </h1>
+      </div>
+    )}
+    
     <div style={{
       background: '#1a56a0', color: '#fff', borderRadius: '4px',
-      padding: '1px 10px', fontSize: '11px', fontWeight: 'bold', letterSpacing: '0.5px',
+      padding: '2px 12px', fontSize: '12px', fontWeight: 'bold', letterSpacing: '0.5px',
+      display: 'inline-block', margin: '4px 0'
     }}>
-      {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
+      PROGRAMAÇÃO DE VIAGEM: {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
     </div>
   </div>
 
-  {municipioNome && (
-    <p style={{ textAlign: 'center', fontSize: '10px', fontWeight: '600', margin: '1px 0', color: '#444' }}>{municipioNome}</p>
-  )}
-
   <div style={{
     textAlign: 'center', marginTop: '2px', fontSize: '14px', fontWeight: '800', color: '#1a3a6e',
-    textTransform: 'uppercase', letterSpacing: '0.5px', borderTop: '1px solid #c7d8f0', paddingTop: '2px',
+    textTransform: 'uppercase', letterSpacing: '0.5px', borderTop: '1px solid #c7d8f0', paddingTop: '4px', marginBottom: '6px'
   }}>
-    📍 {grupo.cidade}
+    📍 DESTINO: {grupo.cidade}
   </div>
 
   <p style={{ textAlign: 'center', fontSize: '9px', color: '#666', margin: '1px 0 0' }}>

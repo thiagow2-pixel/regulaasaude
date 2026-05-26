@@ -150,18 +150,18 @@ async function downloadPDF(title: string, headers: string[], rows: string[][], c
     // Título do relatório
     doc.setFontSize(14);
     doc.setFont(undefined as any, 'bold');
-    doc.text(title, 14, y);
+    doc.text(title, pageWidth / 2, y, { align: 'center' });
     y += 5;
 
     // Gerado por
     doc.setFontSize(8);
     doc.setFont(undefined as any, 'normal');
-    doc.text(`Gerado por: ${userName ?? 'Usuário'} · ${new Date().toLocaleString('pt-BR')}`, 14, y);
+    doc.text(`Gerado por: ${userName ?? 'Usuário'} · ${new Date().toLocaleString('pt-BR')}`, pageWidth / 2, y, { align: 'center' });
     y += 4;
 
     // Filtros aplicados
     if (filterText) {
-      doc.text(`Filtros: ${filterText}`, 14, y);
+      doc.text(`Filtros: ${filterText}`, pageWidth / 2, y, { align: 'center' });
       y += 4;
     }
     y += 2;
