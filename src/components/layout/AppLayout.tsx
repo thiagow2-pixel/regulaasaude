@@ -199,10 +199,10 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
+                      'flex items-center gap-3 px-4 py-2.5 rounded-xl text-[13px] transition-all duration-300 group',
                       active
-                        ? 'text-white font-medium shadow-md'
-                        : 'opacity-70 hover:opacity-100 hover:bg-sidebar-accent hover:translate-x-0.5'
+                        ? 'text-white font-semibold shadow-lg shadow-primary/20'
+                        : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 hover:translate-x-1'
                     )}
                     style={active ? { backgroundColor: 'hsl(var(--sidebar-primary))' } : {}}
                   >
