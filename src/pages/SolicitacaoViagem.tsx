@@ -662,6 +662,29 @@ export default function SolicitacaoViagem() {
                 onSelect={c => setForm(f => ({ ...f, cidade_destino: c }))}
               />
             </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Tipo de Veículo *</Label>
+                <select 
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={form.tipo_veiculo}
+                  onChange={e => setForm(f => ({ ...f, tipo_veiculo: e.target.value }))}
+                >
+                  <option value="comum">🚐 Comum (Van/Ônibus)</option>
+                  <option value="separado">🚗 Carro Separado</option>
+                  <option value="ambulancia">🚑 Ambulância</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Motivo da Viagem</Label>
+                <Input 
+                  placeholder="Ex: Hemodiálise, Exame..." 
+                  value={form.motivo} 
+                  onChange={e => setForm(f => ({ ...f, motivo: e.target.value }))} 
+                />
+              </div>
+            </div>
 
           </div>
           <DialogFooter>
