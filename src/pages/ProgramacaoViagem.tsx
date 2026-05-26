@@ -145,30 +145,33 @@ export default function ProgramacaoViagem() {
 
 
       {/* ─── PROGRAMAÇÃO ─── */}
-          <div className="flex items-center gap-3 flex-wrap print:hidden">
-            <Label className="text-sm font-medium">Data da programação:</Label>
-            <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-44" />
-            <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada)} className="gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5" />Atualizar
-            </Button>
+          <div className="flex flex-col md:flex-row md:items-center gap-4 print:hidden bg-card p-4 rounded-2xl border border-border/50 shadow-sm">
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Data da Viagem</Label>
+              <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-full md:w-44 h-11 font-medium bg-muted/30 border-none focus-visible:ring-primary/30" />
+            </div>
+
             {/* Filtro por cidade */}
             {cidadesUnicasFiltro.length > 1 && (
-              <div className="flex items-center gap-2">
-                <Label className="text-sm font-medium">Cidade:</Label>
+              <div className="flex flex-col gap-1.5 flex-1">
+                <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Filtrar Destino</Label>
                 <select
                   value={cidadeFiltro}
                   onChange={e => setCidadeFiltro(e.target.value)}
-                  className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="h-11 rounded-md border-none bg-muted/30 px-3 py-1 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                 >
                   {cidadesUnicasFiltro.map(c => (
-                    <option key={c} value={c}>{c === 'todas' ? 'Todas as cidades' : c}</option>
+                    <option key={c} value={c}>{c === 'todas' ? 'Todos os destinos' : c}</option>
                   ))}
                 </select>
               </div>
             )}
-            <Button onClick={() => window.print()} className="gap-2 ml-auto">
-              <Printer className="w-4 h-4" />Imprimir PDF
-            </Button>
+
+            <div className="flex items-end h-full">
+              <Button variant="secondary" size="icon" onClick={() => fetchSolicitacoes(dataSelecionada)} className="h-11 w-11 rounded-xl">
+                <RefreshCw className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
 
           {loading ? (
