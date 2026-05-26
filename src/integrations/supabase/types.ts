@@ -1887,6 +1887,7 @@ export type Database = {
           horario_consulta: string | null
           id: string
           local_embarque: string | null
+          motivo: string | null
           motorista_nome: string | null
           municipio_id: string
           nome_paciente: string | null
@@ -1900,6 +1901,7 @@ export type Database = {
           sia_procedimento: string | null
           status: Database["public"]["Enums"]["status_viagem"] | null
           telefone_paciente: string | null
+          tipo_veiculo: string | null
           updated_at: string | null
           veiculo_id: string | null
         }
@@ -1915,6 +1917,7 @@ export type Database = {
           horario_consulta?: string | null
           id?: string
           local_embarque?: string | null
+          motivo?: string | null
           motorista_nome?: string | null
           municipio_id: string
           nome_paciente?: string | null
@@ -1928,6 +1931,7 @@ export type Database = {
           sia_procedimento?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
           telefone_paciente?: string | null
+          tipo_veiculo?: string | null
           updated_at?: string | null
           veiculo_id?: string | null
         }
@@ -1943,6 +1947,7 @@ export type Database = {
           horario_consulta?: string | null
           id?: string
           local_embarque?: string | null
+          motivo?: string | null
           motorista_nome?: string | null
           municipio_id?: string
           nome_paciente?: string | null
@@ -1956,6 +1961,7 @@ export type Database = {
           sia_procedimento?: string | null
           status?: Database["public"]["Enums"]["status_viagem"] | null
           telefone_paciente?: string | null
+          tipo_veiculo?: string | null
           updated_at?: string | null
           veiculo_id?: string | null
         }

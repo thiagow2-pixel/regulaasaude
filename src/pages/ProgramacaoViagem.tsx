@@ -30,6 +30,8 @@ interface SolicitacaoViagem {
   telefone_paciente: string | null;
   cpf_acompanhante: string | null;
   cpf_paciente?: string | null;
+  tipo_veiculo?: string | null;
+  motivo?: string | null;
 }
 
 export default function ProgramacaoViagem() {
@@ -47,7 +49,7 @@ export default function ProgramacaoViagem() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente')
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
@@ -214,7 +216,7 @@ export default function ProgramacaoViagem() {
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.5px', margin: '0 auto' }}>
                       <thead>
                         <tr style={{ backgroundColor: '#e8eef6' }}>
-                          {['Paciente / CPF / CNS', 'Telefone', 'Acompanhante / CPF / CNS', 'Horário', 'Destino / Hospital', 'Local de Embarque'].map(h => (
+                          {['Paciente / CPF / CNS', 'Telefone', 'Acompanhante / CPF / CNS', 'Veículo', 'Horário', 'Destino / Hospital', 'Local de Embarque'].map(h => (
                             <th key={h} style={{ border: '1px solid #bbb', padding: '5px 6px', textAlign: 'left', fontWeight: 'bold', color: '#111' }}>{h}</th>
                           ))}
                         </tr>
@@ -231,7 +233,11 @@ export default function ProgramacaoViagem() {
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111' }}>
                               {s.acompanhante ?? '—'}
                               {s.cpf_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CPF: {s.cpf_acompanhante}</span>}
-                              {s.sia_cns_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CNS: {s.sia_cns_acompanhante}</span>}
+                               {s.sia_cns_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CNS: {s.sia_cns_acompanhante}</span>}
+                            </td>
+                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111', fontSize: '10px' }}>
+                              <span style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>{s.tipo_veiculo === 'ambulancia' ? '🚑 Amb.' : s.tipo_veiculo === 'separado' ? '🚗 Sep.' : '🚌 Comum'}</span>
+                              {s.motivo && <span style={{ display: 'block', fontSize: '9px', color: '#666', fontStyle: 'italic' }}>{s.motivo}</span>}
                             </td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111' }}>{s.destino}</td>

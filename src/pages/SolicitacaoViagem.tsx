@@ -31,6 +31,8 @@ interface SolicitacaoViagem {
   telefone_paciente: string | null;
   cpf_acompanhante: string | null;
   cpf_paciente?: string | null;
+  tipo_veiculo?: string | null;
+  motivo?: string | null;
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; data_nascimento?: string | null; }
@@ -184,8 +186,10 @@ function CidadeDropdown({
           `https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome`
         );
         const data: { nome: string; microrregiao: { mesorregiao: { UF: { sigla: string } } } }[] = await res.json();
+        
         const q = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        
         const filtrados = data
           .filter(c => norm(c.nome).includes(q))
           .sort((a, b) => {
@@ -197,6 +201,7 @@ function CidadeDropdown({
           })
           .slice(0, 15)
           .map(c => `${c.nome} - ${c.microrregiao.mesorregiao.UF.sigla}`);
+        
         setSugestoes(filtrados);
         setAberto(filtrados.length > 0);
       } catch {
@@ -213,12 +218,18 @@ function CidadeDropdown({
         {loading && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
       </Label>
       <Input
-        placeholder="Digite o nome da cidade..."
+        placeholder="Digite para buscar e SELECIONE..."
         value={value}
         onChange={e => buscar(e.target.value)}
-        onBlur={() => setTimeout(() => setAberto(false), 180)}
+        onBlur={() => setTimeout(() => setAberto(false), 250)}
         autoComplete="off"
+        className={!value.includes(' - ') && value.length > 0 ? "border-orange-400 bg-orange-50/30" : ""}
       />
+      {!value.includes(' - ') && value.length > 2 && (
+        <p className="text-[10px] text-orange-600 font-medium animate-pulse">
+          ⚠️ Selecione uma cidade da lista para evitar erros.
+        </p>
+      )}
       {aberto && sugestoes.length > 0 && (
         <div className="absolute z-50 w-full bg-popover border border-border rounded-md shadow-lg top-full mt-0.5 max-h-52 overflow-y-auto">
           {sugestoes.map(c => (
@@ -283,6 +294,8 @@ export default function SolicitacaoViagem() {
     sia_cns_acompanhante: '',
     sia_cid10: '',
     sia_procedimento: '',
+    tipo_veiculo: 'comum',
+    motivo: '',
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -382,6 +395,8 @@ export default function SolicitacaoViagem() {
       sia_cns_acompanhante: s.sia_cns_acompanhante ?? '',
       sia_cid10: s.sia_cid10 ?? '',
       sia_procedimento: s.sia_procedimento ?? '',
+      tipo_veiculo: s.tipo_veiculo ?? 'comum',
+      motivo: s.motivo ?? '',
     });
     setDialog(true);
   };
@@ -395,6 +410,12 @@ export default function SolicitacaoViagem() {
     if (!form.data_saida) { toast({ title: 'Informe a data da viagem', variant: 'destructive' }); return; }
 
     setSaving(true);
+
+    if (form.cidade_destino && !form.cidade_destino.includes(' - ')) {
+      toast({ title: 'Cidade inválida', description: 'Por favor, selecione uma cidade da lista sugerida.', variant: 'destructive' });
+      setSaving(false);
+      return;
+    }
 
     // municipio_id vem do profile (já carregado no contexto de auth)
     // Para master_saas sem município, usamos a RPC como fallback
@@ -435,6 +456,8 @@ export default function SolicitacaoViagem() {
       sia_cns_acompanhante: form.sia_cns_acompanhante || null,
       sia_cid10: form.sia_cid10 || null,
       sia_procedimento: form.sia_procedimento || null,
+      tipo_veiculo: form.tipo_veiculo,
+      motivo: form.motivo || null,
     };
 
     let error;
@@ -644,6 +667,29 @@ export default function SolicitacaoViagem() {
                 onChange={v => setForm(f => ({ ...f, cidade_destino: v }))}
                 onSelect={c => setForm(f => ({ ...f, cidade_destino: c }))}
               />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Tipo de Veículo *</Label>
+                <select 
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={form.tipo_veiculo}
+                  onChange={e => setForm(f => ({ ...f, tipo_veiculo: e.target.value }))}
+                >
+                  <option value="comum">🚐 Comum (Van/Ônibus)</option>
+                  <option value="separado">🚗 Carro Separado</option>
+                  <option value="ambulancia">🚑 Ambulância</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Motivo da Viagem</Label>
+                <Input 
+                  placeholder="Ex: Hemodiálise, Exame..." 
+                  value={form.motivo} 
+                  onChange={e => setForm(f => ({ ...f, motivo: e.target.value }))} 
+                />
+              </div>
             </div>
 
           </div>
