@@ -124,13 +124,21 @@ export default function ProgramacaoViagem() {
   }));
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between print:hidden">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-primary" />Programação de Viagem
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 animate-fade-up">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 print:hidden">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
+            <MapPin className="w-3 h-3" /> Logística de Saúde
+          </div>
+          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground flex items-center gap-3">
+            Programação de Viagem
           </h1>
-          <p className="text-muted-foreground mt-1">Visualize, imprima e exporte a programação de transporte</p>
+          <p className="text-muted-foreground text-sm md:text-base">Gerencie o transporte de pacientes e acompanhantes com eficiência.</p>
+        </div>
+        <div className="flex items-center gap-3">
+           <Button onClick={() => window.print()} className="gap-2 shadow-lg shadow-primary/20 hover:scale-105 transition-transform px-6">
+              <Printer className="w-4 h-4" /> Gerar Relatório PDF
+            </Button>
         </div>
       </div>
 
