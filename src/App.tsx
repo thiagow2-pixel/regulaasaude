@@ -53,41 +53,43 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Suspense fallback={<LoadingSpinner />}>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-            {/* Primeiro acesso — fora do AppLayout, mas requer autenticação */}
-            <Route path="/primeiro-acesso" element={<PrimeiroAcesso />} />
+              {/* Primeiro acesso — fora do AppLayout, mas requer autenticação */}
+              <Route path="/primeiro-acesso" element={<PrimeiroAcesso />} />
 
-            <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
-            <Route path="/pacientes" element={<ProtectedRoute><AppLayout><Pacientes /></AppLayout></ProtectedRoute>} />
-            <Route path="/procedimentos" element={<ProtectedRoute><AppLayout><Procedimentos /></AppLayout></ProtectedRoute>} />
-            <Route path="/solicitacoes" element={<ProtectedRoute><AppLayout><Solicitacoes /></AppLayout></ProtectedRoute>} />
-            <Route path="/fila-regulacao" element={<ProtectedRoute><AppLayout><FilaRegulacao /></AppLayout></ProtectedRoute>} />
-            <Route path="/transferencias" element={<ProtectedRoute><AppLayout><Transferencias /></AppLayout></ProtectedRoute>} />
-            <Route path="/solicitacao-viagem" element={<ProtectedRoute><AppLayout><SolicitacaoViagem /></AppLayout></ProtectedRoute>} />
-            <Route path="/programacao-viagem" element={<ProtectedRoute><AppLayout><ProgramacaoViagem /></AppLayout></ProtectedRoute>} />
-            <Route path="/vacinacao" element={<ProtectedRoute><AppLayout><Vacinacao /></AppLayout></ProtectedRoute>} />
-            <Route path="/farmacia" element={<ProtectedRoute><AppLayout><Farmacia /></AppLayout></ProtectedRoute>} />
-            <Route path="/almoxarifado" element={<ProtectedRoute><AppLayout><Almoxarifado /></AppLayout></ProtectedRoute>} />
-            <Route path="/vigilancia" element={<ProtectedRoute><AppLayout><Vigilancia /></AppLayout></ProtectedRoute>} />
-            <Route path="/postos" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><PostosSaude /></AppLayout></ProtectedRoute>} />
-            <Route path="/esus" element={<ProtectedRoute><AppLayout><ESUS /></AppLayout></ProtectedRoute>} />
-            <Route path="/relatorios" element={<ProtectedRoute><AppLayout><Relatorios /></AppLayout></ProtectedRoute>} />
-            <Route path="/auditoria" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Auditoria /></AppLayout></ProtectedRoute>} />
-            <Route path="/configuracoes" element={<ProtectedRoute><AppLayout><Configuracoes /></AppLayout></ProtectedRoute>} />
-            <Route path="/usuarios" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Usuarios /></AppLayout></ProtectedRoute>} />
-            <Route path="/master" element={<ProtectedRoute requireRole={['master_saas']}><AppLayout><MasterPanel /></AppLayout></ProtectedRoute>} />
-            <Route path="/policlinica/recepcao" element={<ProtectedRoute><AppLayout><PoliclinicaRecepcao /></AppLayout></ProtectedRoute>} />
-            <Route path="/policlinica/triagem" element={<ProtectedRoute><AppLayout><PoliclinicaTriagem /></AppLayout></ProtectedRoute>} />
-            <Route path="/policlinica/consulta" element={<ProtectedRoute><AppLayout><PoliclinicaConsulta /></AppLayout></ProtectedRoute>} />
+              <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
+              <Route path="/pacientes" element={<ProtectedRoute><AppLayout><Pacientes /></AppLayout></ProtectedRoute>} />
+              <Route path="/procedimentos" element={<ProtectedRoute><AppLayout><Procedimentos /></AppLayout></ProtectedRoute>} />
+              <Route path="/solicitacoes" element={<ProtectedRoute><AppLayout><Solicitacoes /></AppLayout></ProtectedRoute>} />
+              <Route path="/fila-regulacao" element={<ProtectedRoute><AppLayout><FilaRegulacao /></AppLayout></ProtectedRoute>} />
+              <Route path="/transferencias" element={<ProtectedRoute><AppLayout><Transferencias /></AppLayout></ProtectedRoute>} />
+              <Route path="/solicitacao-viagem" element={<ProtectedRoute><AppLayout><SolicitacaoViagem /></AppLayout></ProtectedRoute>} />
+              <Route path="/programacao-viagem" element={<ProtectedRoute><AppLayout><ProgramacaoViagem /></AppLayout></ProtectedRoute>} />
+              <Route path="/vacinacao" element={<ProtectedRoute><AppLayout><Vacinacao /></AppLayout></ProtectedRoute>} />
+              <Route path="/farmacia" element={<ProtectedRoute><AppLayout><Farmacia /></AppLayout></ProtectedRoute>} />
+              <Route path="/almoxarifado" element={<ProtectedRoute><AppLayout><Almoxarifado /></AppLayout></ProtectedRoute>} />
+              <Route path="/vigilancia" element={<ProtectedRoute><AppLayout><Vigilancia /></AppLayout></ProtectedRoute>} />
+              <Route path="/postos" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><PostosSaude /></AppLayout></ProtectedRoute>} />
+              <Route path="/esus" element={<ProtectedRoute><AppLayout><ESUS /></AppLayout></ProtectedRoute>} />
+              <Route path="/relatorios" element={<ProtectedRoute><AppLayout><Relatorios /></AppLayout></ProtectedRoute>} />
+              <Route path="/auditoria" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Auditoria /></AppLayout></ProtectedRoute>} />
+              <Route path="/configuracoes" element={<ProtectedRoute><AppLayout><Configuracoes /></AppLayout></ProtectedRoute>} />
+              <Route path="/usuarios" element={<ProtectedRoute requireRole={['master_saas', 'admin_municipal']}><AppLayout><Usuarios /></AppLayout></ProtectedRoute>} />
+              <Route path="/master" element={<ProtectedRoute requireRole={['master_saas']}><AppLayout><MasterPanel /></AppLayout></ProtectedRoute>} />
+              <Route path="/policlinica/recepcao" element={<ProtectedRoute><AppLayout><PoliclinicaRecepcao /></AppLayout></ProtectedRoute>} />
+              <Route path="/policlinica/triagem" element={<ProtectedRoute><AppLayout><PoliclinicaTriagem /></AppLayout></ProtectedRoute>} />
+              <Route path="/policlinica/consulta" element={<ProtectedRoute><AppLayout><PoliclinicaConsulta /></AppLayout></ProtectedRoute>} />
 
-            {/* Portal da Transparência — rota pública por código IBGE */}
-            <Route path="/consulta/:ibge" element={<PortalTransparencia />} />
+              {/* Portal da Transparência — rota pública por código IBGE */}
+              <Route path="/consulta/:ibge" element={<PortalTransparencia />} />
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>
