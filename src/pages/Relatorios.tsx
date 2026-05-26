@@ -150,7 +150,7 @@ async function downloadPDF(title: string, headers: string[], rows: string[][], c
     // Título do relatório
     doc.setFontSize(14);
     doc.setFont(undefined as any, 'bold');
-    doc.text(title, 14, y);
+    doc.text(title, pageWidth / 2, y, { align: 'center' });
     y += 5;
 
     // Gerado por
