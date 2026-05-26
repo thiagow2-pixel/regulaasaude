@@ -103,11 +103,15 @@ export default function ProgramacaoViagem() {
           </TableCell></TableRow>
         ) : items.map(s => (
           <TableRow key={s.id}>
-            <TableCell className="font-medium" style={{ color: '#111' }}>{s.nome_paciente ?? '—'}</TableCell>
-            <TableCell className="text-sm" style={{ color: '#444' }}>{s.acompanhante ?? '—'}</TableCell>
-            <TableCell className="text-sm" style={{ color: '#111' }}>{s.local_embarque ?? '—'}</TableCell>
-            <TableCell className="text-sm" style={{ color: '#111' }}>{s.destino}</TableCell>
-            <TableCell className="text-center font-bold" style={{ color: '#111' }}>{s.horario_consulta ?? '—'}</TableCell>
+            <TableCell className="font-semibold text-foreground py-4">{s.nome_paciente ?? '—'}</TableCell>
+            <TableCell className="text-sm text-muted-foreground">{s.acompanhante ?? '—'}</TableCell>
+            <TableCell className="text-sm text-foreground">{s.local_embarque ?? '—'}</TableCell>
+            <TableCell className="text-sm text-foreground">{s.destino}</TableCell>
+            <TableCell className="text-center">
+              <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-bold ring-1 ring-primary/20">
+                {s.horario_consulta ?? '—'}
+              </span>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
