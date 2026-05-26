@@ -31,6 +31,8 @@ interface SolicitacaoViagem {
   telefone_paciente: string | null;
   cpf_acompanhante: string | null;
   cpf_paciente?: string | null;
+  tipo_veiculo?: string | null;
+  motivo?: string | null;
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; data_nascimento?: string | null; }
