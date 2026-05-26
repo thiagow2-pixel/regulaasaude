@@ -125,13 +125,13 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
         collapsed ? 'justify-center' : 'justify-between'
       )}>
         {!collapsed && (
-          <div className="flex items-center gap-2.5 animate-slide-right">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
-              <Shield className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center gap-3 animate-slide-right">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg" style={{ background: 'linear-gradient(135deg, hsl(var(--sidebar-primary)), hsl(var(--primary)))' }}>
+              <HeartPulse className="w-5 h-5 text-white animate-pulse" aria-hidden="true" />
             </div>
             <div>
-              <p className="font-bold text-sm leading-none" style={{ color: 'hsl(var(--sidebar-accent-foreground))' }}>RegulaSaúde</p>
-              <p className="text-xs leading-none mt-0.5 opacity-60">Gestão Municipal</p>
+              <p className="font-extrabold text-sm tracking-tight" style={{ color: 'hsl(var(--sidebar-accent-foreground))' }}>RegulaSaúde</p>
+              <p className="text-[10px] font-medium uppercase tracking-wider opacity-50">SISTEMA GESTÃO</p>
             </div>
           </div>
         )}
