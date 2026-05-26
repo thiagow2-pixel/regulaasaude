@@ -188,10 +188,13 @@ export default function ProgramacaoViagem() {
                   </Card>
                 ) : (
                   <>
-                    <Card className="shadow-card border-border">
-                      <CardHeader className="pb-2 bg-blue-50">
-                        <CardTitle className="text-sm flex items-center gap-2 text-blue-700">
-                          <Sun className="w-4 h-4" />PERÍODO DA MANHÃ — até 11:59
+                    <Card className="shadow-xl border-none overflow-hidden bg-card/50 backdrop-blur-sm">
+                      <CardHeader className="pb-4 bg-primary/5 border-b border-primary/10">
+                        <CardTitle className="text-sm font-bold flex items-center gap-3 text-primary uppercase tracking-widest">
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                            <Sun className="w-4 h-4" />
+                          </div>
+                          PERÍODO DA MANHÃ — até 11:59
                           <span className="ml-auto text-xs font-normal text-muted-foreground">{manha.length} paciente(s)</span>
                         </CardTitle>
                       </CardHeader>
