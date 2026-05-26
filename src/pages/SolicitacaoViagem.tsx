@@ -395,6 +395,8 @@ export default function SolicitacaoViagem() {
       sia_cns_acompanhante: s.sia_cns_acompanhante ?? '',
       sia_cid10: s.sia_cid10 ?? '',
       sia_procedimento: s.sia_procedimento ?? '',
+      tipo_veiculo: s.tipo_veiculo ?? 'comum',
+      motivo: s.motivo ?? '',
     });
     setDialog(true);
   };
