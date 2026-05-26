@@ -450,6 +450,8 @@ export default function SolicitacaoViagem() {
       sia_cns_acompanhante: form.sia_cns_acompanhante || null,
       sia_cid10: form.sia_cid10 || null,
       sia_procedimento: form.sia_procedimento || null,
+      tipo_veiculo: form.tipo_veiculo,
+      motivo: form.motivo || null,
     };
 
     let error;
