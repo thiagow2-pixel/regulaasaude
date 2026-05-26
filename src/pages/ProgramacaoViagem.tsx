@@ -202,10 +202,13 @@ export default function ProgramacaoViagem() {
                         <TabelaViagens items={manha} empty="Nenhuma viagem no período da manhã." />
                       </CardContent>
                     </Card>
-                    <Card className="shadow-card border-border">
-                      <CardHeader className="pb-2 bg-orange-50">
-                        <CardTitle className="text-sm flex items-center gap-2 text-orange-700">
-                          <Moon className="w-4 h-4" />PERÍODO DA TARDE — a partir de 12:00
+                    <Card className="shadow-xl border-none overflow-hidden bg-card/50 backdrop-blur-sm">
+                      <CardHeader className="pb-4 bg-orange-500/5 border-b border-orange-500/10">
+                        <CardTitle className="text-sm font-bold flex items-center gap-3 text-orange-600 uppercase tracking-widest">
+                          <div className="p-2 bg-orange-500/10 rounded-lg">
+                            <Moon className="w-4 h-4" />
+                          </div>
+                          PERÍODO DA TARDE — a partir de 12:00
                           <span className="ml-auto text-xs font-normal text-muted-foreground">{tarde.length} paciente(s)</span>
                         </CardTitle>
                       </CardHeader>
