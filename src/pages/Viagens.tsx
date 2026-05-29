@@ -123,6 +123,7 @@ export default function Viagens() {
       horario_consulta: form.horario_consulta,
       data_saida: `${form.data_saida}T${form.horario_consulta}:00`,
       status: 'programada',
+      tipo_veiculo: form.tipo_veiculo,
     } as any);
     if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
     else {
