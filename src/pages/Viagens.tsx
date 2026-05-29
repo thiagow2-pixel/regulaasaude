@@ -62,6 +62,7 @@ export default function Viagens() {
     local_embarque: '',
     horario_consulta: '',
     data_saida: new Date().toISOString().slice(0, 10),
+    tipo_veiculo: 'Carro Baixo',
   };
   const [form, setForm] = useState(emptyForm);
 
