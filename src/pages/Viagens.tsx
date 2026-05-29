@@ -258,6 +258,11 @@ export default function Viagens() {
                       <TableCell className="text-sm">{s.destino}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{s.cidade_destino ?? '—'}</TableCell>
                       <TableCell className="text-center">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border">
+                          {s.tipo_veiculo || 'Não inf.'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-center">
                         <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                           (s.horario_consulta ?? '00:00') >= '12:00'
                             ? 'bg-orange-100 text-orange-700'
