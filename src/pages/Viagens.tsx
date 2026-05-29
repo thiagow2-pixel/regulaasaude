@@ -24,6 +24,7 @@ interface SolicitacaoViagem {
   horario_consulta: string | null;
   data_saida: string | null;
   municipio_id: string;
+  tipo_veiculo: string | null;
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; }
