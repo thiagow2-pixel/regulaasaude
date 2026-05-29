@@ -331,6 +331,7 @@ export default function Viagens() {
                       <TableHead className="print:text-black">Local de Embarque</TableHead>
                       <TableHead className="print:text-black">Destino / Hospital</TableHead>
                       <TableHead className="print:text-black">Cidade</TableHead>
+                      <TableHead className="text-center print:text-black">Tipo</TableHead>
                       <TableHead className="text-center print:text-black">Horário Consulta</TableHead>
                     </TableRow>
                   </TableHeader>
