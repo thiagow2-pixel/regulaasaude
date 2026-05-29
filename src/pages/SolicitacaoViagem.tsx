@@ -309,7 +309,7 @@ export default function SolicitacaoViagem() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente')
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
@@ -678,6 +678,7 @@ export default function SolicitacaoViagem() {
                   onChange={e => setForm(f => ({ ...f, tipo_veiculo: e.target.value }))}
                 >
                   <option value="comum">🚐 Comum (Van/Ônibus)</option>
+                  <option value="carro_baixo">🚗 Carro Baixo</option>
                   <option value="separado">🚗 Carro Separado</option>
                   <option value="ambulancia">🚑 Ambulância</option>
                 </select>
