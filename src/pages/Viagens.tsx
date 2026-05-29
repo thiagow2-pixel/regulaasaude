@@ -179,7 +179,7 @@ export default function Viagens() {
           </h1>
           <p className="text-muted-foreground mt-1">Solicitação e programação de viagens de pacientes</p>
         </div>
-        <Button onClick={() => { setForm(emptyForm); setBuscaPaciente(''); setPacienteSelecionado(null); setDialog(true); }} className="gap-2">
+        <Button onClick={() => { setForm({ ...emptyForm }); setBuscaPaciente(''); setPacienteSelecionado(null); setDialog(true); }} className="gap-2">
           <Plus className="w-4 h-4" />Nova Solicitação
         </Button>
       </div>
