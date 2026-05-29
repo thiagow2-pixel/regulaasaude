@@ -346,6 +346,7 @@ export default function Viagens() {
                         <TableCell className="text-sm print:text-black">{s.local_embarque ?? '—'}</TableCell>
                         <TableCell className="text-sm print:text-black">{s.destino}</TableCell>
                         <TableCell className="text-sm print:text-black">{s.cidade_destino ?? '—'}</TableCell>
+                        <TableCell className="text-center text-xs print:text-black">{s.tipo_veiculo || '—'}</TableCell>
                         <TableCell className="text-center font-bold print:text-black">{s.horario_consulta ?? '—'}</TableCell>
                       </TableRow>
                     ))}
