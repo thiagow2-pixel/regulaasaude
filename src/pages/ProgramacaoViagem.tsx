@@ -269,7 +269,7 @@ export default function ProgramacaoViagem() {
                                {s.sia_cns_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CNS: {s.sia_cns_acompanhante}</span>}
                             </td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111', fontSize: '10px' }}>
-                              <span style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>{s.tipo_veiculo === 'ambulancia' ? '🚑 Amb.' : s.tipo_veiculo === 'separado' ? '🚗 Sep.' : '🚌 Comum'}</span>
+                              <span style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>{s.tipo_veiculo === 'ambulancia' ? '🚑 Amb.' : s.tipo_veiculo === 'separado' ? '🚗 Sep.' : s.tipo_veiculo === 'carro_baixo' ? '🚗 Carro Baixo' : '🚌 Comum'}</span>
                               {s.motivo && <span style={{ display: 'block', fontSize: '9px', color: '#666', fontStyle: 'italic' }}>{s.motivo}</span>}
                             </td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
