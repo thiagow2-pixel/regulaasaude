@@ -24,6 +24,7 @@ interface SolicitacaoViagem {
   horario_consulta: string | null;
   data_saida: string | null;
   municipio_id: string;
+  tipo_veiculo: string | null;
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; }
@@ -61,6 +62,7 @@ export default function Viagens() {
     local_embarque: '',
     horario_consulta: '',
     data_saida: new Date().toISOString().slice(0, 10),
+    tipo_veiculo: 'Carro Baixo',
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -74,7 +76,7 @@ export default function Viagens() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id')
+      .select('id, nome_paciente, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, tipo_veiculo')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
@@ -121,6 +123,7 @@ export default function Viagens() {
       horario_consulta: form.horario_consulta,
       data_saida: `${form.data_saida}T${form.horario_consulta}:00`,
       status: 'programada',
+      tipo_veiculo: form.tipo_veiculo,
     } as any);
     if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
     else {
@@ -234,6 +237,7 @@ export default function Viagens() {
                     <TableHead>Local de Embarque</TableHead>
                     <TableHead>Destino / Hospital</TableHead>
                     <TableHead>Cidade</TableHead>
+                    <TableHead className="text-center">Tipo de Viagem</TableHead>
                     <TableHead className="text-center">Horário Consulta</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
@@ -253,6 +257,11 @@ export default function Viagens() {
                       <TableCell className="text-sm text-muted-foreground">{s.local_embarque ?? '—'}</TableCell>
                       <TableCell className="text-sm">{s.destino}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{s.cidade_destino ?? '—'}</TableCell>
+                      <TableCell className="text-center">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border">
+                          {s.tipo_veiculo || 'Não inf.'}
+                        </span>
+                      </TableCell>
                       <TableCell className="text-center">
                         <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                           (s.horario_consulta ?? '00:00') >= '12:00'
@@ -322,6 +331,7 @@ export default function Viagens() {
                       <TableHead className="print:text-black">Local de Embarque</TableHead>
                       <TableHead className="print:text-black">Destino / Hospital</TableHead>
                       <TableHead className="print:text-black">Cidade</TableHead>
+                      <TableHead className="text-center print:text-black">Tipo</TableHead>
                       <TableHead className="text-center print:text-black">Horário Consulta</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -336,6 +346,7 @@ export default function Viagens() {
                         <TableCell className="text-sm print:text-black">{s.local_embarque ?? '—'}</TableCell>
                         <TableCell className="text-sm print:text-black">{s.destino}</TableCell>
                         <TableCell className="text-sm print:text-black">{s.cidade_destino ?? '—'}</TableCell>
+                        <TableCell className="text-center text-xs print:text-black">{s.tipo_veiculo || '—'}</TableCell>
                         <TableCell className="text-center font-bold print:text-black">{s.horario_consulta ?? '—'}</TableCell>
                       </TableRow>
                     ))}
@@ -362,6 +373,7 @@ export default function Viagens() {
                       <TableHead className="print:text-black">Local de Embarque</TableHead>
                       <TableHead className="print:text-black">Destino / Hospital</TableHead>
                       <TableHead className="print:text-black">Cidade</TableHead>
+                      <TableHead className="text-center print:text-black">Tipo</TableHead>
                       <TableHead className="text-center print:text-black">Horário Consulta</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -376,6 +388,7 @@ export default function Viagens() {
                         <TableCell className="text-sm print:text-black">{s.local_embarque ?? '—'}</TableCell>
                         <TableCell className="text-sm print:text-black">{s.destino}</TableCell>
                         <TableCell className="text-sm print:text-black">{s.cidade_destino ?? '—'}</TableCell>
+                        <TableCell className="text-center text-xs print:text-black">{s.tipo_veiculo || '—'}</TableCell>
                         <TableCell className="text-center font-bold print:text-black">{s.horario_consulta ?? '—'}</TableCell>
                       </TableRow>
                     ))}
@@ -445,6 +458,21 @@ export default function Viagens() {
                   Período: {form.horario_consulta < '12:00' ? '☀️ Manhã' : '🌙 Tarde'}
                 </p>
               )}
+            </div>
+
+            {/* Tipo de Viagem */}
+            <div className="space-y-1.5">
+              <Label>Tipo de Viagem *</Label>
+              <select 
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={form.tipo_veiculo}
+                onChange={e => setForm(f => ({ ...f, tipo_veiculo: e.target.value }))}
+              >
+                <option value="Carro Baixo">Carro Baixo</option>
+                <option value="Van">Van</option>
+                <option value="Ônibus">Ônibus</option>
+                <option value="Ambulância">Ambulância</option>
+              </select>
             </div>
 
             {/* Local de embarque */}
