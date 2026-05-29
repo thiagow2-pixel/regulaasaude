@@ -76,7 +76,7 @@ export default function Viagens() {
     const dia = data ?? dataSelecionada;
     const { data: rows } = await supabase
       .from('viagens')
-      .select('id, nome_paciente, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id')
+      .select('id, nome_paciente, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, tipo_veiculo')
       .gte('data_saida', `${dia}T00:00:00`)
       .lte('data_saida', `${dia}T23:59:59`)
       .order('horario_consulta', { ascending: true });
