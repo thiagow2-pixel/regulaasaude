@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   MapPin, Plus, RefreshCw, Printer, Sun, Moon,
   Calendar, Loader2, Trash2, Users
@@ -463,16 +464,20 @@ export default function Viagens() {
             {/* Tipo de Viagem */}
             <div className="space-y-1.5">
               <Label>Tipo de Viagem *</Label>
-              <select 
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                value={form.tipo_veiculo}
-                onChange={e => setForm(f => ({ ...f, tipo_veiculo: e.target.value }))}
+              <Select 
+                value={form.tipo_veiculo} 
+                onValueChange={v => setForm(f => ({ ...f, tipo_veiculo: v }))}
               >
-                <option value="Carro Baixo">Carro Baixo</option>
-                <option value="Van">Van</option>
-                <option value="Ônibus">Ônibus</option>
-                <option value="Ambulância">Ambulância</option>
-              </select>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecione o tipo..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Carro Baixo">Carro Baixo</SelectItem>
+                  <SelectItem value="Van">Van</SelectItem>
+                  <SelectItem value="Ônibus">Ônibus</SelectItem>
+                  <SelectItem value="Ambulância">Ambulância</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Local de embarque */}
