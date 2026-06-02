@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import {
   Plus, Search, Filter, Users, Edit, Trash2, Eye,
   ChevronLeft, ChevronRight, Phone, Calendar, UserCheck,
-  AlertTriangle, Copy, ArrowRight
+  AlertTriangle, Copy, ArrowRight, RefreshCw
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import { normalizeString } from '@/lib/utils';
