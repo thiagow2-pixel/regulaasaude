@@ -300,20 +300,26 @@ export default function SolicitacaoViagem() {
 
   const buscarDuplicidades = async () => {
     setLoadingDuplicidades(true);
-    const { data, error } = await supabase.from('pacientes').select('nome');
+    const { data, error } = await supabase.from('pacientes').select('nome, cpf');
     if (data) {
-      const counts: Record<string, number> = {};
+      const counts: Record<string, { count: number; cpfs: Set<string> }> = {};
       data.forEach(p => {
         if (p.nome) {
           const nome = p.nome.trim().toUpperCase();
-          counts[nome] = (counts[nome] || 0) + 1;
+          if (!counts[nome]) counts[nome] = { count: 0, cpfs: new Set() };
+          counts[nome].count++;
+          if (p.cpf) counts[nome].cpfs.add(p.cpf);
         }
       });
       const dups = Object.entries(counts)
-        .filter(([_, count]) => count > 1)
-        .map(([nome, count]) => ({ nome, count }))
+        .filter(([_, info]) => info.count > 1)
+        .map(([nome, info]) => ({ 
+          nome, 
+          count: info.count, 
+          cpf: Array.from(info.cpfs).join(', ') || 'Sem CPF'
+        }))
         .sort((a, b) => b.count - a.count);
-      setDuplicidades(dups);
+      setDuplicidades(dups as any);
     }
     setLoadingDuplicidades(false);
   };
@@ -792,13 +798,15 @@ export default function SolicitacaoViagem() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nome do Paciente</TableHead>
+                      <TableHead>CPF(s) Relacionado(s)</TableHead>
                       <TableHead className="text-right">Ocorrências</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {duplicidades.map((d, i) => (
+                    {duplicidades.map((d: any, i) => (
                       <TableRow key={i}>
                         <TableCell className="font-medium">{d.nome}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{d.cpf}</TableCell>
                         <TableCell className="text-right">
                           <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-100">
                             {d.count}x
