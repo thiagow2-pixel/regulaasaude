@@ -174,6 +174,33 @@ export default function Pacientes() {
     }
   };
 
+  const unificarAutomatico = async () => {
+    // Apenas unifica se tiver Nome, Data Nasc e CPF preenchidos e idênticos
+    const perfeitos = dupsList.filter(d => d.nome && d.data_nascimento && d.cpf);
+    if (perfeitos.length === 0) {
+      toast({ title: 'Nenhuma duplicidade perfeita encontrada', description: 'Duplicidades perfeitas são as que possuem Nome, CPF e Data de Nascimento idênticos.' });
+      return;
+    }
+
+    if (!confirm(`Deseja unificar automaticamente ${perfeitos.length} grupos de pacientes com dados idênticos?`)) return;
+
+    setMerging(true);
+    let totalUnidos = 0;
+    try {
+      for (const grupo of perfeitos) {
+        // Mantém o primeiro ID, une os outros
+        await unirPacientes(grupo.ids[0], grupo.ids.slice(1));
+        totalUnidos++;
+      }
+      toast({ title: `${totalUnidos} grupos unificados com sucesso!` });
+      buscarDuplicidades();
+    } catch (e: any) {
+      toast({ title: 'Erro na unificação automática', description: e.message, variant: 'destructive' });
+    } finally {
+      setMerging(false);
+    }
+  };
+
   const unirPacientes = async (targetId: string, sourceIds: string[]) => {
     setMerging(true);
     try {
@@ -656,6 +683,11 @@ export default function Pacientes() {
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-500" /> Pacientes Duplicados
             </DialogTitle>
+            {!selectedDupsName && dupsList.some(d => d.nome && d.data_nascimento && d.cpf) && (
+              <Button size="xs" variant="outline" onClick={unificarAutomatico} className="ml-auto text-[10px] h-7 border-primary text-primary hover:bg-primary/5">
+                <RefreshCw className={`w-3 h-3 mr-1 ${merging ? 'animate-spin' : ''}`} /> Unificação Automática (Dados Idênticos)
+              </Button>
+            )}
           </DialogHeader>
 
           {selectedDupsName ? (
