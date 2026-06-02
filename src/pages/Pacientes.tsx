@@ -296,9 +296,15 @@ export default function Pacientes() {
             {data?.count ?? 0} paciente{(data?.count ?? 0) !== 1 ? 's' : ''} cadastrado{(data?.count ?? 0) !== 1 ? 's' : ''}
           </p>
         </div>
-        <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
-          <Plus className="w-4 h-4" /> Novo Paciente
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={buscarDuplicidades} disabled={loadingDups} className="gap-2">
+            {loadingDups ? <RefreshCw className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4 text-amber-500" />}
+            Duplicidades
+          </Button>
+          <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+            <Plus className="w-4 h-4" /> Novo Paciente
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
