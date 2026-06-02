@@ -278,6 +278,29 @@ export default function SolicitacaoViagem() {
   const [acompanhanteCadastrado, setAcompanhanteCadastrado] = useState(false);
 
   const [expandirSIA, setExpandirSIA] = useState(false);
+  const [duplicidades, setDuplicidades] = useState<{ nome: string; count: number }[]>([]);
+  const [showDuplicidades, setShowDuplicidades] = useState(false);
+  const [loadingDuplicidades, setLoadingDuplicidades] = useState(false);
+
+  const buscarDuplicidades = async () => {
+    setLoadingDuplicidades(true);
+    const { data, error } = await supabase.from('pacientes').select('nome');
+    if (data) {
+      const counts: Record<string, number> = {};
+      data.forEach(p => {
+        if (p.nome) {
+          const nome = p.nome.trim().toUpperCase();
+          counts[nome] = (counts[nome] || 0) + 1;
+        }
+      });
+      const dups = Object.entries(counts)
+        .filter(([_, count]) => count > 1)
+        .map(([nome, count]) => ({ nome, count }))
+        .sort((a, b) => b.count - a.count);
+      setDuplicidades(dups);
+    }
+    setLoadingDuplicidades(false);
+  };
 
   const emptyForm = {
     nome_paciente: '',
