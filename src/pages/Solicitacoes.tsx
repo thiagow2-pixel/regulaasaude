@@ -656,11 +656,11 @@ export default function Solicitacoes() {
       };
 
       // ── 1) Pré-carregar TODOS os pacientes do município ──
-      const allPacs: Array<{ id: string; cpf: string | null; cns: string | null; nome: string }> = [];
+      const allPacs: Array<{ id: string; cpf: string | null; cns: string | null; nome: string; data_nascimento: string | null }> = [];
       let off = 0;
       while (true) {
         const { data: batch } = await supabase
-          .from('pacientes').select('id, cpf, cns, nome')
+          .from('pacientes').select('id, cpf, cns, nome, data_nascimento')
           .eq('municipio_id', profile.municipio_id!)
           .range(off, off + 999);
         if (!batch || batch.length === 0) break;
@@ -669,14 +669,25 @@ export default function Solicitacoes() {
         off += 1000;
       }
 
-      // Indexar para busca O(1)
+      // Indexar para busca eficiente
       const cpfIdx = new Map<string, string>();
       const cnsIdx = new Map<string, string>();
+      const multiIdx = new Map<string, string>(); // Chave: nome|dob|cpf
       const nomeIdx = new Map<string, string>();
+
       for (const p of allPacs) {
-        if (p.cpf) cpfIdx.set(p.cpf.replace(/\D/g, ''), p.id);
-        if (p.cns) cnsIdx.set(p.cns.replace(/\D/g, ''), p.id);
-        nomeIdx.set(p.nome.toLowerCase(), p.id);
+        const normNome = p.nome.toLowerCase().trim();
+        const dob = p.data_nascimento || '';
+        const cpf = p.cpf ? p.cpf.replace(/\D/g, '') : '';
+        const cns = p.cns ? p.cns.replace(/\D/g, '') : '';
+        
+        if (cpf) cpfIdx.set(cpf, p.id);
+        if (cns) cnsIdx.set(cns, p.id);
+        nomeIdx.set(normNome, p.id);
+        
+        // Chave única composta para evitar duplicados mesmo sem documentos únicos
+        const key = `${normNome}|${dob}|${cpf}`;
+        multiIdx.set(key, p.id);
       }
 
       // ── 2) Parsear todas as linhas e coletar pacientes novos ──
@@ -895,7 +906,9 @@ export default function Solicitacoes() {
         const sexoVal = sexoR === 'F' ? 'F' : sexoR === 'M' ? 'M' : null;
 
         // Se paciente não existe, marcar para criação em lote
-        const existingId = (cns && cnsIdx.get(cns)) || (cpf && cpfIdx.get(cpf)) || (nome && nomeIdx.get(nome.toLowerCase()));
+        const normNome = nome.toLowerCase().trim();
+        const comboKey = `${normNome}|${dtNasc}|${cpf}`;
+        const existingId = (cns && cnsIdx.get(cns)) || (cpf && cpfIdx.get(cpf)) || multiIdx.get(comboKey);
         if (!existingId && (cpf || cns || nome)) {
           const key = cpf || cns || nome.toLowerCase();
           if (!newPacsMap.has(key)) {

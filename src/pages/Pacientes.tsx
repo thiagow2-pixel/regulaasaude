@@ -107,7 +107,7 @@ export default function Pacientes() {
   const [filterAtivo, setFilterAtivo] = useState<'todos' | 'ativo' | 'inativo'>('ativo');
   const [showDuplicidades, setShowDuplicidades] = useState(false);
   const [loadingDups, setLoadingDups] = useState(false);
-  const [dupsList, setDupsList] = useState<{ nome: string; count: number; ids: string[] }[]>([]);
+  const [dupsList, setDupsList] = useState<{ nome: string; count: number; ids: string[]; data_nascimento?: string; cpf?: string }[]>([]);
   const [selectedDupsName, setSelectedDupsName] = useState<string | null>(null);
   const [selectedDupsRecords, setSelectedDupsRecords] = useState<Paciente[]>([]);
   const [loadingRecords, setLoadingRecords] = useState(false);
@@ -131,24 +131,36 @@ export default function Pacientes() {
     setLoadingDups(true);
     try {
       // Busca todos os nomes para processar em memória
-      const { data } = await supabase.from('pacientes').select('id, nome').eq('ativo', true);
+      const { data } = await supabase.from('pacientes').select('id, nome, data_nascimento, cpf').eq('ativo', true);
       if (data) {
-        const counts: Record<string, { count: number; ids: string[] }> = {};
+        const counts: Record<string, { count: number; ids: string[]; originalName: string; dob?: string; cpf?: string }> = {};
         data.forEach(p => {
-          const norm = normalizeString(p.nome);
-          if (!counts[norm]) counts[norm] = { count: 0, ids: [] };
-          counts[norm].count++;
-          counts[norm].ids.push(p.id);
-          // Armazena o nome original (primeiro encontrado)
-          if (counts[norm].count === 1) (counts[norm] as any).originalName = p.nome;
+          const normName = normalizeString(p.nome);
+          const dob = p.data_nascimento || '';
+          const cpf = p.cpf || '';
+          const key = `${normName}|${dob}|${cpf}`;
+          
+          if (!counts[key]) {
+            counts[key] = { 
+              count: 0, 
+              ids: [], 
+              originalName: p.nome,
+              dob: p.data_nascimento || undefined,
+              cpf: p.cpf || undefined
+            };
+          }
+          counts[key].count++;
+          counts[key].ids.push(p.id);
         });
 
         const list = Object.entries(counts)
           .filter(([_, info]) => info.count > 1)
           .map(([_, info]) => ({
-            nome: (info as any).originalName,
+            nome: info.originalName,
             count: info.count,
-            ids: info.ids
+            ids: info.ids,
+            data_nascimento: info.dob,
+            cpf: info.cpf
           }))
           .sort((a, b) => b.count - a.count);
         
@@ -159,6 +171,33 @@ export default function Pacientes() {
       toast({ title: 'Erro ao buscar duplicidades', variant: 'destructive' });
     } finally {
       setLoadingDups(false);
+    }
+  };
+
+  const unificarAutomatico = async () => {
+    // Apenas unifica se tiver Nome, Data Nasc e CPF preenchidos e idênticos
+    const perfeitos = dupsList.filter(d => d.nome && d.data_nascimento && d.cpf);
+    if (perfeitos.length === 0) {
+      toast({ title: 'Nenhuma duplicidade perfeita encontrada', description: 'Duplicidades perfeitas são as que possuem Nome, CPF e Data de Nascimento idênticos.' });
+      return;
+    }
+
+    if (!confirm(`Deseja unificar automaticamente ${perfeitos.length} grupos de pacientes com dados idênticos?`)) return;
+
+    setMerging(true);
+    let totalUnidos = 0;
+    try {
+      for (const grupo of perfeitos) {
+        // Mantém o primeiro ID, une os outros
+        await unirPacientes(grupo.ids[0], grupo.ids.slice(1));
+        totalUnidos++;
+      }
+      toast({ title: `${totalUnidos} grupos unificados com sucesso!` });
+      buscarDuplicidades();
+    } catch (e: any) {
+      toast({ title: 'Erro na unificação automática', description: e.message, variant: 'destructive' });
+    } finally {
+      setMerging(false);
     }
   };
 
@@ -644,6 +683,11 @@ export default function Pacientes() {
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-500" /> Pacientes Duplicados
             </DialogTitle>
+            {!selectedDupsName && dupsList.some(d => d.nome && d.data_nascimento && d.cpf) && (
+              <Button size="sm" variant="outline" onClick={unificarAutomatico} className="ml-auto text-[10px] h-7 border-primary text-primary hover:bg-primary/5">
+                <RefreshCw className={`w-3 h-3 mr-1 ${merging ? 'animate-spin' : ''}`} /> Unificação Automática (Dados Idênticos)
+              </Button>
+            )}
           </DialogHeader>
 
           {selectedDupsName ? (
@@ -700,8 +744,9 @@ export default function Pacientes() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Nome do Paciente</TableHead>
-                    <TableHead className="text-center">Quantidade</TableHead>
+                    <TableHead>Paciente</TableHead>
+                    <TableHead>CPF / Data Nasc.</TableHead>
+                    <TableHead className="text-center">Registros</TableHead>
                     <TableHead className="text-right">Ação</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -714,10 +759,16 @@ export default function Pacientes() {
                     </TableRow>
                   ) : (
                     dupsList.map(dup => (
-                      <TableRow key={dup.nome}>
+                      <TableRow key={`${dup.nome}-${dup.data_nascimento}-${dup.cpf}`}>
                         <TableCell className="font-medium">{dup.nome}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {dup.cpf ? formatCPF(dup.cpf) : 'Sem CPF'} <br/>
+                          {dup.data_nascimento ? fmtDate(dup.data_nascimento) : 'Sem Data'}
+                        </TableCell>
                         <TableCell className="text-center">
-                          <Badge variant="secondary">{dup.count} registros</Badge>
+                          <Badge variant="secondary" className="bg-amber-100 text-amber-700 border-amber-200">
+                            {dup.count} duplicados
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-right">
                           <Button size="sm" variant="ghost" onClick={() => carregarRegistrosDuplicados(dup.nome, dup.ids)}>
