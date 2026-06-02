@@ -673,6 +673,7 @@ export default function Solicitacoes() {
       const cpfIdx = new Map<string, string>();
       const cnsIdx = new Map<string, string>();
       const multiIdx = new Map<string, string>(); // Chave: nome|dob|cpf
+      const nomeIdx = new Map<string, string>();
 
       for (const p of allPacs) {
         const normNome = p.nome.toLowerCase().trim();
@@ -682,6 +683,7 @@ export default function Solicitacoes() {
         
         if (cpf) cpfIdx.set(cpf, p.id);
         if (cns) cnsIdx.set(cns, p.id);
+        nomeIdx.set(normNome, p.id);
         
         // Chave única composta para evitar duplicados mesmo sem documentos únicos
         const key = `${normNome}|${dob}|${cpf}`;
