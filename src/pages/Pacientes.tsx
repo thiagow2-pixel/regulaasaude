@@ -19,9 +19,11 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import {
   Plus, Search, Filter, Users, Edit, Trash2, Eye,
-  ChevronLeft, ChevronRight, Phone, Calendar, UserCheck
+  ChevronLeft, ChevronRight, Phone, Calendar, UserCheck,
+  AlertTriangle, Copy, ArrowRight
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+import { normalizeString } from '@/lib/utils';
 
 // Mask helpers — display only, values are stripped before save
 const maskCPF = (v: string) => v.replace(/\D/g, '').slice(0, 11)
