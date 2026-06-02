@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle, Search } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { normalizeString } from '@/lib/utils';
 
 interface SolicitacaoViagem {
   id: string;
