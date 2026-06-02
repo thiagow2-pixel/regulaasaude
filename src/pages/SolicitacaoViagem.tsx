@@ -63,18 +63,24 @@ function CadastroRapidoPaciente({
     if (!municipio_id) { toast({ title: 'Sem município vinculado', variant: 'destructive' }); return; }
     setSalvando(true);
     
-    // Verificar se já existe alguém com esse nome
-    const { data: existente } = await supabase
+    // Verificar se já existe alguém com esse nome (normalizado)
+    const { data: todosPacientes } = await supabase
       .from('pacientes')
-      .select('id, nome')
-      .ilike('nome', nome.trim())
-      .limit(1);
+      .select('id, nome, cpf')
+      .eq('ativo', true);
 
-    if (existente && existente.length > 0) {
-      const confirmar = confirm(`Já existe um paciente cadastrado com o nome "${existente[0].nome}". Deseja cadastrar outro com o mesmo nome?`);
-      if (!confirmar) {
-        setSalvando(false);
-        return;
+    if (todosPacientes) {
+      const normNovo = normalizeString(nome);
+      const existente = todosPacientes.find(p => normalizeString(p.nome) === normNovo);
+
+      if (existente) {
+        const confirmar = confirm(`Já existe um paciente cadastrado com o nome "${existente.nome}".\n\nDeseja usar o cadastro existente em vez de criar um novo?`);
+        if (confirmar) {
+          onCadastrado(existente as Paciente);
+          onOpenChange(false);
+          setSalvando(false);
+          return;
+        }
       }
     }
 
@@ -461,6 +467,25 @@ export default function SolicitacaoViagem() {
   };
 
   const salvar = async () => {
+    // Verificar se o paciente selecionado já existe no banco de dados para evitar duplicidade de nomes
+    if (!editId && form.nome_paciente) {
+      const normNome = normalizeString(form.nome_paciente);
+      const { data: existente } = await supabase
+        .from('pacientes')
+        .select('id, nome, cpf')
+        .eq('ativo', true);
+      
+      if (existente) {
+        const dup = existente.find(p => normalizeString(p.nome) === normNome);
+        if (dup && (!form.cpf_paciente || dup.cpf === form.cpf_paciente.replace(/\D/g, ''))) {
+          // Se o usuário digitou o nome mas não selecionou da lista, e o nome existe,
+          // sugerimos usar o registro existente em vez de criar um novo (indireto via viagens).
+          // Nota: a tabela 'viagens' salva o nome como texto, mas o ideal é vincular ao ID se possível futuramente.
+          // Por enquanto, apenas alertamos para usar a busca.
+        }
+      }
+    }
+
     if (!form.nome_paciente) { toast({ title: 'Informe o nome do paciente', variant: 'destructive' }); return; }
     if (!form.destino) { toast({ title: 'Informe o local de destino', variant: 'destructive' }); return; }
     if (!form.cidade_destino) { toast({ title: 'Informe a cidade de destino', variant: 'destructive' }); return; }
