@@ -657,6 +657,11 @@ export default function SolicitacaoViagem() {
                 </TableCell></TableRow>
               ) : solicitacoes.map(s => (
                 <TableRow key={s.id} className="hover:bg-muted/30">
+                  {isBuscaGlobal && (
+                    <TableCell className="text-xs font-medium text-primary">
+                      {s.data_saida ? dataBR(s.data_saida) : '—'}
+                    </TableCell>
+                  )}
                   <TableCell className="font-medium">{s.nome_paciente ?? '—'}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {s.acompanhante ? (
