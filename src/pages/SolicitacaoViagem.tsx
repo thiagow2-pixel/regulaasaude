@@ -381,8 +381,8 @@ export default function SolicitacaoViagem() {
   // Filtro paciente principal
   useEffect(() => {
     if (buscaPaciente.trim().length < 2) { setPacientesFiltrados([]); setShowDropdown(false); return; }
-    const q = buscaPaciente.toLowerCase();
-    const f = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
+    const q = normalizeString(buscaPaciente);
+    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q));
     setPacientesFiltrados(f.slice(0, 8));
     setShowDropdown(f.length > 0);
   }, [buscaPaciente, pacientes]);
