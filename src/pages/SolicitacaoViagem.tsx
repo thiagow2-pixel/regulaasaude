@@ -575,10 +575,49 @@ export default function SolicitacaoViagem() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Label className="text-sm font-medium">Filtrar por data:</Label>
-        <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-44" />
-        <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada)} className="gap-1.5">
+      <div className="flex flex-col md:flex-row items-start md:items-center gap-4 bg-muted/30 p-4 rounded-lg">
+        <div className="flex items-center gap-3">
+          <Label className="text-sm font-medium whitespace-nowrap">Por data:</Label>
+          <Input 
+            type="date" 
+            value={dataSelecionada} 
+            onChange={e => {
+              setTermoBusca('');
+              handleDataChange(e.target.value);
+            }} 
+            className="w-44 bg-background" 
+          />
+        </div>
+
+        <div className="flex-1 flex items-center gap-2 w-full max-w-md">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por Nome ou CPF..."
+              value={termoBusca}
+              onChange={e => setTermoBusca(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && fetchSolicitacoes(undefined, termoBusca)}
+              className="pl-9 bg-background"
+            />
+          </div>
+          <Button onClick={() => fetchSolicitacoes(undefined, termoBusca)} size="sm">
+            Buscar
+          </Button>
+          {termoBusca && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => {
+                setTermoBusca('');
+                fetchSolicitacoes(dataSelecionada);
+              }}
+            >
+              Limpar
+            </Button>
+          )}
+        </div>
+
+        <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada, termoBusca)} className="gap-1.5 ml-auto">
           <RefreshCw className="w-3.5 h-3.5" />Atualizar
         </Button>
       </div>
@@ -587,7 +626,10 @@ export default function SolicitacaoViagem() {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <Users className="w-4 h-4 text-primary" />
-            Solicitações — {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''} ({solicitacoes.length})
+            {isBuscaGlobal 
+              ? `Resultado da busca: "${termoBusca}" (${solicitacoes.length})`
+              : `Solicitações — ${dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''} (${solicitacoes.length})`
+            }
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
