@@ -297,6 +297,8 @@ export default function SolicitacaoViagem() {
   const [duplicidades, setDuplicidades] = useState<{ nome: string; count: number }[]>([]);
   const [showDuplicidades, setShowDuplicidades] = useState(false);
   const [loadingDuplicidades, setLoadingDuplicidades] = useState(false);
+  const [termoBusca, setTermoBusca] = useState('');
+  const [isBuscaGlobal, setIsBuscaGlobal] = useState(false);
 
   const buscarDuplicidades = async () => {
     setLoadingDuplicidades(true);
