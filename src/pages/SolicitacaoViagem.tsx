@@ -321,23 +321,33 @@ export default function SolicitacaoViagem() {
 
   const buscarDuplicidades = async () => {
     setLoadingDuplicidades(true);
-    const { data, error } = await supabase.from('pacientes').select('nome, cpf');
+    const { data, error } = await supabase.from('pacientes').select('nome, cpf, data_nascimento');
     if (data) {
-      const counts: Record<string, { count: number; cpfs: Set<string> }> = {};
+      const counts: Record<string, { count: number; ids: string[]; originalName: string; dob?: string; cpf?: string }> = {};
       data.forEach(p => {
-        if (p.nome) {
-          const nome = p.nome.trim().toUpperCase();
-          if (!counts[nome]) counts[nome] = { count: 0, cpfs: new Set() };
-          counts[nome].count++;
-          if (p.cpf) counts[nome].cpfs.add(p.cpf);
+        const normName = normalizeString(p.nome || '');
+        const dob = p.data_nascimento || '';
+        const cpf = p.cpf || '';
+        const key = `${normName}|${dob}|${cpf}`;
+        
+        if (!counts[key]) {
+          counts[key] = { 
+            count: 0, 
+            ids: [], 
+            originalName: p.nome || '',
+            dob: p.data_nascimento || undefined,
+            cpf: p.cpf || undefined
+          };
         }
+        counts[key].count++;
       });
       const dups = Object.entries(counts)
         .filter(([_, info]) => info.count > 1)
-        .map(([nome, info]) => ({ 
-          nome, 
+        .map(([_, info]) => ({ 
+          nome: info.originalName, 
           count: info.count, 
-          cpf: Array.from(info.cpfs).join(', ') || 'Sem CPF'
+          cpf: info.cpf ? info.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : 'Sem CPF',
+          data_nascimento: info.dob
         }))
         .sort((a, b) => b.count - a.count);
       setDuplicidades(dups as any);
