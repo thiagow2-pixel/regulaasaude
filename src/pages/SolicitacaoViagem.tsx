@@ -798,13 +798,15 @@ export default function SolicitacaoViagem() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nome do Paciente</TableHead>
+                      <TableHead>CPF(s) Relacionado(s)</TableHead>
                       <TableHead className="text-right">Ocorrências</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {duplicidades.map((d, i) => (
+                    {duplicidades.map((d: any, i) => (
                       <TableRow key={i}>
                         <TableCell className="font-medium">{d.nome}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{d.cpf}</TableCell>
                         <TableCell className="text-right">
                           <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-100">
                             {d.count}x
