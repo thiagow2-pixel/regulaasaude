@@ -525,9 +525,19 @@ export default function SolicitacaoViagem() {
           </h1>
           <p className="text-muted-foreground mt-1">Registre solicitações de transporte para pacientes</p>
         </div>
-        <Button onClick={() => { resetDialog(); setDialog(true); }} className="gap-2">
-          <Plus className="w-4 h-4" />Nova Solicitação
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => { buscarDuplicidades(); setShowDuplicidades(true); }} 
+            className="gap-2 text-orange-600 border-orange-200 hover:bg-orange-50 hover:text-orange-700"
+          >
+            <AlertTriangle className="w-4 h-4" />
+            Duplicidades
+          </Button>
+          <Button onClick={() => { resetDialog(); setDialog(true); }} className="gap-2">
+            <Plus className="w-4 h-4" />Nova Solicitação
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">
