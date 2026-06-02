@@ -746,6 +746,61 @@ export default function SolicitacaoViagem() {
           setCadastroRapidoAberto(null);
         }}
       />
+
+      <Dialog open={showDuplicidades} onOpenChange={setShowDuplicidades}>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-orange-600" />
+              Pacientes com Nomes Duplicados
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-y-auto py-4">
+            {loadingDuplicidades ? (
+              <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+                <Loader2 className="w-8 h-8 animate-spin mb-2" />
+                <p>Analisando base de pacientes...</p>
+              </div>
+            ) : duplicidades.length === 0 ? (
+              <div className="text-center py-10 text-muted-foreground">
+                Nenhuma duplicidade de nome encontrada.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Estes nomes aparecem mais de uma vez no cadastro de pacientes. 
+                  Isso geralmente ocorre quando um paciente é cadastrado novamente em vez de ser selecionado da lista.
+                </p>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nome do Paciente</TableHead>
+                      <TableHead className="text-right">Ocorrências</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {duplicidades.map((d, i) => (
+                      <TableRow key={i}>
+                        <TableCell className="font-medium">{d.nome}</TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-100">
+                            {d.count}x
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter>
+            <Button onClick={() => setShowDuplicidades(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
