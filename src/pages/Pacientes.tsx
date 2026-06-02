@@ -659,9 +659,9 @@ export default function Pacientes() {
               </div>
 
               <div className="space-y-3">
-                {isLoading ? (
+                {loadingRecords ? (
                   <div className="py-8 text-center"><RefreshCw className="w-6 h-6 animate-spin mx-auto" /></div>
-                ) : data?.data?.filter(p => normalizeString(p.nome) === normalizeString(selectedDupsName)).map(pac => (
+                ) : selectedDupsRecords.map(pac => (
                   <Card key={pac.id} className="border-border hover:border-primary/50 transition-colors">
                     <CardContent className="p-4 flex items-center justify-between gap-4">
                       <div className="flex-1 min-w-0">
@@ -669,6 +669,9 @@ export default function Pacientes() {
                         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1"><Copy className="w-3 h-3" /> CPF: {formatCPF(pac.cpf)}</span>
                           <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Nasc: {fmtDate(pac.data_nascimento)}</span>
+                          <span className="flex items-center gap-1"><Badge variant={pac.ativo ? 'default' : 'secondary'} className="text-[10px] h-4">
+                            {pac.ativo ? 'Ativo' : 'Inativo'}
+                          </Badge></span>
                         </div>
                       </div>
                       <Button 
@@ -676,8 +679,8 @@ export default function Pacientes() {
                         className="gradient-primary"
                         disabled={merging}
                         onClick={() => {
-                          const others = dupsList.find(d => normalizeString(d.nome) === normalizeString(selectedDupsName))?.ids || [];
-                          unirPacientes(pac.id, others);
+                          const allIds = dupsList.find(d => normalizeString(d.nome) === normalizeString(selectedDupsName))?.ids || [];
+                          unirPacientes(pac.id, allIds);
                         }}
                       >
                         {merging ? 'Processando...' : 'Manter este'}
@@ -686,12 +689,6 @@ export default function Pacientes() {
                     </CardContent>
                   </Card>
                 ))}
-                {/* Se não encontrou na página atual, mostrar aviso */}
-                {data?.data?.filter(p => normalizeString(p.nome) === normalizeString(selectedDupsName)).length === 0 && (
-                  <div className="py-8 text-center text-muted-foreground italic">
-                    Os registros estão em outras páginas. Use a busca principal para localizar os registros de "{selectedDupsName}" e resolver individualmente, ou navegue nas páginas.
-                  </div>
-                )}
               </div>
             </div>
           ) : (
