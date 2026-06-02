@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle } from 'lucide-react';
+import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle, Search } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
