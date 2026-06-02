@@ -313,47 +313,9 @@ export default function SolicitacaoViagem() {
   const [acompanhanteCadastrado, setAcompanhanteCadastrado] = useState(false);
 
   const [expandirSIA, setExpandirSIA] = useState(false);
-  const [duplicidades, setDuplicidades] = useState<{ nome: string; count: number }[]>([]);
-  const [showDuplicidades, setShowDuplicidades] = useState(false);
-  const [loadingDuplicidades, setLoadingDuplicidades] = useState(false);
   const [termoBusca, setTermoBusca] = useState('');
   const [isBuscaGlobal, setIsBuscaGlobal] = useState(false);
 
-  const buscarDuplicidades = async () => {
-    setLoadingDuplicidades(true);
-    const { data, error } = await supabase.from('pacientes').select('nome, cpf, data_nascimento');
-    if (data) {
-      const counts: Record<string, { count: number; ids: string[]; originalName: string; dob?: string; cpf?: string }> = {};
-      data.forEach(p => {
-        const normName = normalizeString(p.nome || '');
-        const dob = p.data_nascimento || '';
-        const cpf = p.cpf || '';
-        const key = `${normName}|${dob}|${cpf}`;
-        
-        if (!counts[key]) {
-          counts[key] = { 
-            count: 0, 
-            ids: [], 
-            originalName: p.nome || '',
-            dob: p.data_nascimento || undefined,
-            cpf: p.cpf || undefined
-          };
-        }
-        counts[key].count++;
-      });
-      const dups = Object.entries(counts)
-        .filter(([_, info]) => info.count > 1)
-        .map(([_, info]) => ({ 
-          nome: info.originalName, 
-          count: info.count, 
-          cpf: info.cpf ? info.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : 'Sem CPF',
-          data_nascimento: info.dob
-        }))
-        .sort((a, b) => b.count - a.count);
-      setDuplicidades(dups as any);
-    }
-    setLoadingDuplicidades(false);
-  };
 
   const emptyForm = {
     nome_paciente: '',
@@ -609,14 +571,6 @@ export default function SolicitacaoViagem() {
           <p className="text-muted-foreground mt-1">Registre solicitações de transporte para pacientes</p>
         </div>
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            onClick={() => { buscarDuplicidades(); setShowDuplicidades(true); }} 
-            className="gap-2 text-orange-600 border-orange-200 hover:bg-orange-50 hover:text-orange-700"
-          >
-            <AlertTriangle className="w-4 h-4" />
-            Duplicidades
-          </Button>
           <Button onClick={() => { resetDialog(); setDialog(true); }} className="gap-2">
             <Plus className="w-4 h-4" />Nova Solicitação
           </Button>
@@ -878,62 +832,6 @@ export default function SolicitacaoViagem() {
         }}
       />
 
-      <Dialog open={showDuplicidades} onOpenChange={setShowDuplicidades}>
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-orange-600" />
-              Pacientes com Nomes Duplicados
-            </DialogTitle>
-          </DialogHeader>
-          
-          <div className="flex-1 overflow-y-auto py-4">
-            {loadingDuplicidades ? (
-              <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
-                <Loader2 className="w-8 h-8 animate-spin mb-2" />
-                <p>Analisando base de pacientes...</p>
-              </div>
-            ) : duplicidades.length === 0 ? (
-              <div className="text-center py-10 text-muted-foreground">
-                Nenhuma duplicidade de nome encontrada.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Estes nomes aparecem mais de uma vez no cadastro de pacientes. 
-                  Isso geralmente ocorre quando um paciente é cadastrado novamente em vez de ser selecionado da lista.
-                </p>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nome do Paciente</TableHead>
-                      <TableHead>CPF(s) Relacionado(s)</TableHead>
-                      <TableHead className="text-right">Ocorrências</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {duplicidades.map((d: any, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-medium">{d.nome}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{d.cpf}</TableCell>
-                        <TableCell className="text-right">
-                          <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-100">
-                            {d.count}x
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </div>
-          
-          <DialogFooter>
-            <Button onClick={() => setShowDuplicidades(false)}>Fechar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
