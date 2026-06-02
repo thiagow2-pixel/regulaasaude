@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle } from 'lucide-react';
+import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle, Search } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -297,6 +297,8 @@ export default function SolicitacaoViagem() {
   const [duplicidades, setDuplicidades] = useState<{ nome: string; count: number }[]>([]);
   const [showDuplicidades, setShowDuplicidades] = useState(false);
   const [loadingDuplicidades, setLoadingDuplicidades] = useState(false);
+  const [termoBusca, setTermoBusca] = useState('');
+  const [isBuscaGlobal, setIsBuscaGlobal] = useState(false);
 
   const buscarDuplicidades = async () => {
     setLoadingDuplicidades(true);
@@ -349,15 +351,26 @@ export default function SolicitacaoViagem() {
     if (data) setPacientes(data as Paciente[]);
   };
 
-  const fetchSolicitacoes = async (data?: string) => {
+  const fetchSolicitacoes = async (data?: string, search?: string) => {
     setLoading(true);
     const dia = data ?? dataSelecionada;
-    const { data: rows } = await supabase
+    
+    let query = supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo')
-      .gte('data_saida', `${dia}T00:00:00`)
-      .lte('data_saida', `${dia}T23:59:59`)
-      .order('horario_consulta', { ascending: true });
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo');
+
+    if (search && search.trim().length > 0) {
+      setIsBuscaGlobal(true);
+      const s = search.trim();
+      query = query.or(`nome_paciente.ilike.%${s}%,cpf_paciente.ilike.%${s}%`);
+    } else {
+      setIsBuscaGlobal(false);
+      query = query
+        .gte('data_saida', `${dia}T00:00:00`)
+        .lte('data_saida', `${dia}T23:59:59`);
+    }
+
+    const { data: rows } = await query.order('data_saida', { ascending: false }).order('horario_consulta', { ascending: true });
     setSolicitacoes((rows ?? []) as SolicitacaoViagem[]);
     setLoading(false);
   };
@@ -562,10 +575,49 @@ export default function SolicitacaoViagem() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Label className="text-sm font-medium">Filtrar por data:</Label>
-        <Input type="date" value={dataSelecionada} onChange={e => handleDataChange(e.target.value)} className="w-44" />
-        <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada)} className="gap-1.5">
+      <div className="flex flex-col md:flex-row items-start md:items-center gap-4 bg-muted/30 p-4 rounded-lg">
+        <div className="flex items-center gap-3">
+          <Label className="text-sm font-medium whitespace-nowrap">Por data:</Label>
+          <Input 
+            type="date" 
+            value={dataSelecionada} 
+            onChange={e => {
+              setTermoBusca('');
+              handleDataChange(e.target.value);
+            }} 
+            className="w-44 bg-background" 
+          />
+        </div>
+
+        <div className="flex-1 flex items-center gap-2 w-full max-w-md">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por Nome ou CPF..."
+              value={termoBusca}
+              onChange={e => setTermoBusca(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && fetchSolicitacoes(undefined, termoBusca)}
+              className="pl-9 bg-background"
+            />
+          </div>
+          <Button onClick={() => fetchSolicitacoes(undefined, termoBusca)} size="sm">
+            Buscar
+          </Button>
+          {termoBusca && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => {
+                setTermoBusca('');
+                fetchSolicitacoes(dataSelecionada);
+              }}
+            >
+              Limpar
+            </Button>
+          )}
+        </div>
+
+        <Button variant="outline" size="sm" onClick={() => fetchSolicitacoes(dataSelecionada, termoBusca)} className="gap-1.5 ml-auto">
           <RefreshCw className="w-3.5 h-3.5" />Atualizar
         </Button>
       </div>
@@ -574,13 +626,17 @@ export default function SolicitacaoViagem() {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <Users className="w-4 h-4 text-primary" />
-            Solicitações — {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''} ({solicitacoes.length})
+            {isBuscaGlobal 
+              ? `Resultado da busca: "${termoBusca}" (${solicitacoes.length})`
+              : `Solicitações — ${dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''} (${solicitacoes.length})`
+            }
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">
+                {isBuscaGlobal && <TableHead>Data</TableHead>}
                 <TableHead>Paciente</TableHead>
                 <TableHead>Acompanhante</TableHead>
                 <TableHead>Local de Embarque</TableHead>
@@ -592,15 +648,20 @@ export default function SolicitacaoViagem() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-10">
+                <TableRow><TableCell colSpan={isBuscaGlobal ? 8 : 7} className="text-center py-10">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                 </TableCell></TableRow>
               ) : solicitacoes.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
-                  Nenhuma solicitação para esta data.
+                <TableRow><TableCell colSpan={isBuscaGlobal ? 8 : 7} className="text-center py-10 text-muted-foreground">
+                  {isBuscaGlobal ? "Nenhum registro encontrado para esta busca." : "Nenhuma solicitação para esta data."}
                 </TableCell></TableRow>
               ) : solicitacoes.map(s => (
                 <TableRow key={s.id} className="hover:bg-muted/30">
+                  {isBuscaGlobal && (
+                    <TableCell className="text-xs font-medium text-primary">
+                      {s.data_saida ? dataBR(s.data_saida) : '—'}
+                    </TableCell>
+                  )}
                   <TableCell className="font-medium">{s.nome_paciente ?? '—'}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {s.acompanhante ? (
