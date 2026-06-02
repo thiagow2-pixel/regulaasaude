@@ -744,7 +744,7 @@ export default function Pacientes() {
                       </Button>
                     </CardContent>
                   </Card>
-                ))}
+                )})}
               </div>
             </div>
           ) : (
