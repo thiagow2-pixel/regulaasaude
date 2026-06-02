@@ -720,12 +720,7 @@ export default function Pacientes() {
                           <Badge variant="secondary">{dup.count} registros</Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="ghost" onClick={() => {
-                            // Ao selecionar, já filtra a busca principal para facilitar
-                            setSearch(dup.nome);
-                            setPage(0);
-                            setSelectedDupsName(dup.nome);
-                          }}>
+                          <Button size="sm" variant="ghost" onClick={() => carregarRegistrosDuplicados(dup.nome, dup.ids)}>
                             Resolver <ChevronRight className="w-4 h-4 ml-1" />
                           </Button>
                         </TableCell>
