@@ -351,15 +351,26 @@ export default function SolicitacaoViagem() {
     if (data) setPacientes(data as Paciente[]);
   };
 
-  const fetchSolicitacoes = async (data?: string) => {
+  const fetchSolicitacoes = async (data?: string, search?: string) => {
     setLoading(true);
     const dia = data ?? dataSelecionada;
-    const { data: rows } = await supabase
+    
+    let query = supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo')
-      .gte('data_saida', `${dia}T00:00:00`)
-      .lte('data_saida', `${dia}T23:59:59`)
-      .order('horario_consulta', { ascending: true });
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo');
+
+    if (search && search.trim().length > 0) {
+      setIsBuscaGlobal(true);
+      const s = search.trim();
+      query = query.or(`nome_paciente.ilike.%${s}%,cpf_paciente.ilike.%${s}%`);
+    } else {
+      setIsBuscaGlobal(false);
+      query = query
+        .gte('data_saida', `${dia}T00:00:00`)
+        .lte('data_saida', `${dia}T23:59:59`);
+    }
+
+    const { data: rows } = await query.order('data_saida', { ascending: false }).order('horario_consulta', { ascending: true });
     setSolicitacoes((rows ?? []) as SolicitacaoViagem[]);
     setLoading(false);
   };
