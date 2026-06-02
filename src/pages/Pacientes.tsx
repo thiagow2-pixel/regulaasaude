@@ -621,6 +621,110 @@ export default function Pacientes() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Duplicidades Dialog */}
+      <Dialog open={showDuplicidades} onOpenChange={setShowDuplicidades}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-500" /> Pacientes Duplicados
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedDupsName ? (
+            <div className="space-y-4">
+              <Button variant="ghost" size="sm" onClick={() => setSelectedDupsName(null)} className="mb-2">
+                <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para a lista
+              </Button>
+              <div className="bg-muted/50 p-4 rounded-lg border border-border">
+                <h3 className="font-semibold text-lg mb-1">Unindo registros para: {selectedDupsName}</h3>
+                <p className="text-sm text-muted-foreground">
+                  Escolha qual registro deseja **MANTER**. Os demais serão inativados e seus históricos serão transferidos para o registro mantido.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {isLoading ? (
+                  <div className="py-8 text-center"><RefreshCw className="w-6 h-6 animate-spin mx-auto" /></div>
+                ) : data?.data?.filter(p => normalizeString(p.nome) === normalizeString(selectedDupsName)).map(pac => (
+                  <Card key={pac.id} className="border-border hover:border-primary/50 transition-colors">
+                    <CardContent className="p-4 flex items-center justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{pac.nome}</p>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><Copy className="w-3 h-3" /> CPF: {formatCPF(pac.cpf)}</span>
+                          <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Nasc: {fmtDate(pac.data_nascimento)}</span>
+                        </div>
+                      </div>
+                      <Button 
+                        size="sm" 
+                        className="gradient-primary"
+                        disabled={merging}
+                        onClick={() => {
+                          const others = dupsList.find(d => normalizeString(d.nome) === normalizeString(selectedDupsName))?.ids || [];
+                          unirPacientes(pac.id, others);
+                        }}
+                      >
+                        {merging ? 'Processando...' : 'Manter este'}
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+                {/* Se não encontrou na página atual, mostrar aviso */}
+                {data?.data?.filter(p => normalizeString(p.nome) === normalizeString(selectedDupsName)).length === 0 && (
+                  <div className="py-8 text-center text-muted-foreground italic">
+                    Os registros estão em outras páginas. Use a busca principal para localizar os registros de "{selectedDupsName}" e resolver individualmente, ou navegue nas páginas.
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Foram encontrados os seguintes nomes com múltiplos cadastros. Clique em um nome para resolver as duplicidades.
+              </p>
+              
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome do Paciente</TableHead>
+                    <TableHead className="text-center">Quantidade</TableHead>
+                    <TableHead className="text-right">Ação</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dupsList.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground italic">
+                        Nenhuma duplicidade encontrada no momento.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    dupsList.map(dup => (
+                      <TableRow key={dup.nome}>
+                        <TableCell className="font-medium">{dup.nome}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant="secondary">{dup.count} registros</Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="ghost" onClick={() => {
+                            // Ao selecionar, já filtra a busca principal para facilitar
+                            setSearch(dup.nome);
+                            setPage(0);
+                            setSelectedDupsName(dup.nome);
+                          }}>
+                            Resolver <ChevronRight className="w-4 h-4 ml-1" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
