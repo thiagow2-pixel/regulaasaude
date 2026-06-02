@@ -354,7 +354,7 @@ export default function SolicitacaoViagem() {
     if (search && search.trim().length > 0) {
       setIsBuscaGlobal(true);
       const s = search.trim();
-      query = query.or(`nome_paciente.ilike.%${s}%,cpf_paciente.ilike.%${s}%`);
+      query = query.or(`nome_paciente.ilike.%${s}%,cpf_paciente.ilike.%${s}%,sia_cns_paciente.ilike.%${s}%`);
     } else {
       setIsBuscaGlobal(false);
       query = query
