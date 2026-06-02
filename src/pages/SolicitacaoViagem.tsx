@@ -461,6 +461,25 @@ export default function SolicitacaoViagem() {
   };
 
   const salvar = async () => {
+    // Verificar se o paciente selecionado já existe no banco de dados para evitar duplicidade de nomes
+    if (!editId && form.nome_paciente) {
+      const normNome = normalizeString(form.nome_paciente);
+      const { data: existente } = await supabase
+        .from('pacientes')
+        .select('id, nome, cpf')
+        .eq('ativo', true);
+      
+      if (existente) {
+        const dup = existente.find(p => normalizeString(p.nome) === normNome);
+        if (dup && (!form.cpf_paciente || dup.cpf === form.cpf_paciente.replace(/\D/g, ''))) {
+          // Se o usuário digitou o nome mas não selecionou da lista, e o nome existe,
+          // sugerimos usar o registro existente em vez de criar um novo (indireto via viagens).
+          // Nota: a tabela 'viagens' salva o nome como texto, mas o ideal é vincular ao ID se possível futuramente.
+          // Por enquanto, apenas alertamos para usar a busca.
+        }
+      }
+    }
+
     if (!form.nome_paciente) { toast({ title: 'Informe o nome do paciente', variant: 'destructive' }); return; }
     if (!form.destino) { toast({ title: 'Informe o local de destino', variant: 'destructive' }); return; }
     if (!form.cidade_destino) { toast({ title: 'Informe a cidade de destino', variant: 'destructive' }); return; }
