@@ -705,19 +705,31 @@ export default function Pacientes() {
               <div className="space-y-3">
                 {loadingRecords ? (
                   <div className="py-8 text-center"><RefreshCw className="w-6 h-6 animate-spin mx-auto" /></div>
-                ) : selectedDupsRecords.map(pac => (
-                  <Card key={pac.id} className="border-border hover:border-primary/50 transition-colors">
-                    <CardContent className="p-4 flex items-center justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{pac.nome}</p>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1"><Copy className="w-3 h-3" /> CPF: {formatCPF(pac.cpf)}</span>
-                          <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Nasc: {fmtDate(pac.data_nascimento)}</span>
-                          <span className="flex items-center gap-1"><Badge variant={pac.ativo ? 'default' : 'secondary'} className="text-[10px] h-4">
-                            {pac.ativo ? 'Ativo' : 'Inativo'}
-                          </Badge></span>
+                ) : selectedDupsRecords.map((pac, idx, arr) => {
+                  const others = arr.filter((_, i) => i !== idx);
+                  const isDiffCpf = others.some(o => o.cpf !== pac.cpf);
+                  const isDiffDob = others.some(o => o.data_nascimento !== pac.data_nascimento);
+                  const isDiffNome = others.some(o => normalizeString(o.nome) !== normalizeString(pac.nome));
+
+                  return (
+                    <Card key={pac.id} className="border-border hover:border-primary/50 transition-colors">
+                      <CardContent className="p-4 flex items-center justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <p className={`font-medium truncate ${isDiffNome ? 'bg-yellow-100 px-1 rounded' : ''}`}>{pac.nome}</p>
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
+                            <span className={`flex items-center gap-1 ${isDiffCpf ? 'bg-yellow-100 px-1 rounded text-foreground' : ''}`}>
+                              <Copy className="w-3 h-3" /> CPF: {formatCPF(pac.cpf)}
+                            </span>
+                            <span className={`flex items-center gap-1 ${isDiffDob ? 'bg-yellow-100 px-1 rounded text-foreground' : ''}`}>
+                              <Calendar className="w-3 h-3" /> Nasc: {fmtDate(pac.data_nascimento)}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Badge variant={pac.ativo ? 'default' : 'secondary'} className="text-[10px] h-4">
+                                {pac.ativo ? 'Ativo' : 'Inativo'}
+                              </Badge>
+                            </span>
+                          </div>
                         </div>
-                      </div>
                       <Button 
                         size="sm" 
                         className="gradient-primary"
@@ -732,7 +744,7 @@ export default function Pacientes() {
                       </Button>
                     </CardContent>
                   </Card>
-                ))}
+                )})}
               </div>
             </div>
           ) : (
