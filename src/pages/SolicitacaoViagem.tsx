@@ -648,12 +648,12 @@ export default function SolicitacaoViagem() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-10">
+                <TableRow><TableCell colSpan={isBuscaGlobal ? 8 : 7} className="text-center py-10">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                 </TableCell></TableRow>
               ) : solicitacoes.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
-                  Nenhuma solicitação para esta data.
+                <TableRow><TableCell colSpan={isBuscaGlobal ? 8 : 7} className="text-center py-10 text-muted-foreground">
+                  {isBuscaGlobal ? "Nenhum registro encontrado para esta busca." : "Nenhuma solicitação para esta data."}
                 </TableCell></TableRow>
               ) : solicitacoes.map(s => (
                 <TableRow key={s.id} className="hover:bg-muted/30">
