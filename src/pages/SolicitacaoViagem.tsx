@@ -63,18 +63,24 @@ function CadastroRapidoPaciente({
     if (!municipio_id) { toast({ title: 'Sem município vinculado', variant: 'destructive' }); return; }
     setSalvando(true);
     
-    // Verificar se já existe alguém com esse nome
-    const { data: existente } = await supabase
+    // Verificar se já existe alguém com esse nome (normalizado)
+    const { data: todosPacientes } = await supabase
       .from('pacientes')
-      .select('id, nome')
-      .ilike('nome', nome.trim())
-      .limit(1);
+      .select('id, nome, cpf')
+      .eq('ativo', true);
 
-    if (existente && existente.length > 0) {
-      const confirmar = confirm(`Já existe um paciente cadastrado com o nome "${existente[0].nome}". Deseja cadastrar outro com o mesmo nome?`);
-      if (!confirmar) {
-        setSalvando(false);
-        return;
+    if (todosPacientes) {
+      const normNovo = normalizeString(nome);
+      const existente = todosPacientes.find(p => normalizeString(p.nome) === normNovo);
+
+      if (existente) {
+        const confirmar = confirm(`Já existe um paciente cadastrado com o nome "${existente.nome}".\n\nDeseja usar o cadastro existente em vez de criar um novo?`);
+        if (confirmar) {
+          onCadastrado(existente as Paciente);
+          onOpenChange(false);
+          setSalvando(false);
+          return;
+        }
       }
     }
 
