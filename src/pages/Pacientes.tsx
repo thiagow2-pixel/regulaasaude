@@ -107,7 +107,7 @@ export default function Pacientes() {
   const [filterAtivo, setFilterAtivo] = useState<'todos' | 'ativo' | 'inativo'>('ativo');
   const [showDuplicidades, setShowDuplicidades] = useState(false);
   const [loadingDups, setLoadingDups] = useState(false);
-  const [dupsList, setDupsList] = useState<{ nome: string; count: number; ids: string[] }[]>([]);
+  const [dupsList, setDupsList] = useState<{ nome: string; count: number; ids: string[]; data_nascimento?: string; cpf?: string }[]>([]);
   const [selectedDupsName, setSelectedDupsName] = useState<string | null>(null);
   const [selectedDupsRecords, setSelectedDupsRecords] = useState<Paciente[]>([]);
   const [loadingRecords, setLoadingRecords] = useState(false);
@@ -131,24 +131,36 @@ export default function Pacientes() {
     setLoadingDups(true);
     try {
       // Busca todos os nomes para processar em memória
-      const { data } = await supabase.from('pacientes').select('id, nome').eq('ativo', true);
+      const { data } = await supabase.from('pacientes').select('id, nome, data_nascimento, cpf').eq('ativo', true);
       if (data) {
-        const counts: Record<string, { count: number; ids: string[] }> = {};
+        const counts: Record<string, { count: number; ids: string[]; originalName: string; dob?: string; cpf?: string }> = {};
         data.forEach(p => {
-          const norm = normalizeString(p.nome);
-          if (!counts[norm]) counts[norm] = { count: 0, ids: [] };
-          counts[norm].count++;
-          counts[norm].ids.push(p.id);
-          // Armazena o nome original (primeiro encontrado)
-          if (counts[norm].count === 1) (counts[norm] as any).originalName = p.nome;
+          const normName = normalizeString(p.nome);
+          const dob = p.data_nascimento || '';
+          const cpf = p.cpf || '';
+          const key = `${normName}|${dob}|${cpf}`;
+          
+          if (!counts[key]) {
+            counts[key] = { 
+              count: 0, 
+              ids: [], 
+              originalName: p.nome,
+              dob: p.data_nascimento || undefined,
+              cpf: p.cpf || undefined
+            };
+          }
+          counts[key].count++;
+          counts[key].ids.push(p.id);
         });
 
         const list = Object.entries(counts)
           .filter(([_, info]) => info.count > 1)
           .map(([_, info]) => ({
-            nome: (info as any).originalName,
+            nome: info.originalName,
             count: info.count,
-            ids: info.ids
+            ids: info.ids,
+            data_nascimento: info.dob,
+            cpf: info.cpf
           }))
           .sort((a, b) => b.count - a.count);
         
