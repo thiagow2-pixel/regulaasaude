@@ -163,11 +163,12 @@ export default function Pacientes() {
         if (sourceId === targetId) continue;
 
         // Atualizar referências em todas as tabelas
+        // Atualizar referências em todas as tabelas
         for (const table of tables) {
-          await supabase.from(table).update({ paciente_id: targetId }).eq('paciente_id', sourceId);
+          await (supabase.from(table as any) as any).update({ paciente_id: targetId }).eq('paciente_id', sourceId);
         }
 
-        // Inativar o paciente antigo
+        // Inativar o paciente antigo (ou deletar se preferir, mas inativar é mais seguro)
         await supabase.from('pacientes').update({ ativo: false }).eq('id', sourceId);
       }
 
