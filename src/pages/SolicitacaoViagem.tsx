@@ -636,6 +636,7 @@ export default function SolicitacaoViagem() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">
+                {isBuscaGlobal && <TableHead>Data</TableHead>}
                 <TableHead>Paciente</TableHead>
                 <TableHead>Acompanhante</TableHead>
                 <TableHead>Local de Embarque</TableHead>
