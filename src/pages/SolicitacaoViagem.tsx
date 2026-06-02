@@ -66,15 +66,27 @@ function CadastroRapidoPaciente({
     // Verificar se já existe alguém com esse nome (normalizado)
     const { data: todosPacientes } = await supabase
       .from('pacientes')
-      .select('id, nome, cpf')
+      .select('id, nome, cpf, data_nascimento')
       .eq('ativo', true);
 
     if (todosPacientes) {
       const normNovo = normalizeString(nome);
-      const existente = todosPacientes.find(p => normalizeString(p.nome) === normNovo);
+      const dobNovo = dataNasc || '';
+      const cpfDigits = cpf.replace(/\D/g, '') || '';
+      
+      const existente = todosPacientes.find(p => {
+        const matchNome = normalizeString(p.nome) === normNovo;
+        const matchDob = (p.data_nascimento || '') === dobNovo;
+        const matchCpf = (p.cpf || '') === cpfDigits;
+        
+        // Se bater Nome AND (DOB OR CPF), já consideramos duplicidade forte
+        // Ou se bater Nome AND DOB AND CPF
+        return (matchNome && matchDob && (cpfDigits ? matchCpf : true));
+      });
 
       if (existente) {
-        const confirmar = confirm(`Já existe um paciente cadastrado com o nome "${existente.nome}".\n\nDeseja usar o cadastro existente em vez de criar um novo?`);
+        const info = `${existente.nome}${existente.data_nascimento ? ` (Nasc: ${format(parseISO(existente.data_nascimento), 'dd/MM/yyyy')})` : ''}`;
+        const confirmar = confirm(`Já existe um paciente cadastrado que parece ser o mesmo: "${info}".\n\nDeseja usar o cadastro existente em vez de criar um novo?`);
         if (confirmar) {
           onCadastrado(existente as Paciente);
           onOpenChange(false);
