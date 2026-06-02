@@ -105,6 +105,82 @@ export default function Pacientes() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [filterAtivo, setFilterAtivo] = useState<'todos' | 'ativo' | 'inativo'>('ativo');
+  const [showDuplicidades, setShowDuplicidades] = useState(false);
+  const [loadingDups, setLoadingDups] = useState(false);
+  const [dupsList, setDupsList] = useState<{ nome: string; count: number; ids: string[] }[]>([]);
+  const [selectedDupsName, setSelectedDupsName] = useState<string | null>(null);
+  const [merging, setMerging] = useState(false);
+
+  const buscarDuplicidades = async () => {
+    setLoadingDups(true);
+    try {
+      // Busca todos os nomes para processar em memória
+      const { data } = await supabase.from('pacientes').select('id, nome').eq('ativo', true);
+      if (data) {
+        const counts: Record<string, { count: number; ids: string[] }> = {};
+        data.forEach(p => {
+          const norm = normalizeString(p.nome);
+          if (!counts[norm]) counts[norm] = { count: 0, ids: [] };
+          counts[norm].count++;
+          counts[norm].ids.push(p.id);
+          // Armazena o nome original (primeiro encontrado)
+          if (counts[norm].count === 1) (counts[norm] as any).originalName = p.nome;
+        });
+
+        const list = Object.entries(counts)
+          .filter(([_, info]) => info.count > 1)
+          .map(([_, info]) => ({
+            nome: (info as any).originalName,
+            count: info.count,
+            ids: info.ids
+          }))
+          .sort((a, b) => b.count - a.count);
+        
+        setDupsList(list);
+        setShowDuplicidades(true);
+      }
+    } catch (e) {
+      toast({ title: 'Erro ao buscar duplicidades', variant: 'destructive' });
+    } finally {
+      setLoadingDups(false);
+    }
+  };
+
+  const unirPacientes = async (targetId: string, sourceIds: string[]) => {
+    setMerging(true);
+    try {
+      const tables = [
+        'aplicacoes_vacinacao',
+        'dispensacoes',
+        'transferencias',
+        'viagem_passageiros',
+        'notificacoes_epidemiologicas',
+        'solicitacoes',
+        'atendimentos'
+      ];
+
+      for (const sourceId of sourceIds) {
+        if (sourceId === targetId) continue;
+
+        // Atualizar referências em todas as tabelas
+        for (const table of tables) {
+          await supabase.from(table).update({ paciente_id: targetId }).eq('paciente_id', sourceId);
+        }
+
+        // Inativar o paciente antigo
+        await supabase.from('pacientes').update({ ativo: false }).eq('id', sourceId);
+      }
+
+      toast({ title: 'Pacientes unidos com sucesso!' });
+      queryClient.invalidateQueries({ queryKey: ['pacientes'] });
+      setShowDuplicidades(false);
+      setSelectedDupsName(null);
+    } catch (e: any) {
+      toast({ title: 'Erro ao unir pacientes', description: e.message, variant: 'destructive' });
+    } finally {
+      setMerging(false);
+    }
+  };
 
   // Postos de saúde para seleção
   const { data: postos } = useQuery({
