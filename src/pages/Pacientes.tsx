@@ -684,7 +684,7 @@ export default function Pacientes() {
               <AlertTriangle className="w-5 h-5 text-amber-500" /> Pacientes Duplicados
             </DialogTitle>
             {!selectedDupsName && dupsList.some(d => d.nome && d.data_nascimento && d.cpf) && (
-              <Button size="xs" variant="outline" onClick={unificarAutomatico} className="ml-auto text-[10px] h-7 border-primary text-primary hover:bg-primary/5">
+              <Button size="sm" variant="outline" onClick={unificarAutomatico} className="ml-auto text-[10px] h-7 border-primary text-primary hover:bg-primary/5">
                 <RefreshCw className={`w-3 h-3 mr-1 ${merging ? 'animate-spin' : ''}`} /> Unificação Automática (Dados Idênticos)
               </Button>
             )}
