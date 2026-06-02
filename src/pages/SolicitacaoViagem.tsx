@@ -61,6 +61,22 @@ function CadastroRapidoPaciente({
     if (!nome.trim()) { toast({ title: 'Informe o nome', variant: 'destructive' }); return; }
     if (!municipio_id) { toast({ title: 'Sem município vinculado', variant: 'destructive' }); return; }
     setSalvando(true);
+    
+    // Verificar se já existe alguém com esse nome
+    const { data: existente } = await supabase
+      .from('pacientes')
+      .select('id, nome')
+      .ilike('nome', nome.trim())
+      .limit(1);
+
+    if (existente && existente.length > 0) {
+      const confirmar = confirm(`Já existe um paciente cadastrado com o nome "${existente[0].nome}". Deseja cadastrar outro com o mesmo nome?`);
+      if (!confirmar) {
+        setSalvando(false);
+        return;
+      }
+    }
+
     const cpfDigits = cpf.replace(/\D/g, '') || null;
     const { data, error } = await supabase.from('pacientes').insert({
       nome: nome.trim(),
