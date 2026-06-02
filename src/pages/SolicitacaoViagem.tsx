@@ -390,8 +390,8 @@ export default function SolicitacaoViagem() {
   // Filtro acompanhante
   useEffect(() => {
     if (buscaAcomp.trim().length < 2) { setAcompFiltrados([]); setShowDropdownAcomp(false); return; }
-    const q = buscaAcomp.toLowerCase();
-    const f = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
+    const q = normalizeString(buscaAcomp);
+    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q));
     setAcompFiltrados(f.slice(0, 8));
     setShowDropdownAcomp(f.length > 0);
   }, [buscaAcomp, pacientes]);
