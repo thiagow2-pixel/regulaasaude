@@ -109,7 +109,23 @@ export default function Pacientes() {
   const [loadingDups, setLoadingDups] = useState(false);
   const [dupsList, setDupsList] = useState<{ nome: string; count: number; ids: string[] }[]>([]);
   const [selectedDupsName, setSelectedDupsName] = useState<string | null>(null);
+  const [selectedDupsRecords, setSelectedDupsRecords] = useState<Paciente[]>([]);
+  const [loadingRecords, setLoadingRecords] = useState(false);
   const [merging, setMerging] = useState(false);
+
+  // Busca detalhes dos registros duplicados selecionados
+  const carregarRegistrosDuplicados = async (name: string, ids: string[]) => {
+    setSelectedDupsName(name);
+    setLoadingRecords(true);
+    try {
+      const { data } = await supabase.from('pacientes').select('*').in('id', ids);
+      if (data) setSelectedDupsRecords(data as Paciente[]);
+    } catch (e) {
+      toast({ title: 'Erro ao carregar registros', variant: 'destructive' });
+    } finally {
+      setLoadingRecords(false);
+    }
+  };
 
   const buscarDuplicidades = async () => {
     setLoadingDups(true);
