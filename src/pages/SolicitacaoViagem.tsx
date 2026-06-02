@@ -183,7 +183,8 @@ function PacienteDropdown({
               onMouseDown={e => { e.preventDefault(); onSelect(p); }}
             >
               <span className="font-medium">{p.nome}</span>
-              {p.cpf && <span className="ml-2 text-muted-foreground text-xs">{p.cpf}</span>}
+              {p.cpf && <span className="ml-2 text-muted-foreground text-xs">CPF: {p.cpf}</span>}
+              {p.cns && <span className="ml-2 text-muted-foreground text-xs">CNS: {p.cns}</span>}
             </button>
           ))}
           <div className="px-3 py-1.5 border-t border-border text-xs text-muted-foreground italic">
@@ -372,7 +373,7 @@ export default function SolicitacaoViagem() {
   useEffect(() => {
     if (buscaPaciente.trim().length < 2) { setPacientesFiltrados([]); setShowDropdown(false); return; }
     const q = normalizeString(buscaPaciente);
-    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q));
+    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q) || (p.cns ?? '').includes(q));
     setPacientesFiltrados(f.slice(0, 8));
     setShowDropdown(f.length > 0);
   }, [buscaPaciente, pacientes]);
@@ -381,7 +382,7 @@ export default function SolicitacaoViagem() {
   useEffect(() => {
     if (buscaAcomp.trim().length < 2) { setAcompFiltrados([]); setShowDropdownAcomp(false); return; }
     const q = normalizeString(buscaAcomp);
-    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q));
+    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q) || (p.cns ?? '').includes(q));
     setAcompFiltrados(f.slice(0, 8));
     setShowDropdownAcomp(f.length > 0);
   }, [buscaAcomp, pacientes]);
@@ -595,7 +596,7 @@ export default function SolicitacaoViagem() {
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar por Nome ou CPF..."
+              placeholder="Buscar por Nome, CPF ou CNS..."
               value={termoBusca}
               onChange={e => setTermoBusca(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && fetchSolicitacoes(undefined, termoBusca)}
