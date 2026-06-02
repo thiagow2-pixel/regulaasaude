@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle, Search } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { normalizeString } from '@/lib/utils';
 
 interface SolicitacaoViagem {
   id: string;
@@ -380,8 +381,8 @@ export default function SolicitacaoViagem() {
   // Filtro paciente principal
   useEffect(() => {
     if (buscaPaciente.trim().length < 2) { setPacientesFiltrados([]); setShowDropdown(false); return; }
-    const q = buscaPaciente.toLowerCase();
-    const f = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
+    const q = normalizeString(buscaPaciente);
+    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q));
     setPacientesFiltrados(f.slice(0, 8));
     setShowDropdown(f.length > 0);
   }, [buscaPaciente, pacientes]);
@@ -389,8 +390,8 @@ export default function SolicitacaoViagem() {
   // Filtro acompanhante
   useEffect(() => {
     if (buscaAcomp.trim().length < 2) { setAcompFiltrados([]); setShowDropdownAcomp(false); return; }
-    const q = buscaAcomp.toLowerCase();
-    const f = pacientes.filter(p => p.nome.toLowerCase().includes(q) || (p.cpf ?? '').includes(q));
+    const q = normalizeString(buscaAcomp);
+    const f = pacientes.filter(p => normalizeString(p.nome).includes(q) || (p.cpf ?? '').includes(q));
     setAcompFiltrados(f.slice(0, 8));
     setShowDropdownAcomp(f.length > 0);
   }, [buscaAcomp, pacientes]);

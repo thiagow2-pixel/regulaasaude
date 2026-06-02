@@ -19,9 +19,11 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import {
   Plus, Search, Filter, Users, Edit, Trash2, Eye,
-  ChevronLeft, ChevronRight, Phone, Calendar, UserCheck
+  ChevronLeft, ChevronRight, Phone, Calendar, UserCheck,
+  AlertTriangle, Copy, ArrowRight, RefreshCw
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
+import { normalizeString } from '@/lib/utils';
 
 // Mask helpers — display only, values are stripped before save
 const maskCPF = (v: string) => v.replace(/\D/g, '').slice(0, 11)
@@ -103,6 +105,99 @@ export default function Pacientes() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [filterAtivo, setFilterAtivo] = useState<'todos' | 'ativo' | 'inativo'>('ativo');
+  const [showDuplicidades, setShowDuplicidades] = useState(false);
+  const [loadingDups, setLoadingDups] = useState(false);
+  const [dupsList, setDupsList] = useState<{ nome: string; count: number; ids: string[] }[]>([]);
+  const [selectedDupsName, setSelectedDupsName] = useState<string | null>(null);
+  const [selectedDupsRecords, setSelectedDupsRecords] = useState<Paciente[]>([]);
+  const [loadingRecords, setLoadingRecords] = useState(false);
+  const [merging, setMerging] = useState(false);
+
+  // Busca detalhes dos registros duplicados selecionados
+  const carregarRegistrosDuplicados = async (name: string, ids: string[]) => {
+    setSelectedDupsName(name);
+    setLoadingRecords(true);
+    try {
+      const { data } = await supabase.from('pacientes').select('*').in('id', ids);
+      if (data) setSelectedDupsRecords(data as Paciente[]);
+    } catch (e) {
+      toast({ title: 'Erro ao carregar registros', variant: 'destructive' });
+    } finally {
+      setLoadingRecords(false);
+    }
+  };
+
+  const buscarDuplicidades = async () => {
+    setLoadingDups(true);
+    try {
+      // Busca todos os nomes para processar em memória
+      const { data } = await supabase.from('pacientes').select('id, nome').eq('ativo', true);
+      if (data) {
+        const counts: Record<string, { count: number; ids: string[] }> = {};
+        data.forEach(p => {
+          const norm = normalizeString(p.nome);
+          if (!counts[norm]) counts[norm] = { count: 0, ids: [] };
+          counts[norm].count++;
+          counts[norm].ids.push(p.id);
+          // Armazena o nome original (primeiro encontrado)
+          if (counts[norm].count === 1) (counts[norm] as any).originalName = p.nome;
+        });
+
+        const list = Object.entries(counts)
+          .filter(([_, info]) => info.count > 1)
+          .map(([_, info]) => ({
+            nome: (info as any).originalName,
+            count: info.count,
+            ids: info.ids
+          }))
+          .sort((a, b) => b.count - a.count);
+        
+        setDupsList(list);
+        setShowDuplicidades(true);
+      }
+    } catch (e) {
+      toast({ title: 'Erro ao buscar duplicidades', variant: 'destructive' });
+    } finally {
+      setLoadingDups(false);
+    }
+  };
+
+  const unirPacientes = async (targetId: string, sourceIds: string[]) => {
+    setMerging(true);
+    try {
+      const tables = [
+        'aplicacoes_vacinacao',
+        'dispensacoes',
+        'transferencias',
+        'viagem_passageiros',
+        'notificacoes_epidemiologicas',
+        'solicitacoes',
+        'atendimentos'
+      ];
+
+      for (const sourceId of sourceIds) {
+        if (sourceId === targetId) continue;
+
+        // Atualizar referências em todas as tabelas
+        // Atualizar referências em todas as tabelas
+        for (const table of tables) {
+          await (supabase.from(table as any) as any).update({ paciente_id: targetId }).eq('paciente_id', sourceId);
+        }
+
+        // Inativar o paciente antigo (ou deletar se preferir, mas inativar é mais seguro)
+        await supabase.from('pacientes').update({ ativo: false }).eq('id', sourceId);
+      }
+
+      toast({ title: 'Pacientes unidos com sucesso!' });
+      queryClient.invalidateQueries({ queryKey: ['pacientes'] });
+      setShowDuplicidades(false);
+      setSelectedDupsName(null);
+    } catch (e: any) {
+      toast({ title: 'Erro ao unir pacientes', description: e.message, variant: 'destructive' });
+    } finally {
+      setMerging(false);
+    }
+  };
 
   // Postos de saúde para seleção
   const { data: postos } = useQuery({
@@ -217,9 +312,15 @@ export default function Pacientes() {
             {data?.count ?? 0} paciente{(data?.count ?? 0) !== 1 ? 's' : ''} cadastrado{(data?.count ?? 0) !== 1 ? 's' : ''}
           </p>
         </div>
-        <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
-          <Plus className="w-4 h-4" /> Novo Paciente
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={buscarDuplicidades} disabled={loadingDups} className="gap-2">
+            {loadingDups ? <RefreshCw className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4 text-amber-500" />}
+            Duplicidades
+          </Button>
+          <Button size="sm" onClick={() => handleOpen()} className="gradient-primary text-primary-foreground gap-2">
+            <Plus className="w-4 h-4" /> Novo Paciente
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -536,6 +637,102 @@ export default function Pacientes() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Duplicidades Dialog */}
+      <Dialog open={showDuplicidades} onOpenChange={setShowDuplicidades}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-500" /> Pacientes Duplicados
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedDupsName ? (
+            <div className="space-y-4">
+              <Button variant="ghost" size="sm" onClick={() => setSelectedDupsName(null)} className="mb-2">
+                <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para a lista
+              </Button>
+              <div className="bg-muted/50 p-4 rounded-lg border border-border">
+                <h3 className="font-semibold text-lg mb-1">Unindo registros para: {selectedDupsName}</h3>
+                <p className="text-sm text-muted-foreground">
+                  Escolha qual registro deseja **MANTER**. Os demais serão inativados e seus históricos serão transferidos para o registro mantido.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {loadingRecords ? (
+                  <div className="py-8 text-center"><RefreshCw className="w-6 h-6 animate-spin mx-auto" /></div>
+                ) : selectedDupsRecords.map(pac => (
+                  <Card key={pac.id} className="border-border hover:border-primary/50 transition-colors">
+                    <CardContent className="p-4 flex items-center justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{pac.nome}</p>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><Copy className="w-3 h-3" /> CPF: {formatCPF(pac.cpf)}</span>
+                          <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Nasc: {fmtDate(pac.data_nascimento)}</span>
+                          <span className="flex items-center gap-1"><Badge variant={pac.ativo ? 'default' : 'secondary'} className="text-[10px] h-4">
+                            {pac.ativo ? 'Ativo' : 'Inativo'}
+                          </Badge></span>
+                        </div>
+                      </div>
+                      <Button 
+                        size="sm" 
+                        className="gradient-primary"
+                        disabled={merging}
+                        onClick={() => {
+                          const allIds = dupsList.find(d => normalizeString(d.nome) === normalizeString(selectedDupsName))?.ids || [];
+                          unirPacientes(pac.id, allIds);
+                        }}
+                      >
+                        {merging ? 'Processando...' : 'Manter este'}
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Foram encontrados os seguintes nomes com múltiplos cadastros. Clique em um nome para resolver as duplicidades.
+              </p>
+              
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome do Paciente</TableHead>
+                    <TableHead className="text-center">Quantidade</TableHead>
+                    <TableHead className="text-right">Ação</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dupsList.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground italic">
+                        Nenhuma duplicidade encontrada no momento.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    dupsList.map(dup => (
+                      <TableRow key={dup.nome}>
+                        <TableCell className="font-medium">{dup.nome}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant="secondary">{dup.count} registros</Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="ghost" onClick={() => carregarRegistrosDuplicados(dup.nome, dup.ids)}>
+                            Resolver <ChevronRight className="w-4 h-4 ml-1" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
