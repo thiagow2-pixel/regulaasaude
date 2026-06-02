@@ -313,9 +313,6 @@ export default function SolicitacaoViagem() {
   const [acompanhanteCadastrado, setAcompanhanteCadastrado] = useState(false);
 
   const [expandirSIA, setExpandirSIA] = useState(false);
-  const [duplicidades, setDuplicidades] = useState<{ nome: string; count: number }[]>([]);
-  const [showDuplicidades, setShowDuplicidades] = useState(false);
-  const [loadingDuplicidades, setLoadingDuplicidades] = useState(false);
   const [termoBusca, setTermoBusca] = useState('');
   const [isBuscaGlobal, setIsBuscaGlobal] = useState(false);
 
