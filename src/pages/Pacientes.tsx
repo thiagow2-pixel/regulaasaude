@@ -712,8 +712,9 @@ export default function Pacientes() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Nome do Paciente</TableHead>
-                    <TableHead className="text-center">Quantidade</TableHead>
+                    <TableHead>Paciente</TableHead>
+                    <TableHead>CPF / Data Nasc.</TableHead>
+                    <TableHead className="text-center">Registros</TableHead>
                     <TableHead className="text-right">Ação</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -726,10 +727,16 @@ export default function Pacientes() {
                     </TableRow>
                   ) : (
                     dupsList.map(dup => (
-                      <TableRow key={dup.nome}>
+                      <TableRow key={`${dup.nome}-${dup.data_nascimento}-${dup.cpf}`}>
                         <TableCell className="font-medium">{dup.nome}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {dup.cpf ? formatCPF(dup.cpf) : 'Sem CPF'} <br/>
+                          {dup.data_nascimento ? fmtDate(dup.data_nascimento) : 'Sem Data'}
+                        </TableCell>
                         <TableCell className="text-center">
-                          <Badge variant="secondary">{dup.count} registros</Badge>
+                          <Badge variant="secondary" className="bg-amber-100 text-amber-700 border-amber-200">
+                            {dup.count} duplicados
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-right">
                           <Button size="sm" variant="ghost" onClick={() => carregarRegistrosDuplicados(dup.nome, dup.ids)}>
