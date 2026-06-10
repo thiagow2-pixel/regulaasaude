@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle, Search } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { normalizeString } from '@/lib/utils';
+import { normalizeString, maskPhone, maskCPF } from '@/lib/utils';
 
 interface SolicitacaoViagem {
   id: string;
@@ -120,12 +120,12 @@ function CadastroRapidoPaciente({
         <div className="space-y-3 py-2">
           <div className="space-y-1.5"><Label>Nome completo *</Label><Input value={nome} onChange={e => setNome(e.target.value)} /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5"><Label>CPF</Label><Input value={cpf} onChange={e => setCpf(e.target.value)} placeholder="000.000.000-00" /></div>
+            <div className="space-y-1.5"><Label>CPF</Label><Input value={cpf} onChange={e => setCpf(maskCPF(e.target.value))} placeholder="000.000.000-00" /></div>
             <div className="space-y-1.5"><Label>Data Nasc.</Label><Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} /></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5"><Label>CNS (Cartão SUS)</Label><Input value={cns} onChange={e => setCns(e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>Telefone</Label><Input value={telefone} onChange={e => setTelefone(e.target.value)} placeholder="(00) 00000-0000" /></div>
+            <div className="space-y-1.5"><Label>Telefone</Label><Input value={telefone} onChange={e => setTelefone(maskPhone(e.target.value))} placeholder="(00) 00000-0000" /></div>
           </div>
         </div>
         <DialogFooter>
@@ -750,7 +750,7 @@ export default function SolicitacaoViagem() {
                 <Input 
                   placeholder="(00) 00000-0000" 
                   value={form.telefone_paciente} 
-                  onChange={e => setForm(f => ({ ...f, telefone_paciente: e.target.value }))} 
+                  onChange={e => setForm(f => ({ ...f, telefone_paciente: maskPhone(e.target.value) }))} 
                 />
                 <p className="text-[10px] text-muted-foreground italic">
                   Este telefone será salvo no cadastro permanente do paciente.
@@ -789,7 +789,7 @@ export default function SolicitacaoViagem() {
             ) : !acompanhanteCadastrado && form.acompanhante ? (
               <div className="space-y-1.5">
                 <Label>CPF do Acompanhante <span className="text-muted-foreground text-xs font-normal">(opcional)</span></Label>
-                <Input placeholder="000.000.000-00" value={form.cpf_acompanhante} onChange={e => setForm(f => ({ ...f, cpf_acompanhante: e.target.value }))} />
+                <Input placeholder="000.000.000-00" value={form.cpf_acompanhante} onChange={e => setForm(f => ({ ...f, cpf_acompanhante: maskCPF(e.target.value) }))} />
               </div>
             ) : null}
 
