@@ -306,6 +306,7 @@ export default function SolicitacaoViagem() {
   const [buscaPaciente, setBuscaPaciente] = useState('');
   const [pacientesFiltrados, setPacientesFiltrados] = useState<Paciente[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [pacienteIdSelecionado, setPacienteIdSelecionado] = useState<string | null>(null);
 
   // Acompanhante
   const [buscaAcomp, setBuscaAcomp] = useState('');
@@ -389,6 +390,7 @@ export default function SolicitacaoViagem() {
 
   const selecionarPaciente = (p: Paciente) => {
     setBuscaPaciente(p.nome);
+    setPacienteIdSelecionado(p.id);
     setForm(f => ({
       ...f,
       nome_paciente: p.nome,
@@ -418,6 +420,7 @@ export default function SolicitacaoViagem() {
   const resetDialog = () => {
     setForm(emptyForm);
     setBuscaPaciente('');
+    setPacienteIdSelecionado(null);
     setBuscaAcomp('');
     setExpandirSIA(false);
     setEditId(null);
@@ -427,6 +430,10 @@ export default function SolicitacaoViagem() {
   const abrirEditar = (s: SolicitacaoViagem) => {
     setEditId(s.id);
     setBuscaPaciente(s.nome_paciente ?? '');
+    // Tentar encontrar o ID do paciente pelo nome se não tivermos o ID na tabela de viagens
+    const pExistente = pacientes.find(p => p.nome === s.nome_paciente);
+    if (pExistente) setPacienteIdSelecionado(pExistente.id);
+    
     setBuscaAcomp(s.acompanhante ?? '');
     // Se já tem CPF salvo, tratar como cadastrado para exibir corretamente
     setAcompanhanteCadastrado(!!(s as any).cpf_acompanhante);
@@ -534,6 +541,15 @@ export default function SolicitacaoViagem() {
       ({ error } = await supabase.from('viagens').update(payload as any).eq('id', editId));
     } else {
       ({ error } = await supabase.from('viagens').insert({ ...payload, municipio_id, status: 'programada' } as any));
+    }
+
+    // Se houver telefone e um paciente selecionado, atualizar o cadastro do paciente
+    if (pacienteIdSelecionado && form.telefone_paciente) {
+      await supabase
+        .from('pacientes')
+        .update({ telefone: form.telefone_paciente })
+        .eq('id', pacienteIdSelecionado);
+      fetchPacientes(); // Atualizar lista local
     }
 
     if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
@@ -711,7 +727,7 @@ export default function SolicitacaoViagem() {
                 label="Paciente *"
                 placeholder="Buscar por nome ou CPF..."
                 value={buscaPaciente}
-                onChange={v => { setBuscaPaciente(v); setForm(f => ({ ...f, nome_paciente: v, cpf_paciente: '' })); }}
+                onChange={v => { setBuscaPaciente(v); setPacienteIdSelecionado(null); setForm(f => ({ ...f, nome_paciente: v, cpf_paciente: '', telefone_paciente: '' })); }}
                 onSelect={selecionarPaciente}
                 resultados={pacientesFiltrados}
                 showDropdown={showDropdown}
@@ -723,6 +739,24 @@ export default function SolicitacaoViagem() {
                 </Button>
               )}
             </div>
+            
+            {/* Campo de telefone visível se não tiver telefone ou se for novo */}
+            {form.nome_paciente && (
+              <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                <Label className="flex items-center gap-2">
+                  Telefone do Paciente
+                  {!form.telefone_paciente && <span className="text-[10px] text-orange-600 font-medium">⚠️ Necessário atualizar</span>}
+                </Label>
+                <Input 
+                  placeholder="(00) 00000-0000" 
+                  value={form.telefone_paciente} 
+                  onChange={e => setForm(f => ({ ...f, telefone_paciente: e.target.value }))} 
+                />
+                <p className="text-[10px] text-muted-foreground italic">
+                  Este telefone será salvo no cadastro permanente do paciente.
+                </p>
+              </div>
+            )}
 
             {/* Acompanhante com autocomplete */}
             <div className="space-y-1.5">
