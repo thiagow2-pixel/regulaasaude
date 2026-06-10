@@ -1892,6 +1892,7 @@ export type Database = {
           municipio_id: string
           nome_paciente: string | null
           observacoes: string | null
+          operador_nome: string | null
           sia_cid10: string | null
           sia_cns_acompanhante: string | null
           sia_cns_paciente: string | null
@@ -1922,6 +1923,7 @@ export type Database = {
           municipio_id: string
           nome_paciente?: string | null
           observacoes?: string | null
+          operador_nome?: string | null
           sia_cid10?: string | null
           sia_cns_acompanhante?: string | null
           sia_cns_paciente?: string | null
@@ -1952,6 +1954,7 @@ export type Database = {
           municipio_id?: string
           nome_paciente?: string | null
           observacoes?: string | null
+          operador_nome?: string | null
           sia_cid10?: string | null
           sia_cns_acompanhante?: string | null
           sia_cns_paciente?: string | null
