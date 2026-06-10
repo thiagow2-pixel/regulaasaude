@@ -34,6 +34,7 @@ interface SolicitacaoViagem {
   cpf_paciente?: string | null;
   tipo_veiculo?: string | null;
   motivo?: string | null;
+  operador_nome?: string | null;
 }
 
 interface Paciente { id: string; nome: string; cpf: string | null; telefone: string | null; cns: string | null; data_nascimento?: string | null; }
@@ -350,7 +351,7 @@ export default function SolicitacaoViagem() {
     
     let query = supabase
       .from('viagens')
-      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo');
+      .select('id, nome_paciente, acompanhante, destino, cidade_destino, local_embarque, horario_consulta, data_saida, municipio_id, sia_exportado, sia_cns_paciente, sia_cns_acompanhante, sia_cid10, sia_procedimento, telefone_paciente, cpf_acompanhante, cpf_paciente, tipo_veiculo, motivo, operador_nome');
 
     if (search && search.trim().length > 0) {
       setIsBuscaGlobal(true);
@@ -534,6 +535,7 @@ export default function SolicitacaoViagem() {
       sia_procedimento: form.sia_procedimento || null,
       tipo_veiculo: form.tipo_veiculo,
       motivo: form.motivo || null,
+      operador_nome: profile?.nome || user?.email || 'Sistema',
     };
 
     let error;
@@ -661,17 +663,18 @@ export default function SolicitacaoViagem() {
                 <TableHead>Local de Embarque</TableHead>
                 <TableHead>Destino / Hospital</TableHead>
                 <TableHead>Cidade</TableHead>
+                <TableHead>Operador</TableHead>
                 <TableHead className="text-center">Horário</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={isBuscaGlobal ? 8 : 7} className="text-center py-10">
+                <TableRow><TableCell colSpan={isBuscaGlobal ? 9 : 8} className="text-center py-10">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
                 </TableCell></TableRow>
               ) : solicitacoes.length === 0 ? (
-                <TableRow><TableCell colSpan={isBuscaGlobal ? 8 : 7} className="text-center py-10 text-muted-foreground">
+                <TableRow><TableCell colSpan={isBuscaGlobal ? 9 : 8} className="text-center py-10 text-muted-foreground">
                   {isBuscaGlobal ? "Nenhum registro encontrado para esta busca." : "Nenhuma solicitação para esta data."}
                 </TableCell></TableRow>
               ) : solicitacoes.map(s => (
@@ -692,6 +695,11 @@ export default function SolicitacaoViagem() {
                   <TableCell className="text-sm text-muted-foreground">{s.local_embarque ?? '—'}</TableCell>
                   <TableCell className="text-sm">{s.destino}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{s.cidade_destino ?? '—'}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground/70">
+                    <Badge variant="outline" className="font-normal text-[10px] py-0 px-1.5 opacity-70">
+                      {s.operador_nome || '—'}
+                    </Badge>
+                  </TableCell>
                   <TableCell className="text-center">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                       (s.horario_consulta ?? '00:00') >= '12:00'
