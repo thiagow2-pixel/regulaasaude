@@ -148,12 +148,11 @@ export default function Solicitacoes() {
     queryFn: async () => {
       const term = debouncedPacienteSearch.trim();
       if (term.length < 2) return [];
-      const { data } = await supabase.from('pacientes')
-        .select('id, nome, cns, cpf, telefone')
-        .eq('ativo', true)
-        .or(`nome.ilike.%${term}%,cpf.ilike.%${term}%,cns.ilike.%${term}%`)
-        .order('nome')
-        .limit(20);
+      const { data, error } = await supabase.rpc('buscar_pacientes', { termo: term });
+      if (error) {
+        console.error('[buscar_pacientes]', error);
+        return [];
+      }
       return (data ?? []) as Paciente[];
     },
     enabled: debouncedPacienteSearch.trim().length >= 2,
