@@ -341,8 +341,23 @@ export default function SolicitacaoViagem() {
   const [form, setForm] = useState(emptyForm);
 
   const fetchPacientes = async () => {
-    const { data } = await supabase.from('pacientes').select('id, nome, cpf, telefone, cns').eq('ativo', true).order('nome');
-    if (data) setPacientes(data as Paciente[]);
+    // Paginação manual: Supabase limita 1000 linhas por consulta
+    const all: Paciente[] = [];
+    const pageSize = 1000;
+    let from = 0;
+    while (true) {
+      const { data, error } = await supabase
+        .from('pacientes')
+        .select('id, nome, cpf, telefone, cns')
+        .eq('ativo', true)
+        .order('nome')
+        .range(from, from + pageSize - 1);
+      if (error || !data || data.length === 0) break;
+      all.push(...(data as Paciente[]));
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+    setPacientes(all);
   };
 
   const fetchSolicitacoes = async (data?: string, search?: string) => {
