@@ -1990,6 +1990,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      buscar_pacientes: {
+        Args: { termo: string }
+        Returns: {
+          cns: string
+          cpf: string
+          id: string
+          nome: string
+          telefone: string
+        }[]
+      }
       get_user_municipio_id: { Args: never; Returns: string }
       get_user_posto_id: { Args: never; Returns: string }
       get_user_role: {
@@ -2044,6 +2054,7 @@ export type Database = {
           status: string
         }[]
       }
+      unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
       prioridade_tipo: "urgente" | "prioritario" | "eletivo"
