@@ -432,7 +432,7 @@ export default function Relatorios() {
             grupo.set(cidade, g);
           }
           rows = Array.from(grupo.entries())
-            .sort((a, b) => b[1].dias.size - a[1].dias.size)
+            .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
             .map(([cidade, g]) => [cidade, String(g.pessoas), String(g.dias.size)]);
           rows.push(['TOTAL', String(totPessoas), String(diasGlobais.size)]);
         } else {
