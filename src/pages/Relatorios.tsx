@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
 import { useQuery } from '@tanstack/react-query';
 
-type ReportKey = 'pacientes' | 'solicitacoes' | 'vacinas' | 'dispensacoes' | 'transferencias';
+type ReportKey = 'pacientes' | 'solicitacoes' | 'vacinas' | 'dispensacoes' | 'transferencias' | 'viagens';
 
 interface ReportDef {
   key: ReportKey;
@@ -31,6 +31,7 @@ interface ReportDef {
 const REPORTS: ReportDef[] = [
   { key: 'pacientes', titulo: 'Pacientes Ativos', descricao: 'Lista completa de pacientes cadastrados', icon: Users, color: 'text-primary', bg: 'bg-primary/10', hasDateFilter: false, modulos: ['pacientes'] },
   { key: 'solicitacoes', titulo: 'Solicitações de Regulação', descricao: 'Solicitações com status, prioridade e procedimento', icon: ClipboardList, color: 'text-orange-500', bg: 'bg-orange-50', hasDateFilter: true, modulos: ['solicitacoes', 'fila_regulacao'] },
+  { key: 'viagens', titulo: 'Viagens', descricao: 'Viagens completas ou resumo por cidade destino', icon: Bus, color: 'text-blue-500', bg: 'bg-blue-50', hasDateFilter: true, modulos: ['viagens', 'transporte', 'solicitacao_viagem', 'programacao_viagem'] },
   { key: 'vacinas', titulo: 'Aplicações de Vacinas', descricao: 'Histórico de vacinação por período', icon: Syringe, color: 'text-green-500', bg: 'bg-green-50', hasDateFilter: true, modulos: ['vacinacao'] },
   { key: 'dispensacoes', titulo: 'Dispensações Farmácia', descricao: 'Medicamentos dispensados por período', icon: Pill, color: 'text-purple-500', bg: 'bg-purple-50', hasDateFilter: true, modulos: ['farmacia'] },
   { key: 'transferencias', titulo: 'Transferências', descricao: 'Transferências entre postos por status', icon: Package, color: 'text-yellow-600', bg: 'bg-yellow-50', hasDateFilter: true, modulos: ['transferencias'] },
