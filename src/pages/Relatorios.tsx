@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   FileBarChart, Users, ClipboardList, Syringe, Pill, Package,
-  Download, FileText, Loader2, Calendar
+  Download, FileText, Loader2, Calendar, Bus
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
