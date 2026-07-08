@@ -416,20 +416,16 @@ export default function Relatorios() {
         const { data } = await q;
         const list = data ?? [];
         if (viagensModo === 'resumido') {
-          headers = ['Cidade Destino', 'Pacientes + Acompanhantes', 'Nº de Carros', 'Nº de Viagens (dias)'];
-          const grupo = new Map<string, { dias: Set<string>; carros: Set<string>; pessoas: number }>();
+          headers = ['Cidade Destino', 'Pacientes + Acompanhantes', 'Nº de Viagens (dias)'];
+          const grupo = new Map<string, { dias: Set<string>; pessoas: number }>();
           let totPessoas = 0;
           const diasGlobais = new Set<string>();
-          const carrosGlobais = new Set<string>();
           for (const v of list as any[]) {
             const cidade = (v.cidade_destino || v.destino || 'Não informado').trim();
             const dia = (v.data_saida || '').slice(0, 10);
-            const carro = (v.tipo_veiculo || '').trim().toLowerCase();
-            const g = grupo.get(cidade) ?? { dias: new Set<string>(), carros: new Set<string>(), pessoas: 0 };
+            const g = grupo.get(cidade) ?? { dias: new Set<string>(), pessoas: 0 };
             if (dia) g.dias.add(dia);
-            if (carro) g.carros.add(carro);
             if (dia) diasGlobais.add(`${cidade}|${dia}`);
-            if (carro) carrosGlobais.add(carro);
             const pessoas = (v.nome_paciente ? 1 : 0) + (v.acompanhante && String(v.acompanhante).trim() ? 1 : 0);
             g.pessoas += pessoas;
             totPessoas += pessoas;
@@ -437,8 +433,8 @@ export default function Relatorios() {
           }
           rows = Array.from(grupo.entries())
             .sort((a, b) => b[1].dias.size - a[1].dias.size)
-            .map(([cidade, g]) => [cidade, String(g.pessoas), String(g.carros.size), String(g.dias.size)]);
-          rows.push(['TOTAL', String(totPessoas), String(carrosGlobais.size), String(diasGlobais.size)]);
+            .map(([cidade, g]) => [cidade, String(g.pessoas), String(g.dias.size)]);
+          rows.push(['TOTAL', String(totPessoas), String(diasGlobais.size)]);
         } else {
           headers = ['Data Saída', 'Paciente', 'Acompanhante', 'Cidade Destino', 'Destino/Local', 'Horário', 'Motorista', 'Veículo', 'Motivo', 'Status'];
           rows = (list as any[]).map(v => [
