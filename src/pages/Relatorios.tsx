@@ -9,13 +9,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   FileBarChart, Users, ClipboardList, Syringe, Pill, Package,
-  Download, FileText, Loader2, Calendar
+  Download, FileText, Loader2, Calendar, Bus
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { fmtDate } from '@/lib/dateUtils';
 import { useQuery } from '@tanstack/react-query';
 
-type ReportKey = 'pacientes' | 'solicitacoes' | 'vacinas' | 'dispensacoes' | 'transferencias';
+type ReportKey = 'pacientes' | 'solicitacoes' | 'vacinas' | 'dispensacoes' | 'transferencias' | 'viagens';
 
 interface ReportDef {
   key: ReportKey;
@@ -31,6 +31,7 @@ interface ReportDef {
 const REPORTS: ReportDef[] = [
   { key: 'pacientes', titulo: 'Pacientes Ativos', descricao: 'Lista completa de pacientes cadastrados', icon: Users, color: 'text-primary', bg: 'bg-primary/10', hasDateFilter: false, modulos: ['pacientes'] },
   { key: 'solicitacoes', titulo: 'Solicitações de Regulação', descricao: 'Solicitações com status, prioridade e procedimento', icon: ClipboardList, color: 'text-orange-500', bg: 'bg-orange-50', hasDateFilter: true, modulos: ['solicitacoes', 'fila_regulacao'] },
+  { key: 'viagens', titulo: 'Viagens', descricao: 'Viagens completas ou resumo por cidade destino', icon: Bus, color: 'text-blue-500', bg: 'bg-blue-50', hasDateFilter: true, modulos: ['viagens', 'transporte', 'solicitacao_viagem', 'programacao_viagem'] },
   { key: 'vacinas', titulo: 'Aplicações de Vacinas', descricao: 'Histórico de vacinação por período', icon: Syringe, color: 'text-green-500', bg: 'bg-green-50', hasDateFilter: true, modulos: ['vacinacao'] },
   { key: 'dispensacoes', titulo: 'Dispensações Farmácia', descricao: 'Medicamentos dispensados por período', icon: Pill, color: 'text-purple-500', bg: 'bg-purple-50', hasDateFilter: true, modulos: ['farmacia'] },
   { key: 'transferencias', titulo: 'Transferências', descricao: 'Transferências entre postos por status', icon: Package, color: 'text-yellow-600', bg: 'bg-yellow-50', hasDateFilter: true, modulos: ['transferencias'] },
@@ -204,6 +205,28 @@ export default function Relatorios() {
   const [filtroPrioridade, setFiltroPrioridade] = useState<string>('todos');
   const [filtroRetorno, setFiltroRetorno] = useState<string>('todos');
   const [filtroIdade, setFiltroIdade] = useState<string>('todos');
+  // Filtros de Viagens
+  const [viagensModo, setViagensModo] = useState<'completo' | 'resumido'>('completo');
+  const [periodoTipo, setPeriodoTipo] = useState<'intervalo' | 'dia' | 'mes' | 'ano'>('intervalo');
+  const [periodoValor, setPeriodoValor] = useState<string>('');
+
+  // Aplica período rápido a dataInicio/dataFim
+  useEffect(() => {
+    if (periodoTipo === 'intervalo' || !periodoValor) return;
+    if (periodoTipo === 'dia') {
+      setDataInicio(periodoValor);
+      setDataFim(periodoValor);
+    } else if (periodoTipo === 'mes') {
+      // periodoValor = YYYY-MM
+      const [y, m] = periodoValor.split('-').map(Number);
+      const last = new Date(y, m, 0).getDate();
+      setDataInicio(`${periodoValor}-01`);
+      setDataFim(`${periodoValor}-${String(last).padStart(2, '0')}`);
+    } else if (periodoTipo === 'ano') {
+      setDataInicio(`${periodoValor}-01-01`);
+      setDataFim(`${periodoValor}-12-31`);
+    }
+  }, [periodoTipo, periodoValor]);
 
   // Buscar permissões do usuário
   const { data: modulosPermitidos } = useQuery({
@@ -251,11 +274,12 @@ export default function Relatorios() {
   const { data: resumo, isLoading: loadingResumo } = useQuery({
     queryKey: ['relatorio-resumo', allowedReports.map(r => r.key).join(',')],
     queryFn: async () => {
-      const result: Record<ReportKey, number> = { pacientes: 0, solicitacoes: 0, vacinas: 0, dispensacoes: 0, transferencias: 0 };
+      const result: Record<ReportKey, number> = { pacientes: 0, solicitacoes: 0, vacinas: 0, dispensacoes: 0, transferencias: 0, viagens: 0 };
       const promises: (() => Promise<void>)[] = [];
       for (const r of allowedReports) {
         if (r.key === 'pacientes') promises.push(async () => { const res = await supabase.from('pacientes').select('id', { count: 'exact', head: true }).eq('ativo', true); result.pacientes = res.count ?? 0; });
         if (r.key === 'solicitacoes') promises.push(async () => { const res = await supabase.from('solicitacoes').select('id', { count: 'exact', head: true }); result.solicitacoes = res.count ?? 0; });
+        if (r.key === 'viagens') promises.push(async () => { const res = await supabase.from('viagens').select('id', { count: 'exact', head: true }); result.viagens = res.count ?? 0; });
         if (r.key === 'vacinas') promises.push(async () => { const res = await supabase.from('aplicacoes_vacinacao').select('id', { count: 'exact', head: true }); result.vacinas = res.count ?? 0; });
         if (r.key === 'dispensacoes') promises.push(async () => { const res = await supabase.from('dispensacoes').select('id', { count: 'exact', head: true }); result.dispensacoes = res.count ?? 0; });
         if (r.key === 'transferencias') promises.push(async () => { const res = await supabase.from('transferencias').select('id', { count: 'exact', head: true }); result.transferencias = res.count ?? 0; });
@@ -383,6 +407,44 @@ export default function Relatorios() {
           t.pacientes?.nome ?? '', t.posto_origem?.nome ?? '', t.posto_destino?.nome ?? '',
           t.motivo ?? '', t.status ?? '', fmtDate(t.data_transferencia) ?? '',
         ]);
+      } else if (selectedReport === 'viagens') {
+        let q = supabase.from('viagens')
+          .select('destino, cidade_destino, data_saida, data_retorno, status, motorista_nome, nome_paciente, acompanhante, tipo_veiculo, motivo, horario_consulta, local_embarque, telefone_paciente')
+          .order('data_saida', { ascending: false }).limit(2000);
+        if (dataInicio) q = q.gte('data_saida', dataInicio);
+        if (dataFim) q = q.lte('data_saida', dataFim + 'T23:59:59');
+        const { data } = await q;
+        const list = data ?? [];
+        if (viagensModo === 'resumido') {
+          headers = ['Cidade Destino', 'Total de Viagens', 'Pacientes Únicos'];
+          const grupo = new Map<string, { total: number; pacientes: Set<string> }>();
+          for (const v of list as any[]) {
+            const cidade = (v.cidade_destino || v.destino || 'Não informado').trim();
+            const g = grupo.get(cidade) ?? { total: 0, pacientes: new Set<string>() };
+            g.total += 1;
+            if (v.nome_paciente) g.pacientes.add(v.nome_paciente.trim().toLowerCase());
+            grupo.set(cidade, g);
+          }
+          rows = Array.from(grupo.entries())
+            .sort((a, b) => b[1].total - a[1].total)
+            .map(([cidade, g]) => [cidade, String(g.total), String(g.pacientes.size)]);
+          const totalGeral = list.length;
+          rows.push(['TOTAL', String(totalGeral), '']);
+        } else {
+          headers = ['Data Saída', 'Paciente', 'Acompanhante', 'Cidade Destino', 'Destino/Local', 'Horário', 'Motorista', 'Veículo', 'Motivo', 'Status'];
+          rows = (list as any[]).map(v => [
+            fmtDate(v.data_saida) ?? '',
+            v.nome_paciente ?? '',
+            v.acompanhante ?? '',
+            v.cidade_destino ?? '',
+            v.destino ?? '',
+            v.horario_consulta ?? '',
+            v.motorista_nome ?? '',
+            v.tipo_veiculo ?? '',
+            v.motivo ?? '',
+            v.status ?? '',
+          ]);
+        }
       }
 
       setPreviewData({ headers, rows });
@@ -469,14 +531,64 @@ export default function Relatorios() {
 
                 {report.hasDateFilter && (
                   <div className="flex items-end gap-3 flex-wrap">
-                    <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Início</Label>
-                      <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="w-40" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
-                      <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
-                    </div>
+                    {selectedReport === 'viagens' && (
+                      <>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Buscar por</Label>
+                          <Select value={periodoTipo} onValueChange={(v: any) => { setPeriodoTipo(v); setPeriodoValor(''); if (v !== 'intervalo') { setDataInicio(''); setDataFim(''); } }}>
+                            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="intervalo">Intervalo</SelectItem>
+                              <SelectItem value="dia">Dia</SelectItem>
+                              <SelectItem value="mes">Mês</SelectItem>
+                              <SelectItem value="ano">Ano</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {periodoTipo === 'dia' && (
+                          <div className="space-y-1">
+                            <Label className="text-xs">Dia</Label>
+                            <Input type="date" value={periodoValor} onChange={e => setPeriodoValor(e.target.value)} className="w-40" />
+                          </div>
+                        )}
+                        {periodoTipo === 'mes' && (
+                          <div className="space-y-1">
+                            <Label className="text-xs">Mês</Label>
+                            <Input type="month" value={periodoValor} onChange={e => setPeriodoValor(e.target.value)} className="w-40" />
+                          </div>
+                        )}
+                        {periodoTipo === 'ano' && (
+                          <div className="space-y-1">
+                            <Label className="text-xs">Ano</Label>
+                            <Input type="number" min="2000" max="2100" placeholder="2026" value={periodoValor} onChange={e => setPeriodoValor(e.target.value)} className="w-32" />
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {(selectedReport !== 'viagens' || periodoTipo === 'intervalo') && (
+                      <>
+                        <div className="space-y-1">
+                          <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Início</Label>
+                          <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="w-40" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
+                          <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
+                        </div>
+                      </>
+                    )}
+                    {selectedReport === 'viagens' && (
+                      <div className="space-y-1">
+                        <Label className="text-xs">Formato</Label>
+                        <Select value={viagensModo} onValueChange={(v: any) => setViagensModo(v)}>
+                          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="completo">Completo (todos os dados)</SelectItem>
+                            <SelectItem value="resumido">Resumido por cidade</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                   </div>
                 )}
 
