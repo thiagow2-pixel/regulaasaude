@@ -416,20 +416,22 @@ export default function Relatorios() {
         const { data } = await q;
         const list = data ?? [];
         if (viagensModo === 'resumido') {
-          headers = ['Cidade Destino', 'Total de Viagens', 'Pacientes Únicos'];
-          const grupo = new Map<string, { total: number; pacientes: Set<string> }>();
+          headers = ['Cidade Destino', 'Pacientes + Acompanhantes', 'Total de Viagens'];
+          const grupo = new Map<string, { total: number; pessoas: number }>();
+          let totPessoas = 0;
           for (const v of list as any[]) {
             const cidade = (v.cidade_destino || v.destino || 'Não informado').trim();
-            const g = grupo.get(cidade) ?? { total: 0, pacientes: new Set<string>() };
+            const g = grupo.get(cidade) ?? { total: 0, pessoas: 0 };
             g.total += 1;
-            if (v.nome_paciente) g.pacientes.add(v.nome_paciente.trim().toLowerCase());
+            const pessoas = (v.nome_paciente ? 1 : 0) + (v.acompanhante && String(v.acompanhante).trim() ? 1 : 0);
+            g.pessoas += pessoas;
+            totPessoas += pessoas;
             grupo.set(cidade, g);
           }
           rows = Array.from(grupo.entries())
             .sort((a, b) => b[1].total - a[1].total)
-            .map(([cidade, g]) => [cidade, String(g.total), String(g.pacientes.size)]);
-          const totalGeral = list.length;
-          rows.push(['TOTAL', String(totalGeral), '']);
+            .map(([cidade, g]) => [cidade, String(g.pessoas), String(g.total)]);
+          rows.push(['TOTAL', String(totPessoas), String(list.length)]);
         } else {
           headers = ['Data Saída', 'Paciente', 'Acompanhante', 'Cidade Destino', 'Destino/Local', 'Horário', 'Motorista', 'Veículo', 'Motivo', 'Status'];
           rows = (list as any[]).map(v => [
