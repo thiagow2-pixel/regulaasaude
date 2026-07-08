@@ -96,7 +96,8 @@ async function downloadPDF(title: string, headers: string[], rows: string[][], c
     const pageWidth = doc.internal.pageSize.getWidth();
     let y = 12;
 
-    // Logo
+    // Logo (lateral esquerda, ao lado do cabeçalho)
+    let logoBottom = y;
     if (cabecalho?.logo_url) {
       try {
         const img = new Image();
@@ -112,19 +113,21 @@ async function downloadPDF(title: string, headers: string[], rows: string[][], c
         const ctx = canvas.getContext('2d')!;
         ctx.drawImage(img, 0, 0);
         const imgData = canvas.toDataURL('image/png');
-        const logoH = 18;
+        const logoH = 30;
         const logoW = (img.width / img.height) * logoH;
         doc.addImage(imgData, 'PNG', 14, y, logoW, logoH);
-        y += logoH + 3;
+        logoBottom = y + logoH;
       } catch { /* logo não carregou, continua sem */ }
     }
 
-    // Dados da prefeitura
+    // Dados da prefeitura (centralizados ao lado da logo)
+    const textStartY = y;
+    let ty = textStartY;
     if (cabecalho?.nome_prefeitura) {
       doc.setFontSize(13);
       doc.setFont(undefined as any, 'bold');
-      doc.text(cabecalho.nome_prefeitura, pageWidth / 2, y, { align: 'center' });
-      y += 5;
+      doc.text(cabecalho.nome_prefeitura, pageWidth / 2, ty + 4, { align: 'center' });
+      ty += 6;
     }
     doc.setFont(undefined as any, 'normal');
     doc.setFontSize(8);
@@ -137,9 +140,10 @@ async function downloadPDF(title: string, headers: string[], rows: string[][], c
     if (contactParts.length) infoLines.push(contactParts.join(' · '));
     if (cabecalho?.info_adicional) infoLines.push(cabecalho.info_adicional);
     for (const line of infoLines) {
-      doc.text(line, pageWidth / 2, y, { align: 'center' });
-      y += 4;
+      doc.text(line, pageWidth / 2, ty + 4, { align: 'center' });
+      ty += 4;
     }
+    y = Math.max(logoBottom, ty) + 3;
 
     // Linha separadora
     y += 2;
