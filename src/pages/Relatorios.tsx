@@ -252,11 +252,12 @@ export default function Relatorios() {
   const { data: resumo, isLoading: loadingResumo } = useQuery({
     queryKey: ['relatorio-resumo', allowedReports.map(r => r.key).join(',')],
     queryFn: async () => {
-      const result: Record<ReportKey, number> = { pacientes: 0, solicitacoes: 0, vacinas: 0, dispensacoes: 0, transferencias: 0 };
+      const result: Record<ReportKey, number> = { pacientes: 0, solicitacoes: 0, vacinas: 0, dispensacoes: 0, transferencias: 0, viagens: 0 };
       const promises: (() => Promise<void>)[] = [];
       for (const r of allowedReports) {
         if (r.key === 'pacientes') promises.push(async () => { const res = await supabase.from('pacientes').select('id', { count: 'exact', head: true }).eq('ativo', true); result.pacientes = res.count ?? 0; });
         if (r.key === 'solicitacoes') promises.push(async () => { const res = await supabase.from('solicitacoes').select('id', { count: 'exact', head: true }); result.solicitacoes = res.count ?? 0; });
+        if (r.key === 'viagens') promises.push(async () => { const res = await supabase.from('viagens').select('id', { count: 'exact', head: true }); result.viagens = res.count ?? 0; });
         if (r.key === 'vacinas') promises.push(async () => { const res = await supabase.from('aplicacoes_vacinacao').select('id', { count: 'exact', head: true }); result.vacinas = res.count ?? 0; });
         if (r.key === 'dispensacoes') promises.push(async () => { const res = await supabase.from('dispensacoes').select('id', { count: 'exact', head: true }); result.dispensacoes = res.count ?? 0; });
         if (r.key === 'transferencias') promises.push(async () => { const res = await supabase.from('transferencias').select('id', { count: 'exact', head: true }); result.transferencias = res.count ?? 0; });
