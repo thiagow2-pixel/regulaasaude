@@ -407,6 +407,44 @@ export default function Relatorios() {
           t.pacientes?.nome ?? '', t.posto_origem?.nome ?? '', t.posto_destino?.nome ?? '',
           t.motivo ?? '', t.status ?? '', fmtDate(t.data_transferencia) ?? '',
         ]);
+      } else if (selectedReport === 'viagens') {
+        let q = supabase.from('viagens')
+          .select('destino, cidade_destino, data_saida, data_retorno, status, motorista_nome, nome_paciente, acompanhante, tipo_veiculo, motivo, horario_consulta, local_embarque, telefone_paciente')
+          .order('data_saida', { ascending: false }).limit(2000);
+        if (dataInicio) q = q.gte('data_saida', dataInicio);
+        if (dataFim) q = q.lte('data_saida', dataFim + 'T23:59:59');
+        const { data } = await q;
+        const list = data ?? [];
+        if (viagensModo === 'resumido') {
+          headers = ['Cidade Destino', 'Total de Viagens', 'Pacientes Únicos'];
+          const grupo = new Map<string, { total: number; pacientes: Set<string> }>();
+          for (const v of list as any[]) {
+            const cidade = (v.cidade_destino || v.destino || 'Não informado').trim();
+            const g = grupo.get(cidade) ?? { total: 0, pacientes: new Set<string>() };
+            g.total += 1;
+            if (v.nome_paciente) g.pacientes.add(v.nome_paciente.trim().toLowerCase());
+            grupo.set(cidade, g);
+          }
+          rows = Array.from(grupo.entries())
+            .sort((a, b) => b[1].total - a[1].total)
+            .map(([cidade, g]) => [cidade, String(g.total), String(g.pacientes.size)]);
+          const totalGeral = list.length;
+          rows.push(['TOTAL', String(totalGeral), '']);
+        } else {
+          headers = ['Data Saída', 'Paciente', 'Acompanhante', 'Cidade Destino', 'Destino/Local', 'Horário', 'Motorista', 'Veículo', 'Motivo', 'Status'];
+          rows = (list as any[]).map(v => [
+            fmtDate(v.data_saida) ?? '',
+            v.nome_paciente ?? '',
+            v.acompanhante ?? '',
+            v.cidade_destino ?? '',
+            v.destino ?? '',
+            v.horario_consulta ?? '',
+            v.motorista_nome ?? '',
+            v.tipo_veiculo ?? '',
+            v.motivo ?? '',
+            v.status ?? '',
+          ]);
+        }
       }
 
       setPreviewData({ headers, rows });
