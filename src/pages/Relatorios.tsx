@@ -205,6 +205,28 @@ export default function Relatorios() {
   const [filtroPrioridade, setFiltroPrioridade] = useState<string>('todos');
   const [filtroRetorno, setFiltroRetorno] = useState<string>('todos');
   const [filtroIdade, setFiltroIdade] = useState<string>('todos');
+  // Filtros de Viagens
+  const [viagensModo, setViagensModo] = useState<'completo' | 'resumido'>('completo');
+  const [periodoTipo, setPeriodoTipo] = useState<'intervalo' | 'dia' | 'mes' | 'ano'>('intervalo');
+  const [periodoValor, setPeriodoValor] = useState<string>('');
+
+  // Aplica período rápido a dataInicio/dataFim
+  useEffect(() => {
+    if (periodoTipo === 'intervalo' || !periodoValor) return;
+    if (periodoTipo === 'dia') {
+      setDataInicio(periodoValor);
+      setDataFim(periodoValor);
+    } else if (periodoTipo === 'mes') {
+      // periodoValor = YYYY-MM
+      const [y, m] = periodoValor.split('-').map(Number);
+      const last = new Date(y, m, 0).getDate();
+      setDataInicio(`${periodoValor}-01`);
+      setDataFim(`${periodoValor}-${String(last).padStart(2, '0')}`);
+    } else if (periodoTipo === 'ano') {
+      setDataInicio(`${periodoValor}-01-01`);
+      setDataFim(`${periodoValor}-12-31`);
+    }
+  }, [periodoTipo, periodoValor]);
 
   // Buscar permissões do usuário
   const { data: modulosPermitidos } = useQuery({
