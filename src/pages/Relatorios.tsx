@@ -531,14 +531,64 @@ export default function Relatorios() {
 
                 {report.hasDateFilter && (
                   <div className="flex items-end gap-3 flex-wrap">
-                    <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Início</Label>
-                      <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="w-40" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
-                      <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
-                    </div>
+                    {selectedReport === 'viagens' && (
+                      <>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Buscar por</Label>
+                          <Select value={periodoTipo} onValueChange={(v: any) => { setPeriodoTipo(v); setPeriodoValor(''); if (v !== 'intervalo') { setDataInicio(''); setDataFim(''); } }}>
+                            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="intervalo">Intervalo</SelectItem>
+                              <SelectItem value="dia">Dia</SelectItem>
+                              <SelectItem value="mes">Mês</SelectItem>
+                              <SelectItem value="ano">Ano</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {periodoTipo === 'dia' && (
+                          <div className="space-y-1">
+                            <Label className="text-xs">Dia</Label>
+                            <Input type="date" value={periodoValor} onChange={e => setPeriodoValor(e.target.value)} className="w-40" />
+                          </div>
+                        )}
+                        {periodoTipo === 'mes' && (
+                          <div className="space-y-1">
+                            <Label className="text-xs">Mês</Label>
+                            <Input type="month" value={periodoValor} onChange={e => setPeriodoValor(e.target.value)} className="w-40" />
+                          </div>
+                        )}
+                        {periodoTipo === 'ano' && (
+                          <div className="space-y-1">
+                            <Label className="text-xs">Ano</Label>
+                            <Input type="number" min="2000" max="2100" placeholder="2026" value={periodoValor} onChange={e => setPeriodoValor(e.target.value)} className="w-32" />
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {(selectedReport !== 'viagens' || periodoTipo === 'intervalo') && (
+                      <>
+                        <div className="space-y-1">
+                          <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Início</Label>
+                          <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="w-40" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs flex items-center gap-1"><Calendar className="w-3 h-3" />Data Fim</Label>
+                          <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
+                        </div>
+                      </>
+                    )}
+                    {selectedReport === 'viagens' && (
+                      <div className="space-y-1">
+                        <Label className="text-xs">Formato</Label>
+                        <Select value={viagensModo} onValueChange={(v: any) => setViagensModo(v)}>
+                          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="completo">Completo (todos os dados)</SelectItem>
+                            <SelectItem value="resumido">Resumido por cidade</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                   </div>
                 )}
 
