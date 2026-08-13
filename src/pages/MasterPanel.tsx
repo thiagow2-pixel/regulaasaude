@@ -174,7 +174,7 @@ export default function MasterPanel() {
     setAuditLoading(true);
     let q = supabase
       .from('audit_logs')
-      .select('*, usuario:profiles(nome,email), municipio:municipios(nome)')
+      .select('id, acao, tabela, registro_id, created_at, ip_address, usuario_id, municipio_id, usuario:profiles(nome,email), municipio:municipios(nome)')
       .order('created_at', { ascending: false })
       .limit(1000);
     if (auditFiltroAcao !== 'all') q = q.eq('acao', auditFiltroAcao);
