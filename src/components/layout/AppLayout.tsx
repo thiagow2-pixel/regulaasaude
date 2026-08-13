@@ -106,6 +106,12 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
   const isAdmin = profile?.role === 'master_saas' || profile?.role === 'admin_municipal';
 
   const isAllowed = (item: NavItem): boolean => {
+    // Se o usuário é master_saas, ele SÓ pode ver Dashboard, Painel Master e Auditoria
+    if (profile?.role === 'master_saas') {
+      const pathsPermitidosMaster = ['/dashboard', '/master', '/auditoria'];
+      return pathsPermitidosMaster.includes(item.path);
+    }
+    
     if (item.roles) return item.roles.includes(profile?.role ?? '');
     if (isAdmin) return true;
     if (!item.modulo) return true;

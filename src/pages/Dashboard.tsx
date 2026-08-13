@@ -312,8 +312,8 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Main Stats — só exibe os módulos permitidos */}
-      {(allowed('pacientes') || allowed('solicitacoes') || allowed('fila_regulacao') || allowed('transferencias')) && (
+      {/* Main Stats — só exibe os módulos permitidos. Master NÃO vê dados das prefeituras */}
+      {!isMaster && (allowed('pacientes') || allowed('solicitacoes') || allowed('fila_regulacao') || allowed('transferencias')) && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {allowed('pacientes') && (
             <Link to="/pacientes">
@@ -401,7 +401,8 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {!isMaster && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Fila de Regulação - Detalhe */}
         {allowed('fila_regulacao') && (
           <Card className="shadow-card border-border">
@@ -543,7 +544,8 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         )}
-      </div>
+        </div>
+      )}
 
       {/* Banner de acesso limitado para usuários sem permissão em nenhum módulo */}
       {!isAdmin && modulosPermitidos?.length === 0 && (

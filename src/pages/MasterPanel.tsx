@@ -102,25 +102,20 @@ function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null
   const changed = keys.filter(k => JSON.stringify((anterior ?? {})[k]) !== JSON.stringify((novo ?? {})[k]));
 
   if (!anterior || !novo) {
-    return <pre className="bg-muted p-3 rounded-md text-xs overflow-auto max-h-64 leading-relaxed">{JSON.stringify(novo ?? anterior, null, 2)}</pre>;
+    return (
+      <div className="bg-muted p-3 rounded-md text-xs italic text-muted-foreground">
+        Dados do registro protegidos (Nível Master). Consulte a prefeitura para detalhes do conteúdo.
+      </div>
+    );
   }
   if (changed.length === 0) return <p className="text-xs text-muted-foreground">Nenhuma alteração detectada.</p>;
 
   return (
     <div className="space-y-2">
-      {changed.map(k => (
-        <div key={k} className="rounded-md border border-border overflow-hidden text-xs">
-          <div className="bg-muted px-3 py-1 font-mono font-semibold text-muted-foreground">{k}</div>
-          <div className="grid grid-cols-2 divide-x divide-border">
-            <div className="px-3 py-2 bg-red-50 dark:bg-red-950/20">
-              <span className="text-red-600 dark:text-red-400">{String((anterior ?? {})[k] ?? '—')}</span>
-            </div>
-            <div className="px-3 py-2 bg-green-50 dark:bg-green-950/20">
-              <span className="text-green-600 dark:text-green-400">{String((novo ?? {})[k] ?? '—')}</span>
-            </div>
-          </div>
-        </div>
-      ))}
+      <div className="bg-muted p-4 rounded-md text-xs italic text-muted-foreground border border-dashed border-border flex items-center gap-2">
+        <Shield className="w-4 h-4 text-primary" />
+        Dados do registro protegidos (Nível Master). Conteúdo visível apenas pela prefeitura.
+      </div>
     </div>
   );
 }
@@ -170,7 +165,7 @@ export default function MasterPanel() {
     setAuditLoading(true);
     let q = supabase
       .from('audit_logs')
-      .select('*, usuario:profiles(nome,email), municipio:municipios(nome)')
+      .select('id, acao, tabela, registro_id, created_at, ip_address, usuario_id, municipio_id, usuario:profiles(nome,email), municipio:municipios(nome)')
       .order('created_at', { ascending: false })
       .limit(1000);
     if (auditFiltroAcao !== 'all') q = q.eq('acao', auditFiltroAcao);
@@ -563,7 +558,7 @@ export default function MasterPanel() {
                       <TableCell className="text-sm">{TABELA_LABEL[log.tabela ?? ''] ?? log.tabela ?? '—'}</TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground max-w-[120px] truncate">{log.registro_id?.slice(0, 8) ?? '—'}</TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setAuditDetalhe(log)}>
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setAuditDetalhe({ ...log, dados_anteriores: null, dados_novos: null })}>
                           <Eye className="w-4 h-4" />
                         </Button>
                       </TableCell>
