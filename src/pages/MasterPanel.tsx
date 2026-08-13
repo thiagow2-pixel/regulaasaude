@@ -23,7 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import {
   Building2, Plus, MoreVertical, Edit, UserPlus, Power, PowerOff,
   Shield, Users, MapPin, CheckCircle2, XCircle, Search, RefreshCw,
-  History, Eye, User, Calendar, Database
+  History, Eye, User, Calendar, Database, Activity
 } from 'lucide-react';
 
 interface Municipio {
@@ -60,6 +60,15 @@ const PLANOS = [
   { value: 'profissional', label: 'Profissional' },
   { value: 'enterprise', label: 'Enterprise' },
 ];
+
+interface Usuario {
+  id: string;
+  nome: string;
+  email: string;
+  role: string;
+  ativo: boolean;
+  ultimo_acesso?: string;
+}
 
 /* ── Audit log types and helpers ── */
 interface AuditLog {
@@ -150,6 +159,10 @@ export default function MasterPanel() {
   const [auditFiltroMunicipio, setAuditFiltroMunicipio] = useState('all');
   const [auditDetalhe, setAuditDetalhe] = useState<AuditLog | null>(null);
   const [activeTab, setActiveTab] = useState('municipios');
+  const [usuariosMunicipio, setUsuariosMunicipio] = useState<Usuario[]>([]);
+  const [municipioSelecionado, setMunicipioSelecionado] = useState<Municipio | null>(null);
+  const [dialogUsuarios, setDialogUsuarios] = useState(false);
+  const [loadingUsuarios, setLoadingUsuarios] = useState(false);
 
   const fetchMunicipios = async () => {
     setLoading(true);
@@ -306,6 +319,26 @@ export default function MasterPanel() {
     return 'bg-muted text-muted-foreground border-border';
   };
 
+  const abrirUsuariosMunicipio = async (m: Municipio) => {
+    setMunicipioSelecionado(m);
+    setDialogUsuarios(true);
+    setLoadingUsuarios(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, nome, email, role, ativo, created_at')
+        .eq('municipio_id', m.id)
+        .order('nome');
+      
+      if (error) throw error;
+      setUsuariosMunicipio(data as Usuario[]);
+    } catch (e) {
+      toast({ title: 'Erro ao carregar usuários', variant: 'destructive' });
+    } finally {
+      setLoadingUsuarios(false);
+    }
+  };
+
   const totais = {
     total: municipios.length,
     ativos: municipios.filter(m => m.ativo).length,
@@ -459,6 +492,9 @@ export default function MasterPanel() {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => abrirCriarAdmin(m.id)}>
                             <UserPlus className="w-4 h-4 mr-2" /> Criar Admin
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => abrirUsuariosMunicipio(m)}>
+                            <Users className="w-4 h-4 mr-2" /> Ver Usuários
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => toggleAtivo(m)} className={m.ativo ? 'text-destructive' : 'text-secondary'}>
                             {m.ativo ? <PowerOff className="w-4 h-4 mr-2" /> : <Power className="w-4 h-4 mr-2" />}
@@ -718,6 +754,79 @@ export default function MasterPanel() {
               )}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Lista de Usuários do Município */}
+      <Dialog open={dialogUsuarios} onOpenChange={setDialogUsuarios}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
+              Usuários de {municipioSelecionado?.nome}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-y-auto py-4">
+            {loadingUsuarios ? (
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                <RefreshCw className="w-8 h-8 animate-spin mb-2" />
+                <p>Carregando usuários...</p>
+              </div>
+            ) : usuariosMunicipio.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                <Users className="w-12 h-12 mx-auto mb-3 opacity-20" />
+                <p>Nenhum usuário cadastrado para este município.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {usuariosMunicipio.map(u => (
+                    <Card key={u.id} className="border-border shadow-sm">
+                      <CardContent className="p-4 flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <User className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <p className="font-semibold text-sm truncate text-foreground">{u.nome}</p>
+                            <Badge variant={u.ativo ? 'secondary' : 'outline'} className="text-[10px] h-4">
+                              {u.ativo ? 'Ativo' : 'Inativo'}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate mb-2">{u.email}</p>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="text-[10px] capitalize bg-muted/50">
+                              <Shield className="w-3 h-3 mr-1 opacity-70" />
+                              {u.role.replace('_', ' ')}
+                            </Badge>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+                
+                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-100 dark:border-blue-800 flex items-start gap-3">
+                  <Activity className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">Uso do Sistema</p>
+                    <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
+                      Este município possui <strong>{usuariosMunicipio.length}</strong> usuários cadastrados. 
+                      Para detalhes de atividades específicas, consulte a aba <strong>Auditoria Global</strong> filtrando por este município.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogUsuarios(false)}>Fechar</Button>
+            <Button onClick={() => abrirCriarAdmin(municipioSelecionado?.id ?? '')} className="gap-2">
+              <UserPlus className="w-4 h-4" /> Novo Admin
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
