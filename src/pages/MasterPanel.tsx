@@ -102,7 +102,11 @@ function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null
   const changed = keys.filter(k => JSON.stringify((anterior ?? {})[k]) !== JSON.stringify((novo ?? {})[k]));
 
   if (!anterior || !novo) {
-    return <pre className="bg-muted p-3 rounded-md text-xs overflow-auto max-h-64 leading-relaxed">{JSON.stringify(novo ?? anterior, null, 2)}</pre>;
+    return (
+      <div className="bg-muted p-3 rounded-md text-xs italic text-muted-foreground">
+        Dados do registro protegidos (Nível Master). Consulte a prefeitura para detalhes do conteúdo.
+      </div>
+    );
   }
   if (changed.length === 0) return <p className="text-xs text-muted-foreground">Nenhuma alteração detectada.</p>;
 
@@ -113,10 +117,10 @@ function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null
           <div className="bg-muted px-3 py-1 font-mono font-semibold text-muted-foreground">{k}</div>
           <div className="grid grid-cols-2 divide-x divide-border">
             <div className="px-3 py-2 bg-red-50 dark:bg-red-950/20">
-              <span className="text-red-600 dark:text-red-400">{String((anterior ?? {})[k] ?? '—')}</span>
+              <span className="text-red-600 dark:text-red-400">Dados protegidos</span>
             </div>
             <div className="px-3 py-2 bg-green-50 dark:bg-green-950/20">
-              <span className="text-green-600 dark:text-green-400">{String((novo ?? {})[k] ?? '—')}</span>
+              <span className="text-green-600 dark:text-green-400">Dados protegidos</span>
             </div>
           </div>
         </div>
