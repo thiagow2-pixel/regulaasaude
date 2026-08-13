@@ -112,19 +112,10 @@ function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null
 
   return (
     <div className="space-y-2">
-      {changed.map(k => (
-        <div key={k} className="rounded-md border border-border overflow-hidden text-xs">
-          <div className="bg-muted px-3 py-1 font-mono font-semibold text-muted-foreground">{k}</div>
-          <div className="grid grid-cols-2 divide-x divide-border">
-            <div className="px-3 py-2 bg-red-50 dark:bg-red-950/20">
-              <span className="text-red-600 dark:text-red-400">Dados protegidos</span>
-            </div>
-            <div className="px-3 py-2 bg-green-50 dark:bg-green-950/20">
-              <span className="text-green-600 dark:text-green-400">Dados protegidos</span>
-            </div>
-          </div>
-        </div>
-      ))}
+      <div className="bg-muted p-4 rounded-md text-xs italic text-muted-foreground border border-dashed border-border flex items-center gap-2">
+        <Shield className="w-4 h-4 text-primary" />
+        Dados do registro protegidos (Nível Master). Conteúdo visível apenas pela prefeitura.
+      </div>
     </div>
   );
 }
