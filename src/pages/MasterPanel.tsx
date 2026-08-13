@@ -567,7 +567,7 @@ export default function MasterPanel() {
                       <TableCell className="text-sm">{TABELA_LABEL[log.tabela ?? ''] ?? log.tabela ?? '—'}</TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground max-w-[120px] truncate">{log.registro_id?.slice(0, 8) ?? '—'}</TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setAuditDetalhe(log)}>
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setAuditDetalhe({ ...log, dados_anteriores: null, dados_novos: null })}>
                           <Eye className="w-4 h-4" />
                         </Button>
                       </TableCell>
