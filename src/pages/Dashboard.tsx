@@ -544,7 +544,8 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         )}
-      </div>
+        </div>
+      )}
 
       {/* Banner de acesso limitado para usuários sem permissão em nenhum módulo */}
       {!isAdmin && modulosPermitidos?.length === 0 && (
