@@ -401,7 +401,8 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {!isMaster && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Fila de Regulação - Detalhe */}
         {allowed('fila_regulacao') && (
           <Card className="shadow-card border-border">
