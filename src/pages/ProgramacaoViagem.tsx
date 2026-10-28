@@ -46,11 +46,13 @@ export default function ProgramacaoViagem() {
   const [cidadeFiltro, setCidadeFiltro] = useState<string>('todas');
 
   const { data: configCabecalho } = useQuery({
-    queryKey: ['config-cabecalho'],
+    queryKey: ['config-cabecalho', profile?.municipio_id],
     queryFn: async () => {
+      if (!profile?.municipio_id) return null;
       const { data } = await supabase
         .from('config_cabecalho')
         .select('*')
+        .eq('municipio_id', profile.municipio_id)
         .maybeSingle();
       return data;
     },
@@ -299,7 +301,16 @@ export default function ProgramacaoViagem() {
                         border: '1px solid #555', padding: '8px 12px', marginBottom: '10px',
                         color: '#111', background: '#fff', gap: '12px',
                       }}>
-                        <div style={{ flex: 1, textAlign: 'center' }}>
+                        {configCabecalho?.logo_url && (
+                          <div style={{ width: '100px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <img
+                              src={configCabecalho.logo_url}
+                              alt="Logo da Prefeitura"
+                              style={{ maxWidth: '100px', maxHeight: '65px', width: 'auto', height: 'auto', objectFit: 'contain' }}
+                            />
+                          </div>
+                        )}
+                        <div style={{ flex: 1, textAlign: 'center' }}> 
                           <h1 style={{ fontSize: '19px', lineHeight: 1.2, fontWeight: 800, margin: 0, letterSpacing: '0.3px' }}>
                             PROGRAMAÇÃO DE VIAGEM
                           </h1>
