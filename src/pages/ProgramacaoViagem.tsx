@@ -259,7 +259,7 @@ export default function ProgramacaoViagem() {
                       <tbody>
                         {items.map((s, i) => (
                           <tr key={s.id} style={{
-                             backgroundColor: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '#ededed' : i % 2 === 0 ? '#fff' : '#f9fafb',
+                             backgroundColor: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '#ededed' : '#fff',
                              borderTop: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '1.5px solid #555' : undefined,
                              borderBottom: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '1.5px solid #555' : undefined,
                            }}>
