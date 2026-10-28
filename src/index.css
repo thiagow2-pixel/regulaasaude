@@ -238,6 +238,13 @@ div[style*="position: fixed"][style*="bottom"][style*="right"] > a[href*="lovabl
   @page {
     size: A4 landscape;
     margin: 10mm 12mm;
+    /* Oculta cabeçalho/rodapé automáticos em navegadores compatíveis. */
+    @top-left { content: none; }
+    @top-center { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-center { content: none; }
+    @bottom-right { content: none; }
   }
 
   html, body {
