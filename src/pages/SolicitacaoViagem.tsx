@@ -339,6 +339,8 @@ export default function SolicitacaoViagem() {
     motivo: '',
   };
   const [form, setForm] = useState(emptyForm);
+  const [multiplasDatas, setMultiplasDatas] = useState(false);
+  const [datasAdicionais, setDatasAdicionais] = useState<{ data: string; horario: string }[]>([]);
 
   const fetchPacientes = async () => {
     // Paginação manual: Supabase limita 1000 linhas por consulta
@@ -435,6 +437,8 @@ export default function SolicitacaoViagem() {
 
   const resetDialog = () => {
     setForm(emptyForm);
+    setMultiplasDatas(false);
+    setDatasAdicionais([]);
     setBuscaPaciente('');
     setPacienteIdSelecionado(null);
     setBuscaAcomp('');
@@ -445,6 +449,8 @@ export default function SolicitacaoViagem() {
 
   const abrirEditar = (s: SolicitacaoViagem) => {
     setEditId(s.id);
+    setMultiplasDatas(false);
+    setDatasAdicionais([]);
     setBuscaPaciente(s.nome_paciente ?? '');
     // Tentar encontrar o ID do paciente pelo nome se não tivermos o ID na tabela de viagens
     const pExistente = pacientes.find(p => p.nome === s.nome_paciente);
@@ -500,6 +506,17 @@ export default function SolicitacaoViagem() {
     if (!form.local_embarque) { toast({ title: 'Informe o local de embarque', variant: 'destructive' }); return; }
     if (!form.horario_consulta) { toast({ title: 'Informe o horário da consulta', variant: 'destructive' }); return; }
     if (!form.data_saida) { toast({ title: 'Informe a data da viagem', variant: 'destructive' }); return; }
+    const agenda = [{ data: form.data_saida, horario: form.horario_consulta }, ...(!editId && multiplasDatas ? datasAdicionais : [])];
+    const datasVistas = new Set<string>();
+    for (const item of agenda) {
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(item.data) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.horario)) {
+        toast({ title: 'Confira as datas e horários', variant: 'destructive' }); return;
+      }
+      if (datasVistas.has(item.data)) {
+        toast({ title: 'Data repetida', description: 'Cada data deve aparecer apenas uma vez. Edite o horário da linha existente.', variant: 'destructive' }); return;
+      }
+      datasVistas.add(item.data);
+    }
 
     setSaving(true);
 
@@ -557,7 +574,14 @@ export default function SolicitacaoViagem() {
     if (editId) {
       ({ error } = await supabase.from('viagens').update(payload as any).eq('id', editId));
     } else {
-      ({ error } = await supabase.from('viagens').insert({ ...payload, municipio_id, status: 'programada' } as any));
+      const registros = agenda.map(item => ({
+        ...payload,
+        data_saida: `${item.data}T${item.horario}:00`,
+        horario_consulta: item.horario,
+        municipio_id,
+        status: 'programada',
+      }));
+      ({ error } = await supabase.from('viagens').insert(registros as any));
     }
 
     // Se houver telefone e um paciente selecionado, atualizar o cadastro do paciente
@@ -571,7 +595,7 @@ export default function SolicitacaoViagem() {
 
     if (error) { toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' }); }
     else {
-      toast({ title: editId ? 'Solicitação atualizada!' : 'Solicitação de viagem registrada!' });
+      toast({ title: editId ? 'Solicitação atualizada!' : agenda.length > 1 ? `${agenda.length} solicitações de viagem registradas!` : 'Solicitação de viagem registrada!' });
       setDialog(false);
       resetDialog();
       fetchSolicitacoes(dataSelecionada);
@@ -827,6 +851,31 @@ export default function SolicitacaoViagem() {
                 <Input type="time" value={form.horario_consulta} onChange={e => setForm(f => ({ ...f, horario_consulta: e.target.value }))} />
               </div>
             </div>
+
+            {!editId && (
+              <div className="space-y-3 rounded-lg border border-border p-3">
+                <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                  <input type="checkbox" checked={multiplasDatas} onChange={e => { setMultiplasDatas(e.target.checked); if (!e.target.checked) setDatasAdicionais([]); }} />
+                  Agendar várias datas para este paciente
+                </label>
+                {multiplasDatas && (
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted-foreground">Paciente, acompanhante e destino serão os mesmos. Ajuste o horário de cada dia individualmente.</p>
+                    {datasAdicionais.map((item, index) => (
+                      <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+                        <div className="space-y-1"><Label>Outra data</Label><Input type="date" value={item.data} onChange={e => setDatasAdicionais(prev => prev.map((v, i) => i === index ? { ...v, data: e.target.value } : v))} /></div>
+                        <div className="space-y-1"><Label>Horário</Label><Input type="time" value={item.horario} onChange={e => setDatasAdicionais(prev => prev.map((v, i) => i === index ? { ...v, horario: e.target.value } : v))} /></div>
+                        <Button type="button" variant="outline" size="icon" aria-label="Remover data" onClick={() => setDatasAdicionais(prev => prev.filter((_, i) => i !== index))}><span aria-hidden="true">×</span></Button>
+                      </div>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" onClick={() => setDatasAdicionais(prev => [...prev, { data: '', horario: form.horario_consulta || '08:00' }])}>
+                      <Plus className="w-4 h-4 mr-1" /> Adicionar outra data
+                    </Button>
+                    <p className="text-xs text-muted-foreground">{1 + datasAdicionais.length} solicitações serão registradas, uma por data.</p>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label>Local de Embarque *</Label>
