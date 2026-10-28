@@ -24,21 +24,28 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Não autorizado" }), { status: 401, headers: corsHeaders });
     }
 
-    const { data: roleData } = await supabaseClient
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .single();
-
-    if (!roleData || (roleData.role !== 'admin' && roleData.role !== 'master_saas' && roleData.role !== 'admin_municipal')) {
-      return new Response(JSON.stringify({ error: "Permissão insuficiente" }), { status: 403, headers: corsHeaders });
-    }
-
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { autoRefreshToken: false, persistSession: false } }
     );
+
+    // Consulta com privilégio de serviço (evita bloqueio de RLS/permissões) e aceita múltiplas linhas
+    const [{ data: rolesData }, { data: profileData }] = await Promise.all([
+      supabaseAdmin.from("user_roles").select("role").eq("user_id", user.id),
+      supabaseAdmin.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    ]);
+
+    const allowed = ["master_saas", "admin_municipal"];
+    const userRoles = [
+      ...(rolesData ?? []).map((r: { role: string }) => r.role),
+      ...(profileData?.role ? [profileData.role] : []),
+    ];
+
+    if (!userRoles.some((r) => allowed.includes(r))) {
+      console.error("Permissão negada para", user.id, userRoles);
+      return new Response(JSON.stringify({ error: "Permissão insuficiente" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const { email, password, nome, role, municipio_id, primeiro_acesso, posto_id } = await req.json();
 
