@@ -764,7 +764,7 @@ export default function SolicitacaoViagem() {
       </Card>
 
       <Dialog open={dialog} onOpenChange={v => { if (!v) resetDialog(); setDialog(v); }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[96vw] max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editId ? 'Editar Solicitação de Viagem' : 'Nova Solicitação de Viagem'}</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
 
