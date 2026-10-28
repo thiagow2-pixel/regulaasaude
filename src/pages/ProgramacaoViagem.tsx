@@ -295,36 +295,30 @@ export default function ProgramacaoViagem() {
                         breakAfter: isLast ? 'auto' : 'page',
                       }}
                     >
-                      {/* Cabeçalho de cada folha */}
-                     
-                      <div className="folha-cabecalho" style={{ borderBottom: '2px solid #1a56a0', paddingBottom: '6px', marginBottom: '10px' }}>
-  
-  {/* Agrupa Título e Data na mesma linha */}
-  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
-    <h1 style={{ fontSize: '15px', fontWeight: 'bold', textTransform: 'uppercase', margin: 0 }}>
-      {municipioNome}
-    </h1>
-    
-    <div style={{
-      background: '#1a56a0', color: '#fff', borderRadius: '4px',
-      padding: '2px 12px', fontSize: '12px', fontWeight: 'bold', letterSpacing: '0.5px',
-      display: 'inline-block'
-    }}>
-      PROGRAMAÇÃO DE VIAGEM: {dataSelecionada ? dataBR(dataSelecionada + 'T00:00:00') : ''}
-    </div>
-  </div>
-
-  <div style={{
-    textAlign: 'center', marginTop: '2px', fontSize: '14px', fontWeight: '800', color: '#1a3a6e',
-    textTransform: 'uppercase', letterSpacing: '0.5px', borderTop: '1px solid #c7d8f0', paddingTop: '4px', marginBottom: '6px'
-  }}>
-    📍 DESTINO: {grupo.cidade}
-  </div>
-
-  <p style={{ textAlign: 'center', fontSize: '9px', color: '#666', margin: '1px 0 0' }}>
-    {grupo.items.length} passenger(s) · Morning: {manhaCidade.length} · Afternoon: {tardeCidade.length}
-  </p>
-</div>
+                      {/* Cabeçalho compacto, monocromático e econômico para impressão */}
+                      <div className="folha-cabecalho" style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        border: '1px solid #555', padding: '8px 12px', marginBottom: '10px',
+                        color: '#111', background: '#fff', gap: '12px',
+                      }}>
+                        <div style={{ flex: 1, textAlign: 'center' }}>
+                          <h1 style={{ fontSize: '19px', lineHeight: 1.2, fontWeight: 800, margin: 0, letterSpacing: '0.3px' }}>
+                            PROGRAMAÇÃO DE VIAGEM
+                          </h1>
+                          <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '3px' }}>
+                            DATA: {dataSelecionada ? format(parseISO(dataSelecionada), "dd 'DE' MMMM 'DE' yyyy", { locale: ptBR }).toUpperCase() : '—'}
+                          </div>
+                          <div style={{ fontSize: '11px', fontWeight: 600, marginTop: '2px', textTransform: 'uppercase' }}>
+                            {dataSelecionada ? format(parseISO(dataSelecionada), 'EEEE', { locale: ptBR }) : ''}
+                          </div>
+                        </div>
+                        <div style={{ borderLeft: '1px solid #555', paddingLeft: '15px', minWidth: '24%', textAlign: 'left' }}>
+                          <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.4px' }}>DESTINO</div>
+                          <div style={{ fontSize: '18px', fontWeight: 800, lineHeight: 1.2, textTransform: 'uppercase' }}>
+                            {grupo.cidade}
+                          </div>
+                        </div>
+                      </div>
 
                       {/* Turno Manhã */}
                       {manhaCidade.length > 0 && (
