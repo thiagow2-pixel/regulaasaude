@@ -77,10 +77,13 @@ const maskCPF = (cpf: string | null): string => {
 };
 
 const getLabel = (sol: any): string => {
-  // Prioriza a descrição oficial do SIGTAP (procedimento vinculado)
-  if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
   const obs = sol.observacoes ?? '';
   const espMatch = obs.match(/ESP:\s*([^|]+)/);
+  // 0301010072 é consulta especializada genérica: exibir especialidade do CBO,
+  // não apenas o título genérico do catálogo SIGTAP.
+  const codigo = (sol.procedimentos?.codigo || obs.match(/SIGTAP_ORIGINAL:\s*(\d+)/)?.[1] || '').replace(/\D/g, '');
+  if (codigo === '0301010072' && espMatch?.[1]?.trim()) return espMatch[1].trim();
+  if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
   if (espMatch) return espMatch[1].trim();
   const cboMatch = obs.match(/CBO:\s*([^|]+)/);
   if (cboMatch) return cboMatch[1].trim();
@@ -257,7 +260,7 @@ export default function PortalTransparencia() {
       const rawLabel = getLabel(sol);
       const groupName = getGroupLabel(rawLabel);
       const procCode = sol.procedimentos?.codigo ?? '—';
-      const procDesc = sol.procedimentos?.descricao ?? rawLabel;
+      const procDesc = procCode.replace(/\D/g, '') === '0301010072' ? rawLabel : (sol.procedimentos?.descricao ?? rawLabel);
       const cpfVal = (sol as any)._cpf_masked ?? '***.***.***-**';
       const procKey = `${groupName}::${procCode}::${procDesc}`;
 
