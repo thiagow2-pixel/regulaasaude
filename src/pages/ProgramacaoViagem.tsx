@@ -302,11 +302,11 @@ export default function ProgramacaoViagem() {
                         color: '#111', background: '#fff', gap: '12px',
                       }}>
                         {configCabecalho?.logo_url && (
-                          <div style={{ width: '155px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: '190px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <img
                               src={configCabecalho.logo_url}
                               alt="Logo da Prefeitura"
-                              style={{ maxWidth: '150px', maxHeight: '82px', width: 'auto', height: 'auto', objectFit: 'contain' }}
+                              style={{ maxWidth: '185px', maxHeight: '90px', width: 'auto', height: 'auto', objectFit: 'contain' }}
                             />
                           </div>
                         )}
