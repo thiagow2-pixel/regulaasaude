@@ -1052,11 +1052,22 @@ export default function Solicitacoes() {
         if (!pacienteId && pr.nome) pacienteId = nomeIdx.get(pr.nome.toLowerCase()) || '';
         if (!pacienteId) { skippedCount++; continue; }
 
-        let procId: string | null = pr.procIdFromEsp || null;
+        // O código SIGTAP informado no CSV é a fonte de verdade para o procedimento.
+        // O CBO identifica a especialidade, mas não pode substituir um SIGTAP explícito.
+        const sigtapMatch = pr.codigoSigtap && allProcedimentos
+          ? allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap)
+          : null;
+        let procId: string | null = pr.codigoSigtap
+          ? (sigtapMatch?.id ?? null)
+          : (pr.procIdFromEsp || null);
         let obsFixed = pr.obs;
-        if (!procId && pr.codigoSigtap && allProcedimentos) {
-          const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === pr.codigoSigtap);
-          if (found) procId = found.id;
+        // Preservar o código original para auditoria e futura resolução do catálogo.
+        if (pr.codigoSigtap) {
+          obsFixed = `SIGTAP_ORIGINAL: ${pr.codigoSigtap} | ${obsFixed}`;
+          if (!sigtapMatch) {
+            obsFixed = `SIGTAP_NAO_LOCALIZADO: ${pr.codigoSigtap} | ${obsFixed}`;
+            console.warn(`[Import] SIGTAP ${pr.codigoSigtap} não encontrado no catálogo; procedimento não associado automaticamente.`);
+          }
         }
         // Se procedimento SIGTAP foi resolvido, garantir que ESP: nas observações
         // reflita o nome OFICIAL do procedimento (SIGTAP) ao invés do CBO bruto.
