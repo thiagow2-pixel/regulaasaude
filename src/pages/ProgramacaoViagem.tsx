@@ -259,14 +259,12 @@ export default function ProgramacaoViagem() {
                           <tr key={s.id} style={{ backgroundColor: i % 2 === 0 ? '#fff' : '#f9fafb' }}>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', fontWeight: '600', color: '#111' }}>
                               {s.nome_paciente ?? '—'}
-                              {s.cpf_paciente && <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CPF: {s.cpf_paciente}</span>}
-                              {s.sia_cns_paciente && <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CNS: {s.sia_cns_paciente}</span>}
+                              {s.cpf_paciente ? <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CPF: {s.cpf_paciente}</span> : s.sia_cns_paciente ? <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CNS: {s.sia_cns_paciente}</span> : null}
                             </td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#444' }}>{s.telefone_paciente ?? '—'}</td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111' }}>
                               {s.acompanhante ?? '—'}
-                              {s.cpf_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CPF: {s.cpf_acompanhante}</span>}
-                               {s.sia_cns_acompanhante && <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CNS: {s.sia_cns_acompanhante}</span>}
+                              {s.cpf_acompanhante ? <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CPF: {s.cpf_acompanhante}</span> : s.sia_cns_acompanhante ? <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CNS: {s.sia_cns_acompanhante}</span> : null}
                             </td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111', fontSize: '10px' }}>
                               <span style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>{s.tipo_veiculo === 'ambulancia' ? '🚑 Amb.' : s.tipo_veiculo === 'separado' ? '🚗 Sep.' : s.tipo_veiculo === 'carro_baixo' ? '🚗 Carro Baixo' : '🚌 Comum'}</span>
