@@ -258,8 +258,12 @@ export default function ProgramacaoViagem() {
                       </thead>
                       <tbody>
                         {items.map((s, i) => (
-                          <tr key={s.id} style={{ backgroundColor: i % 2 === 0 ? '#fff' : '#f9fafb' }}>
-                            <td style={{ border: '1px solid #ddd', padding: '5px 6px', fontWeight: '600', color: '#111' }}>
+                          <tr key={s.id} style={{
+                             backgroundColor: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '#ededed' : i % 2 === 0 ? '#fff' : '#f9fafb',
+                             borderTop: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '1.5px solid #555' : undefined,
+                             borderBottom: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '1.5px solid #555' : undefined,
+                           }}>
+                            <td style={{ border: '1px solid #ddd', borderLeft: s.tipo_veiculo === 'ambulancia' || s.tipo_veiculo === 'carro_baixo' ? '4px solid #333' : '1px solid #ddd', padding: '5px 6px', fontWeight: '600', color: '#111' }}>
                               {s.nome_paciente ?? '—'}
                               {s.cpf_paciente ? <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CPF: {s.cpf_paciente}</span> : s.sia_cns_paciente ? <span style={{ display: 'block', fontSize: '9.5px', fontWeight: 400, color: '#555' }}>CNS: {s.sia_cns_paciente}</span> : null}
                             </td>
@@ -269,7 +273,7 @@ export default function ProgramacaoViagem() {
                               {s.cpf_acompanhante ? <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CPF: {s.cpf_acompanhante}</span> : s.sia_cns_acompanhante ? <span style={{ display: 'block', fontSize: '9.5px', color: '#555' }}>CNS: {s.sia_cns_acompanhante}</span> : null}
                             </td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', color: '#111', fontSize: '10px' }}>
-                              <span style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>{s.tipo_veiculo === 'ambulancia' ? '🚑 Amb.' : s.tipo_veiculo === 'separado' ? '🚗 Sep.' : s.tipo_veiculo === 'carro_baixo' ? '🚗 Carro Baixo' : '🚌 Comum'}</span>
+                              <span style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>{s.tipo_veiculo === 'ambulancia' ? '🚑 AMBULÂNCIA' : s.tipo_veiculo === 'separado' ? '🚗 Sep.' : s.tipo_veiculo === 'carro_baixo' ? '🚗 CARRO BAIXO' : '🚌 Comum'}</span>
                               {s.motivo && <span style={{ display: 'block', fontSize: '9px', color: '#666', fontStyle: 'italic' }}>{s.motivo}</span>}
                             </td>
                             <td style={{ border: '1px solid #ddd', padding: '5px 6px', textAlign: 'center', fontWeight: 'bold', color: '#111' }}>{s.horario_consulta ?? '—'}</td>
