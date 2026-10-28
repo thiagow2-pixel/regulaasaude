@@ -1069,9 +1069,12 @@ export default function Solicitacoes() {
             console.warn(`[Import] SIGTAP ${pr.codigoSigtap} não encontrado no catálogo; procedimento não associado automaticamente.`);
           }
         }
-        // Se procedimento SIGTAP foi resolvido, garantir que ESP: nas observações
-        // reflita o nome OFICIAL do procedimento (SIGTAP) ao invés do CBO bruto.
-        if (procId && allProcedimentos) {
+        // Para consultas médicas genéricas, manter a especialidade derivada do CBO
+        // em ESP:; o nome oficial SIGTAP permanece no cadastro de procedimentos.
+        // Caso contrário, a descrição genérica apagaria "Consulta em Cardiologia",
+        // "Consulta em Neurologia" etc. da visualização pública.
+        const consultaGenerica = pr.codigoSigtap === '0301010072';
+        if (procId && allProcedimentos && !consultaGenerica) {
           const procObj = allProcedimentos.find(p => p.id === procId);
           if (procObj) {
             if (/ESP:\s*[^|]+/.test(obsFixed)) {
