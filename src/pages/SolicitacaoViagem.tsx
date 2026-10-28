@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle, Search } from 'lucide-react';
+import { ClipboardList, Plus, RefreshCw, Loader2, Trash2, Users, UserCheck, MapPin, Pencil, AlertTriangle, Search, UserRound } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { normalizeString, maskPhone, maskCPF } from '@/lib/utils';
@@ -702,7 +702,7 @@ export default function SolicitacaoViagem() {
                 <TableHead>Local de Embarque</TableHead>
                 <TableHead>Destino / Hospital</TableHead>
                 <TableHead>Cidade</TableHead>
-                <TableHead>Operador</TableHead>
+                <TableHead className="text-center" title="Operador responsável">Op.</TableHead>
                 <TableHead className="text-center">Horário</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
@@ -734,10 +734,10 @@ export default function SolicitacaoViagem() {
                   <TableCell className="text-sm text-muted-foreground">{s.local_embarque ?? '—'}</TableCell>
                   <TableCell className="text-sm">{s.destino}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{s.cidade_destino ?? '—'}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground/70">
-                    <Badge variant="outline" className="font-normal text-[10px] py-0 px-1.5 opacity-70">
-                      {s.operador_nome || '—'}
-                    </Badge>
+                  <TableCell className="text-center">
+                    <span title={`Operador: ${s.operador_nome || 'Não informado'}`} aria-label={`Operador: ${s.operador_nome || 'Não informado'}`} tabIndex={0} className="inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-help">
+                      <UserRound className="h-4 w-4" aria-hidden="true" />
+                    </span>
                   </TableCell>
                   <TableCell className="text-center">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
