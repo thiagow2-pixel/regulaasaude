@@ -204,6 +204,15 @@ function PacienteDropdown({
 type LocalSaude = { nome: string; endereco: string };
 const locaisPorCidade = new Map<string, Promise<LocalSaude[]>>();
 const normalizarLocal = (s: string) => s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+async function fetchComPrazo(url: string, init: RequestInit = {}, ms = 3500): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function carregarLocaisSaude(cidade: string): Promise<LocalSaude[]> {
   const chave = cidade.trim().toLowerCase();
   if (!locaisPorCidade.has(chave)) {
@@ -224,7 +233,7 @@ async function carregarLocaisSaude(cidade: string): Promise<LocalSaude[]> {
       const [nome, uf] = cidade.split(' - ').map(s => s.trim());
       if (!nome || !uf) return [];
       // Geocodificação uma única vez por cidade; não enviar cada tecla ao Nominatim.
-      const geo = await fetch(`https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(nome)}&state=${encodeURIComponent(uf)}&country=Brasil&format=json&limit=1&addressdetails=1`, {
+      const geo = await fetchComPrazo(`https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(nome)}&state=${encodeURIComponent(uf)}&country=Brasil&format=json&limit=1&addressdetails=1`, {
         headers: { Accept: 'application/json' },
       });
       if (!geo.ok) throw new Error('Serviço de localização indisponível');
@@ -234,11 +243,11 @@ async function carregarLocaisSaude(cidade: string): Promise<LocalSaude[]> {
       if (![sul, norte, oeste, leste].every(Number.isFinite)) return [];
       const bbox = `${sul},${oeste},${norte},${leste}`;
       const consulta = `[out:json][timeout:25];(nwr["amenity"~"^(hospital|clinic|doctors)$"](${bbox});nwr["healthcare"~"^(hospital|clinic|doctor|centre)$"](${bbox}););out center tags;`;
-      const response = await fetch('https://overpass.kumi.systems/api/interpreter', {
+      const response = await fetchComPrazo('https://overpass.kumi.systems/api/interpreter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ data: consulta }).toString(),
-      });
+      }, 4000);
       if (!response.ok) throw new Error('Serviço de estabelecimentos indisponível');
       const json = await response.json();
       const unicos = new Map<string, LocalSaude>();
@@ -281,8 +290,28 @@ function DestinoDropdown({
     if (!cidade.includes(' - ')) return;
     let cancelado = false;
     setLoading(true);
+    // Resultados já utilizados aparecem rapidamente, mesmo com a API de mapas lenta.
+    supabase.from('viagens').select('destino,cidade_destino')
+      .eq('cidade_destino', cidade).limit(150)
+      .then(({ data }) => {
+        if (cancelado || !data) return;
+        const unicos = new Map<string, LocalSaude>();
+        for (const item of data) {
+          const nome = (item.destino ?? '').trim();
+          if (nome) unicos.set(normalizarLocal(nome), { nome, endereco: 'Destino de viagem anterior' });
+        }
+        setLocais(atuais => {
+          const merged = new Map(atuais.map(l => [normalizarLocal(l.nome), l]));
+          for (const [key, local] of unicos) if (!merged.has(key)) merged.set(key, local);
+          return [...merged.values()];
+        });
+      });
     carregarLocaisSaude(cidade).then(data => {
-      if (!cancelado) setLocais(data);
+      if (!cancelado) setLocais(atuais => {
+        const merged = new Map(atuais.map(l => [normalizarLocal(l.nome), l]));
+        for (const local of data) merged.set(normalizarLocal(local.nome), local);
+        return [...merged.values()];
+      });
     }).catch(() => {
       if (!cancelado) setErro(true);
     }).finally(() => {
@@ -323,7 +352,7 @@ function DestinoDropdown({
       <p className="text-xs text-muted-foreground">
         {!cidade.includes(' - ') ? 'Selecione a cidade para buscar estabelecimentos mapeados.' :
           erro ? 'Mapa indisponível agora. Você pode digitar o destino normalmente.' :
-          loading ? 'Consultando estabelecimentos de saúde mapeados...' :
+          loading ? 'Buscando no mapa (até alguns segundos); você já pode digitar o destino.' :
           'Locais do OpenStreetMap. Se não encontrar, digite o destino livremente.'}
       </p>
     </div>
