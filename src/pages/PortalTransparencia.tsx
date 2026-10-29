@@ -105,6 +105,12 @@ const getGroupLabel = (label: string): string => {
   if (upper.includes('TRATAMENTO DE DOENCAS DO TECIDO OSTEOMUSCULAR')) return 'TRATAMENTOS OSTEOMUSCULARES';
   if (upper.includes('ORTESE') || upper.includes('PROTESE DE MEMBRO') || upper.includes('CADEIRA DE RODAS')) return 'ORTESES, PROTESES E DISPOSITIVOS';
   if (upper.includes('CURVA TENSIONAL')) return 'OFTALMOLOGIA';
+  // Normalizar as variações de consulta em ortopedia/traumatologia no mesmo filtro.
+  // O procedimento específico permanece inalterado na segunda seleção.
+  if (upper.includes('ORTOPEDIA') || upper.includes('TRAUMATOLOGIA') ||
+      upper.includes('ORTOPEDISTA') || upper.includes('TRAUMATOLOGISTA')) {
+    return 'ORTOPEDIA / TRAUMATOLOGIA';
+  }
   if (upper.includes('CONSULTA EM CARDIOLOGIA') || upper === 'CARDIOLOGIA' || upper.includes('MEDICO CARDIOLOGISTA')) return 'CARDIOLOGIA';
   if (upper.includes('CONSULTA EM PSICOLOGIA') || upper.includes('PSICOLOGO')) return 'PSICOLOGIA';
   if (upper.includes('CONSULTA EM NUTRICAO') || upper.includes('NUTRICIONISTA')) return 'NUTRIÇÃO';
