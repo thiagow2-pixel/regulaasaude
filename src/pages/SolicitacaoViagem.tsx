@@ -207,6 +207,19 @@ const normalizarLocal = (s: string) => s.toLocaleLowerCase('pt-BR').normalize('N
 async function carregarLocaisSaude(cidade: string): Promise<LocalSaude[]> {
   const chave = cidade.trim().toLowerCase();
   if (!locaisPorCidade.has(chave)) {
+    // Cache persistente: resultados de uma cidade já consultada aparecem sem nova chamada externa.
+    const cacheKey = `regulasaude:locais-saude:v1:${chave}`;
+    try {
+      const salvo = sessionStorage.getItem(cacheKey);
+      if (salvo) {
+        const parsed = JSON.parse(salvo) as { ts: number; locais: LocalSaude[] };
+        if (Date.now() - parsed.ts < 24 * 60 * 60 * 1000 && Array.isArray(parsed.locais)) {
+          const cached = Promise.resolve(parsed.locais);
+          locaisPorCidade.set(chave, cached);
+          return cached;
+        }
+      }
+    } catch { /* navegação privada ou cache inválido */ }
     const tarefa = (async () => {
       const [nome, uf] = cidade.split(' - ').map(s => s.trim());
       if (!nome || !uf) return [];
@@ -239,7 +252,11 @@ async function carregarLocaisSaude(cidade: string): Promise<LocalSaude[]> {
         const key = normalizarLocal(nomeLocal + '|' + endereco);
         if (!unicos.has(key)) unicos.set(key, { nome: nomeLocal, endereco });
       }
-      return [...unicos.values()].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+      const resultado = [...unicos.values()].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), locais: resultado }));
+      } catch { /* limite de armazenamento; manter cache em memória */ }
+      return resultado;
     })();
     locaisPorCidade.set(chave, tarefa);
     tarefa.catch(() => { if (locaisPorCidade.get(chave) === tarefa) locaisPorCidade.delete(chave); });
