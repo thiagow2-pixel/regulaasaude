@@ -82,7 +82,13 @@ const getLabel = (sol: any): string => {
   // 0301010072 é consulta especializada genérica: exibir especialidade do CBO,
   // não apenas o título genérico do catálogo SIGTAP.
   const codigo = (sol.procedimentos?.codigo || obs.match(/SIGTAP_ORIGINAL:\s*(\d+)/)?.[1] || '').replace(/\D/g, '');
-  if (['0301010072', '0301010048'].includes(codigo) && espMatch?.[1]?.trim()) return espMatch[1].trim();
+  if (['0301010072', '0301010048'].includes(codigo)) {
+    const specialty = espMatch?.[1]?.trim();
+    if (specialty) return specialty;
+    // Sem CBO descritivo confiável, manter a descrição SIGTAP real;
+    // não atribuir uma especialidade por suposição.
+    if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
+  }
   if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
   if (espMatch) return espMatch[1].trim();
   const cboMatch = obs.match(/CBO:\s*([^|]+)/);
@@ -104,9 +110,12 @@ const getGroupLabel = (label: string): string => {
   if (upper.includes('CONSULTA EM NUTRICAO') || upper.includes('NUTRICIONISTA')) return 'NUTRIÇÃO';
   if (upper.includes('CONSULTA EM FISIOTERAPIA') || upper.includes('FISIOTERAPEUTA')) return 'FISIOTERAPIA';
   if (upper.includes('CONSULTA EM FONOAUDIOLOGIA') || upper.includes('FONOAUDIOLOGO')) return 'FONOAUDIOLOGIA';
-  if (upper.includes('CONSULTA EM ')) {
-    // Consulta mantém especialidade, nunca é confundida com exame.
+  if (upper.startsWith('CONSULTA EM ')) {
+    // Remover somente o prefixo da consulta; não transformar exames em consultas.
     return label.replace(/^CONSULTA EM\s+/i, '').trim().toUpperCase();
+  }
+  if (upper.startsWith('CONSULTA DE PROFISSIONAIS DE NIVEL SUPERIOR')) {
+    return 'CONSULTAS MULTIPROFISSIONAIS (CBO NÃO IDENTIFICADO)';
   }
   const groups: [string[], string][] = [
     [['ULTRASSONOGRAFIA', 'ULTRASSOM', 'BIOMETRIA ULTRASSÔNICA', 'PAQUIMETRIA ULTRASSÔNICA'], 'ULTRASSONOGRAFIA'],
@@ -234,9 +243,14 @@ export default function PortalTransparencia() {
     while (hasMore) {
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
-      const { data: rpcData } = await supabase
+      const { data: rpcData, error: rpcError } = await supabase
         .rpc('portal_fila_publica', { p_municipio_id: mid })
         .range(from, to);
+      if (rpcError) {
+        console.error('[Portal] Erro ao consultar registros reais:', rpcError);
+        setLoadingStats(false);
+        return;
+      }
       const chunk = rpcData ?? [];
       allRpcData = allRpcData.concat(chunk);
       hasMore = chunk.length === PAGE_SIZE;
