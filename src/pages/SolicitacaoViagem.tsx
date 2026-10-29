@@ -197,6 +197,85 @@ function PacienteDropdown({
   );
 }
 
+/** Sugestões de destinos já usados pelo município, sem impedir digitação livre. */
+function DestinoDropdown({
+  value, cidade, municipioId, onChange, onSelect,
+}: {
+  value: string;
+  cidade: string;
+  municipioId: string | null;
+  onChange: (v: string) => void;
+  onSelect: (destino: string, cidade: string) => void;
+}) {
+  const [sugestoes, setSugestoes] = useState<{ destino: string; cidade: string; vezes: number }[]>([]);
+  const [aberto, setAberto] = useState(false);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const termo = value.trim();
+    if (!municipioId || termo.length < 2 || !aberto) {
+      setSugestoes([]);
+      return;
+    }
+    let cancelado = false;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      const safe = termo.replace(/[%_,()]/g, ' ').trim();
+      const { data, error } = await supabase.from('solicitacoes_viagem')
+        .select('destino, cidade_destino')
+        .eq('municipio_id', municipioId)
+        .ilike('destino', `%${safe}%`)
+        .limit(150);
+      if (cancelado) return;
+      setLoading(false);
+      if (error) { setSugestoes([]); return; }
+      const agrupados = new Map<string, { destino: string; cidade: string; vezes: number }>();
+      for (const item of data ?? []) {
+        const destino = (item.destino || '').trim();
+        const localidade = (item.cidade_destino || '').trim();
+        if (!destino) continue;
+        const chave = `${destino.toLocaleLowerCase('pt-BR')}|${localidade.toLocaleLowerCase('pt-BR')}`;
+        const anterior = agrupados.get(chave);
+        if (anterior) anterior.vezes++;
+        else agrupados.set(chave, { destino, cidade: localidade, vezes: 1 });
+      }
+      const resultado = [...agrupados.values()]
+        .sort((a, b) => Number(b.cidade === cidade) - Number(a.cidade === cidade) || b.vezes - a.vezes || a.destino.localeCompare(b.destino, 'pt-BR'))
+        .slice(0, 10);
+      setSugestoes(resultado);
+    }, 300);
+    return () => { cancelado = true; clearTimeout(timer); };
+  }, [value, cidade, municipioId, aberto]);
+  return (
+    <div className="space-y-1.5 relative">
+      <Label>Destino / Hospital *</Label>
+      <div className="relative">
+        <Input
+          placeholder="Hospital, clínica ou outro destino..."
+          value={value}
+          autoComplete="off"
+          onFocus={() => setAberto(true)}
+          onBlur={() => setTimeout(() => setAberto(false), 180)}
+          onChange={e => { onChange(e.target.value); setAberto(true); }}
+        />
+        {loading && <Loader2 className="absolute right-3 top-3 w-4 h-4 animate-spin text-muted-foreground" />}
+      </div>
+      {aberto && sugestoes.length > 0 && (
+        <div className="absolute z-50 top-full mt-1 w-full max-h-56 overflow-y-auto rounded-md border bg-popover shadow-lg">
+          {sugestoes.map((s, idx) => (
+            <button key={`${s.destino}-${s.cidade}-${idx}`} type="button"
+              className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
+              onMouseDown={e => { e.preventDefault(); onSelect(s.destino, s.cidade); setAberto(false); }}>
+              <span className="font-medium">{s.destino}</span>
+              {s.cidade && <span className="block text-xs text-muted-foreground">{s.cidade}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">Sugestões de viagens anteriores. Você também pode digitar outro destino.</p>
+    </div>
+  );
+}
+
 /** Dropdown de cidades com busca em tempo real via IBGE */
 function CidadeDropdown({
   value,
@@ -883,10 +962,17 @@ export default function SolicitacaoViagem() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Destino / Hospital *</Label>
-                <Input placeholder="Ex: Hospital Regional" value={form.destino} onChange={e => setForm(f => ({ ...f, destino: e.target.value }))} />
-              </div>
+              <DestinoDropdown
+                value={form.destino}
+                cidade={form.cidade_destino}
+                municipioId={profile?.municipio_id ?? null}
+                onChange={v => setForm(f => ({ ...f, destino: v }))}
+                onSelect={(destino, cidade) => setForm(f => ({
+                  ...f,
+                  destino,
+                  cidade_destino: cidade || f.cidade_destino,
+                }))}
+              />
               <CidadeDropdown
                 value={form.cidade_destino}
                 onChange={v => setForm(f => ({ ...f, cidade_destino: v }))}
