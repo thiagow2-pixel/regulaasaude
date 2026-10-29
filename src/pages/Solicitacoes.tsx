@@ -120,6 +120,7 @@ export default function Solicitacoes() {
   // Batch proc items (mode: create)
   const [procItems, setProcItems] = useState<ProcItem[]>([]);
   const [procSearch, setProcSearch] = useState('');
+  const debouncedProcSearch = useDebounce(procSearch, 300);
   const [showProcSearch, setShowProcSearch] = useState(false);
 
   // Edit single proc
@@ -144,7 +145,7 @@ export default function Solicitacoes() {
 
   // ── Queries ──
   const { data: pacientes } = useQuery({
-    queryKey: ['pacientes-search', debouncedPacienteSearch],
+    queryKey: ['pacientes-search', profile.municipio_id, debouncedPacienteSearch],
     queryFn: async () => {
       const term = debouncedPacienteSearch.trim();
       if (term.length < 2) return [];
@@ -153,9 +154,11 @@ export default function Solicitacoes() {
         console.error('[buscar_pacientes]', error);
         return [];
       }
-      return (data ?? []) as Paciente[];
+      return (data ?? []).slice(0, 30) as Paciente[];
     },
-    enabled: debouncedPacienteSearch.trim().length >= 2,
+    enabled: showForm && showPacienteList && debouncedPacienteSearch.trim().length >= 2,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
   });
 
   const { data: postos } = useQuery({
@@ -175,26 +178,30 @@ export default function Solicitacoes() {
   });
 
   const { data: procedimentos } = useQuery({
-    queryKey: ['procedimentos-search', procSearch],
+    queryKey: ['procedimentos-search', debouncedProcSearch.trim()],
     queryFn: async () => {
-      if (!procSearch.trim()) return [];
-      const { data } = await supabase.from('procedimentos')
+      const term = debouncedProcSearch.trim().replace(/[%_,()]/g, ' ');
+      if (term.length < 2) return [];
+      const { data, error } = await supabase.from('procedimentos')
         .select('id, codigo, descricao, complexidade')
-        .or(`codigo.ilike.%${procSearch}%,descricao.ilike.%${procSearch}%`)
+        .or(`codigo.ilike.%${term}%,descricao.ilike.%${term}%`)
         .eq('ativo', true).order('codigo').limit(20);
+      if (error) throw error;
       return (data ?? []) as Procedimento[];
     },
-    enabled: procSearch.length >= 2,
+    enabled: showForm && debouncedProcSearch.trim().length >= 2,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['solicitacoes', debouncedSearch, page, filterStatus, filterPrioridade, sortOrder],
+    queryKey: ['solicitacoes', profile.municipio_id, debouncedSearch, page, filterStatus, filterPrioridade, sortOrder],
     queryFn: async () => {
-      const term = debouncedSearch.trim();
+      const term = debouncedSearch.trim().replace(/[%_,()]/g, ' ');
       let matchingPatientIds: string[] = [];
       let matchingProcIds: string[] = [];
 
-      if (term) {
+      if (term.length >= 2) {
         // Find patients matching by name or CPF
         const { data: matchedPacientes } = await supabase
           .from('pacientes')
@@ -217,7 +224,7 @@ export default function Solicitacoes() {
       if (filterStatus !== 'todos') q = q.eq('status', filterStatus as Status);
       if (filterPrioridade !== 'todos') q = q.eq('prioridade', filterPrioridade as Prioridade);
 
-      if (term) {
+      if (term.length >= 2) {
         // Build filter: protocolo OR patient OR procedure OR observacoes (ESP:/CBO:)
         const filters: string[] = [
           `protocolo.ilike.%${term}%`,
@@ -240,6 +247,8 @@ export default function Solicitacoes() {
       }
       return { data: data as any[], count: count ?? 0 };
     },
+    staleTime: 15_000,
+    gcTime: 2 * 60_000,
   });
 
   const { data: allProcedimentos } = useQuery({
