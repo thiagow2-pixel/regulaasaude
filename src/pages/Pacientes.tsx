@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -98,6 +98,11 @@ export default function Pacientes() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 400);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
   const [page, setPage] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [showDetail, setShowDetail] = useState<Paciente | null>(null);
@@ -248,11 +253,19 @@ export default function Pacientes() {
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['pacientes', search, page, filterAtivo],
+    queryKey: ['pacientes', search.trim() ? debouncedSearch : '', page, filterAtivo],
+    staleTime: 45_000,
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
-      let q = supabase.from('pacientes').select('*', { count: 'exact' });
-      if (search.trim()) {
-        q = q.or(`nome.ilike.%${search}%,cpf.ilike.%${search}%,cns.ilike.%${search}%`);
+      let q = supabase.from('pacientes').select('*', { count: 'planned' });
+      if (debouncedSearch) {
+        const term = debouncedSearch.replace(/[,%()]/g, ' ').trim();
+        const digits = term.replace(/\\D/g, '');
+        if (digits.length >= 3 && digits.length === term.length) {
+          q = q.or(`cpf.ilike.%${digits}%,cns.ilike.%${digits}%`);
+        } else {
+          q = q.ilike('nome', `%${term}%`);
+        }
       }
       if (filterAtivo !== 'todos') q = q.eq('ativo', filterAtivo === 'ativo');
       q = q.order('nome').range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
