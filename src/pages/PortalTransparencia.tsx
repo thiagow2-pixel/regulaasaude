@@ -82,7 +82,7 @@ const getLabel = (sol: any): string => {
   // 0301010072 é consulta especializada genérica: exibir especialidade do CBO,
   // não apenas o título genérico do catálogo SIGTAP.
   const codigo = (sol.procedimentos?.codigo || obs.match(/SIGTAP_ORIGINAL:\s*(\d+)/)?.[1] || '').replace(/\D/g, '');
-  if (codigo === '0301010072' && espMatch?.[1]?.trim()) return espMatch[1].trim();
+  if (['0301010072', '0301010048'].includes(codigo) && espMatch?.[1]?.trim()) return espMatch[1].trim();
   if (sol.procedimentos?.descricao) return sol.procedimentos.descricao;
   if (espMatch) return espMatch[1].trim();
   const cboMatch = obs.match(/CBO:\s*([^|]+)/);
@@ -99,6 +99,11 @@ const getGroupLabel = (label: string): string => {
   if (upper.includes('TRATAMENTO DE DOENCAS DO TECIDO OSTEOMUSCULAR')) return 'TRATAMENTOS OSTEOMUSCULARES';
   if (upper.includes('ORTESE') || upper.includes('PROTESE DE MEMBRO') || upper.includes('CADEIRA DE RODAS')) return 'ORTESES, PROTESES E DISPOSITIVOS';
   if (upper.includes('CURVA TENSIONAL')) return 'OFTALMOLOGIA';
+  if (upper.includes('CONSULTA EM CARDIOLOGIA') || upper === 'CARDIOLOGIA' || upper.includes('MEDICO CARDIOLOGISTA')) return 'CARDIOLOGIA';
+  if (upper.includes('CONSULTA EM PSICOLOGIA') || upper.includes('PSICOLOGO')) return 'PSICOLOGIA';
+  if (upper.includes('CONSULTA EM NUTRICAO') || upper.includes('NUTRICIONISTA')) return 'NUTRIÇÃO';
+  if (upper.includes('CONSULTA EM FISIOTERAPIA') || upper.includes('FISIOTERAPEUTA')) return 'FISIOTERAPIA';
+  if (upper.includes('CONSULTA EM FONOAUDIOLOGIA') || upper.includes('FONOAUDIOLOGO')) return 'FONOAUDIOLOGIA';
   if (upper.includes('CONSULTA EM ')) {
     // Consulta mantém especialidade, nunca é confundida com exame.
     return label.replace(/^CONSULTA EM\s+/i, '').trim().toUpperCase();
@@ -271,7 +276,7 @@ export default function PortalTransparencia() {
       const procCode = sol.procedimentos?.codigo ?? (sol.observacoes?.match(/SIGTAP_ORIGINAL:\s*(\d+)/)?.[1] || '—');
       // O nome individual deve refletir o procedimento SIGTAP. Apenas a
       // consulta genérica usa a especialidade CBO como descrição pública.
-      const procDesc = procCode.replace(/\D/g, '') === '0301010072' ? rawLabel : (sol.procedimentos?.descricao || rawLabel);
+      const procDesc = ['0301010072', '0301010048'].includes(procCode.replace(/\D/g, '')) ? rawLabel : (sol.procedimentos?.descricao || rawLabel);
       const cpfVal = (sol as any)._cpf_masked ?? '***.***.***-**';
       const procKey = `${groupName}::${procCode}::${procDesc}`;
 
