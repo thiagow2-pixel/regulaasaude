@@ -197,60 +197,92 @@ function PacienteDropdown({
   );
 }
 
-/** Sugestões de destinos já usados pelo município, sem impedir digitação livre. */
+/** Busca pública de estabelecimentos de saúde mapeados no OpenStreetMap.
+ *  Consulta por município (Nominatim + Overpass), cache em memória por cidade,
+ *  filtragem local enquanto digita e campo livre em caso de ausência de resultados.
+ */
+type LocalSaude = { nome: string; endereco: string };
+const locaisPorCidade = new Map<string, Promise<LocalSaude[]>>();
+const normalizarLocal = (s: string) => s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+async function carregarLocaisSaude(cidade: string): Promise<LocalSaude[]> {
+  const chave = cidade.trim().toLowerCase();
+  if (!locaisPorCidade.has(chave)) {
+    const tarefa = (async () => {
+      const [nome, uf] = cidade.split(' - ').map(s => s.trim());
+      if (!nome || !uf) return [];
+      // Geocodificação uma única vez por cidade; não enviar cada tecla ao Nominatim.
+      const geo = await fetch(`https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(nome)}&state=${encodeURIComponent(uf)}&country=Brasil&format=json&limit=1&addressdetails=1`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!geo.ok) throw new Error('Serviço de localização indisponível');
+      const cidades = await geo.json();
+      if (!Array.isArray(cidades) || !cidades[0]?.boundingbox) return [];
+      const [sul, norte, oeste, leste] = cidades[0].boundingbox.map(Number);
+      if (![sul, norte, oeste, leste].every(Number.isFinite)) return [];
+      const bbox = `${sul},${oeste},${norte},${leste}`;
+      const consulta = `[out:json][timeout:25];(nwr["amenity"~"^(hospital|clinic|doctors)$"](${bbox});nwr["healthcare"~"^(hospital|clinic|doctor|centre)$"](${bbox}););out center tags;`;
+      const response = await fetch('https://overpass.kumi.systems/api/interpreter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ data: consulta }).toString(),
+      });
+      if (!response.ok) throw new Error('Serviço de estabelecimentos indisponível');
+      const json = await response.json();
+      const unicos = new Map<string, LocalSaude>();
+      for (const element of json.elements ?? []) {
+        const tags = element.tags ?? {};
+        const nomeLocal = String(tags.name ?? '').trim();
+        if (!nomeLocal) continue;
+        const endereco = [
+          tags['addr:street'], tags['addr:housenumber'], tags['addr:suburb'],
+        ].filter(Boolean).join(', ');
+        const key = normalizarLocal(nomeLocal + '|' + endereco);
+        if (!unicos.has(key)) unicos.set(key, { nome: nomeLocal, endereco });
+      }
+      return [...unicos.values()].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+    })();
+    locaisPorCidade.set(chave, tarefa);
+    tarefa.catch(() => { if (locaisPorCidade.get(chave) === tarefa) locaisPorCidade.delete(chave); });
+  }
+  return locaisPorCidade.get(chave)!;
+}
 function DestinoDropdown({
-  value, cidade, municipioId, onChange, onSelect,
+  value, cidade, onChange, onSelect,
 }: {
   value: string;
   cidade: string;
-  municipioId: string | null;
   onChange: (v: string) => void;
   onSelect: (destino: string, cidade: string) => void;
 }) {
-  const [sugestoes, setSugestoes] = useState<{ destino: string; cidade: string; vezes: number }[]>([]);
+  const [locais, setLocais] = useState<LocalSaude[]>([]);
   const [aberto, setAberto] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState(false);
   useEffect(() => {
-    const termo = value.trim();
-    if (!municipioId || termo.length < 2 || !aberto) {
-      setSugestoes([]);
-      return;
-    }
+    setLocais([]);
+    setErro(false);
+    if (!cidade.includes(' - ')) return;
     let cancelado = false;
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      const safe = termo.replace(/[%_,()]/g, ' ').trim();
-      const { data, error } = await supabase.from('viagens')
-        .select('destino, cidade_destino')
-        .eq('municipio_id', municipioId)
-        .ilike('destino', `%${safe}%`)
-        .limit(150);
-      if (cancelado) return;
-      setLoading(false);
-      if (error) { setSugestoes([]); return; }
-      const agrupados = new Map<string, { destino: string; cidade: string; vezes: number }>();
-      for (const item of data ?? []) {
-        const destino = (item.destino || '').trim();
-        const localidade = (item.cidade_destino || '').trim();
-        if (!destino) continue;
-        const chave = `${destino.toLocaleLowerCase('pt-BR')}|${localidade.toLocaleLowerCase('pt-BR')}`;
-        const anterior = agrupados.get(chave);
-        if (anterior) anterior.vezes++;
-        else agrupados.set(chave, { destino, cidade: localidade, vezes: 1 });
-      }
-      const resultado = [...agrupados.values()]
-        .sort((a, b) => Number(b.cidade === cidade) - Number(a.cidade === cidade) || b.vezes - a.vezes || a.destino.localeCompare(b.destino, 'pt-BR'))
-        .slice(0, 10);
-      setSugestoes(resultado);
-    }, 300);
-    return () => { cancelado = true; clearTimeout(timer); };
-  }, [value, cidade, municipioId, aberto]);
+    setLoading(true);
+    carregarLocaisSaude(cidade).then(data => {
+      if (!cancelado) setLocais(data);
+    }).catch(() => {
+      if (!cancelado) setErro(true);
+    }).finally(() => {
+      if (!cancelado) setLoading(false);
+    });
+    return () => { cancelado = true; };
+  }, [cidade]);
+  const termo = normalizarLocal(value.trim());
+  const encontrados = termo.length >= 2
+    ? locais.filter(local => normalizarLocal(local.nome).includes(termo)).slice(0, 12)
+    : [];
   return (
     <div className="space-y-1.5 relative">
       <Label>Destino / Hospital *</Label>
       <div className="relative">
         <Input
-          placeholder="Hospital, clínica ou outro destino..."
+          placeholder={cidade.includes(' - ') ? 'Digite hospital, clínica ou policlínica...' : 'Selecione a cidade primeiro'}
           value={value}
           autoComplete="off"
           onFocus={() => setAberto(true)}
@@ -259,19 +291,24 @@ function DestinoDropdown({
         />
         {loading && <Loader2 className="absolute right-3 top-3 w-4 h-4 animate-spin text-muted-foreground" />}
       </div>
-      {aberto && sugestoes.length > 0 && (
+      {aberto && encontrados.length > 0 && (
         <div className="absolute z-50 top-full mt-1 w-full max-h-56 overflow-y-auto rounded-md border bg-popover shadow-lg">
-          {sugestoes.map((s, idx) => (
-            <button key={`${s.destino}-${s.cidade}-${idx}`} type="button"
+          {encontrados.map((local, idx) => (
+            <button key={`${local.nome}-${idx}`} type="button"
               className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
-              onMouseDown={e => { e.preventDefault(); onSelect(s.destino, s.cidade); setAberto(false); }}>
-              <span className="font-medium">{s.destino}</span>
-              {s.cidade && <span className="block text-xs text-muted-foreground">{s.cidade}</span>}
+              onMouseDown={e => { e.preventDefault(); onSelect(local.nome, cidade); setAberto(false); }}>
+              <span className="font-medium">{local.nome}</span>
+              {local.endereco && <span className="block text-xs text-muted-foreground">{local.endereco}</span>}
             </button>
           ))}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Sugestões de viagens anteriores. Você também pode digitar outro destino.</p>
+      <p className="text-xs text-muted-foreground">
+        {!cidade.includes(' - ') ? 'Selecione a cidade para buscar estabelecimentos mapeados.' :
+          erro ? 'Mapa indisponível agora. Você pode digitar o destino normalmente.' :
+          loading ? 'Consultando estabelecimentos de saúde mapeados...' :
+          'Locais do OpenStreetMap. Se não encontrar, digite o destino livremente.'}
+      </p>
     </div>
   );
 }
@@ -965,7 +1002,6 @@ export default function SolicitacaoViagem() {
               <DestinoDropdown
                 value={form.destino}
                 cidade={form.cidade_destino}
-                municipioId={profile?.municipio_id ?? null}
                 onChange={v => setForm(f => ({ ...f, destino: v }))}
                 onSelect={(destino, cidade) => setForm(f => ({
                   ...f,
