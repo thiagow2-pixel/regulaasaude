@@ -1037,14 +1037,14 @@ export default function Solicitacoes() {
 
       const existingByKey = new Map<string, any>();
       for (const sol of allExistingSols) {
-        const idLocal = sol.observacoes?.match(/ID_LOCAL:\\s*([^|]+)/)?.[1] || '';
-        const esp = sol.observacoes?.match(/ESP:\\s*([^|]+)/)?.[1] || '';
+        const idLocal = sol.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1] || '';
+        const esp = sol.observacoes?.match(/ESP:\s*([^|]+)/)?.[1] || '';
         const datePart = sol.data_solicitacao ? sol.data_solicitacao.substring(0, 10) : '';
         existingByKey.set(buildDupKey(sol.paciente_id, sol.procedimento_id || '', sol.cid10 || '', datePart, idLocal, esp), sol);
         // Compatibilidade com importações anteriores: a especialidade pode ter sido
         // substituída pela descrição SIGTAP. CBO é uma chave mais estável.
-        const cbo = sol.observacoes?.match(/CBO:\\s*([^|]+)/)?.[1] || '';
-        const sigtap = sol.observacoes?.match(/SIGTAP_ORIGINAL:\\s*(\\d+)/)?.[1] || '';
+        const cbo = sol.observacoes?.match(/CBO:\s*([^|]+)/)?.[1] || '';
+        const sigtap = sol.observacoes?.match(/SIGTAP_ORIGINAL:\s*(\d+)/)?.[1] || '';
         if (cbo && sigtap) existingByKey.set(buildDupKey(sol.paciente_id, sigtap, sol.cid10 || '', datePart, idLocal, cbo), sol);
       }
       const seenImportKeys = new Set<string>();
@@ -1101,7 +1101,7 @@ export default function Solicitacoes() {
         const espFromObs = norm(obsFixed.match(/ESP:\s*([^|]+)/)?.[1] || '');
         const datePart = pr.dataSol || '';
         const dupKey = buildDupKey(pacienteId, procId || '', norm(pr.cid || ''), datePart, idLocal, espFromObs);
-        const cboFromObs = norm(obsFixed.match(/CBO:\\s*([^|]+)/)?.[1] || '');
+        const cboFromObs = norm(obsFixed.match(/CBO:\s*([^|]+)/)?.[1] || '');
         const stableKey = pr.codigoSigtap && cboFromObs
           ? buildDupKey(pacienteId, pr.codigoSigtap, pr.cid || '', datePart, idLocal, cboFromObs)
           : dupKey;
