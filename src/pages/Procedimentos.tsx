@@ -232,7 +232,8 @@ export default function Procedimentos() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [sigtapSearch, setSigtapSearch] = useState('');
-  const [sigtapResults, setSigtapResults] = useState<SigtapResult[]>(SIGTAP_COMUNS);
+  // A lista local é apenas referência histórica; nunca tratá-la como catálogo oficial.
+  const [sigtapResults, setSigtapResults] = useState<SigtapResult[]>([]);
   const [loadingSigtap, setLoadingSigtap] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -242,9 +243,23 @@ export default function Procedimentos() {
 
   const fetch = async () => {
     setLoading(true);
-    const { data } = await supabase.from('procedimentos').select('*').order('codigo');
-    if (data) setItems(data);
-    setLoading(false);
+    try {
+      const all: Procedimento[] = [];
+      const size = 500;
+      for (let offset = 0; ; offset += size) {
+        const { data, error } = await supabase.from('procedimentos')
+          .select('id, codigo, descricao, grupo, subgrupo, complexidade, ativo')
+          .order('codigo').range(offset, offset + size - 1);
+        if (error) throw error;
+        all.push(...((data ?? []) as Procedimento[]));
+        if (!data || data.length < size) break;
+      }
+      setItems(all);
+    } catch (error) {
+      toast({ title: 'Erro ao carregar catálogo', description: error instanceof Error ? error.message : 'Falha na consulta', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { fetch(); }, []);
@@ -259,39 +274,41 @@ export default function Procedimentos() {
   );
 
   const buscarSigtap = async () => {
-    if (!sigtapSearch.trim()) {
-      setSigtapResults(SIGTAP_COMUNS);
+    const term = sigtapSearch.trim();
+    if (term.length < 2) {
+      setSigtapResults([]);
+      toast({ title: 'Informe pelo menos 2 caracteres para buscar no SIGTAP' });
       return;
     }
     setLoadingSigtap(true);
+    setSigtapResults([]);
     try {
-      // Busca na API pública do DATASUS/SIGTAP
-      const url = `https://apidados.saude.gov.br/sigtap/procedimentos?filter[nomeProcedimento]=${encodeURIComponent(sigtapSearch)}&page[limit]=30`;
-      const res = await window.fetch(url, {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const data = json.data || json.results || json;
-        if (Array.isArray(data) && data.length > 0) {
-          setSigtapResults(data);
-          return;
-        }
-      }
-    } catch {
-      // fallback para busca local
+      const url = `https://apidados.saude.gov.br/sigtap/procedimentos?filter[nomeProcedimento]=${encodeURIComponent(term)}&page[limit]=30`;
+      const res = await window.fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(`Serviço SIGTAP indisponível (HTTP ${res.status})`);
+      const json = await res.json();
+      const data = json.data || json.results || json;
+      if (!Array.isArray(data)) throw new Error('Resposta SIGTAP em formato inesperado');
+      const validos = data.filter((p: any) =>
+        /^\\d{10}$/.test(String(p.CO_PROCEDIMENTO ?? '')) &&
+        typeof p.NO_PROCEDIMENTO === 'string' && p.NO_PROCEDIMENTO.trim()
+      );
+      setSigtapResults(validos);
+      if (validos.length === 0) toast({ title: 'Nenhum procedimento confirmado pela consulta SIGTAP' });
+    } catch (error) {
+      toast({ title: 'Não foi possível consultar o SIGTAP', description: error instanceof Error ? error.message : 'Verifique a conexão', variant: 'destructive' });
+    } finally {
+      setLoadingSigtap(false);
     }
-    // Fallback: busca nos dados locais
-    const localResults = SIGTAP_COMUNS.filter(r =>
-      r.CO_PROCEDIMENTO.includes(sigtapSearch) ||
-      r.NO_PROCEDIMENTO.toLowerCase().includes(sigtapSearch.toLowerCase())
-    );
-    setSigtapResults(localResults.length > 0 ? localResults : SIGTAP_COMUNS);
-    setLoadingSigtap(false);
   };
 
   const importarTodos = async () => {
-    const naoImportados = sigtapFiltered.filter(p => !items.some(i => i.codigo === p.CO_PROCEDIMENTO));
+    const codigos = sigtapFiltered.map(p => p.CO_PROCEDIMENTO);
+    if (!codigos.length) return;
+    const { data: existentes, error: lookupError } = await supabase.from('procedimentos').select('codigo').in('codigo', codigos);
+    if (lookupError) { toast({ title: 'Erro ao verificar procedimentos existentes', variant: 'destructive' }); return; }
+    const codigosExistentes = new Set((existentes ?? []).map(p => p.codigo));
+    const naoImportados = sigtapFiltered.filter(p => !codigosExistentes.has(p.CO_PROCEDIMENTO));
     if (naoImportados.length === 0) {
       toast({ title: 'Todos já importados', description: 'Todos os procedimentos listados já estão cadastrados.' });
       return;
@@ -313,7 +330,13 @@ export default function Procedimentos() {
 
   const importarSigtap = async (proc: SigtapResult) => {
     setImporting(proc.CO_PROCEDIMENTO);
-    const existente = items.find(i => i.codigo === proc.CO_PROCEDIMENTO);
+    const { data: existente, error: lookupError } = await supabase.from('procedimentos')
+      .select('id').eq('codigo', proc.CO_PROCEDIMENTO).maybeSingle();
+    if (lookupError) {
+      toast({ title: 'Erro ao verificar código existente', description: lookupError.message, variant: 'destructive' });
+      setImporting(null);
+      return;
+    }
     if (existente) {
       toast({ title: 'Procedimento já cadastrado', description: `Código ${proc.CO_PROCEDIMENTO} já existe.` });
       setImporting(null);
@@ -340,9 +363,9 @@ export default function Procedimentos() {
   };
 
   const salvar = async () => {
-    if (!form.codigo || !form.descricao) { toast({ title: 'Código e descrição são obrigatórios', variant: 'destructive' }); return; }
+    if (!/^\\d{10}$/.test(form.codigo.trim()) || !form.descricao.trim()) { toast({ title: 'Informe um código SIGTAP de 10 dígitos e uma descrição', variant: 'destructive' }); return; }
     setSaving(true);
-    const payload = { codigo: form.codigo, descricao: form.descricao, grupo: form.grupo || null, subgrupo: form.subgrupo || null, complexidade: form.complexidade || null, municipio_id: profile?.municipio_id };
+    const payload = { codigo: form.codigo.trim(), descricao: form.descricao.trim(), grupo: form.grupo || null, subgrupo: form.subgrupo || null, complexidade: form.complexidade || null, municipio_id: profile?.municipio_id };
     const { error } = editando
       ? await supabase.from('procedimentos').update(payload).eq('id', editando.id)
       : await supabase.from('procedimentos').insert(payload);
@@ -352,9 +375,10 @@ export default function Procedimentos() {
   };
 
   const excluir = async (id: string) => {
-    const { error } = await supabase.from('procedimentos').delete().eq('id', id);
-    if (error) toast({ title: 'Erro ao excluir', variant: 'destructive' });
-    else { toast({ title: 'Procedimento removido' }); fetch(); }
+    // Preservar a chave referenciada por solicitações e histórico de importação.
+    const { error } = await supabase.from('procedimentos').update({ ativo: false }).eq('id', id);
+    if (error) toast({ title: 'Erro ao desativar', description: error.message, variant: 'destructive' });
+    else { toast({ title: 'Procedimento desativado, sem excluir o histórico' }); fetch(); }
   };
 
   const complexBadge = (c: string | null) => {
@@ -412,7 +436,7 @@ export default function Procedimentos() {
                           <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="h-8 w-8 p-0"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => abrir(item)}><Edit className="w-4 h-4 mr-2" />Editar</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => excluir(item.id)} className="text-destructive"><Trash2 className="w-4 h-4 mr-2" />Excluir</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => excluir(item.id)} disabled={item.ativo === false} className="text-destructive"><Trash2 className="w-4 h-4 mr-2" />Desativar</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
