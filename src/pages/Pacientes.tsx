@@ -253,18 +253,18 @@ export default function Pacientes() {
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ['pacientes', search.trim() ? debouncedSearch : '', page, filterAtivo],
+    queryKey: ['pacientes', debouncedSearch, page, filterAtivo],
     staleTime: 45_000,
     placeholderData: (previousData) => previousData,
     queryFn: async () => {
-      let q = supabase.from('pacientes').select('*', { count: 'planned' });
+      let q = supabase.from('pacientes').select('*', { count: debouncedSearch ? 'exact' : 'planned' });
       if (debouncedSearch) {
         const term = debouncedSearch.replace(/[,%()]/g, ' ').trim();
-        const digits = term.replace(/\\D/g, '');
-        if (digits.length >= 3 && digits.length === term.length) {
+        const digits = term.replace(/\D/g, '');
+        if (digits.length >= 3 && /^[\d.\-\s]+$/.test(term)) {
           q = q.or(`cpf.ilike.%${digits}%,cns.ilike.%${digits}%`);
         } else {
-          q = q.ilike('nome', `%${term}%`);
+          q = q.or(`nome.ilike.%${term}%,cpf.ilike.%${term}%,cns.ilike.%${term}%`);
         }
       }
       if (filterAtivo !== 'todos') q = q.eq('ativo', filterAtivo === 'ativo');
