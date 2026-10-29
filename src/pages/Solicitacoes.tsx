@@ -892,7 +892,10 @@ export default function Solicitacoes() {
         let status: Status = 'pendente';
         if (stRaw === '2' || stRaw.toLowerCase().includes('agendad')) status = 'agendada';
         else if (['3','4','7'].includes(stRaw) || stRaw.toLowerCase().includes('cancel') || stRaw.toLowerCase().includes('negad') || stRaw.toLowerCase().includes('devolvid')) status = 'cancelada';
-        else if (['5','6'].includes(stRaw) || stRaw.toLowerCase().includes('atendid') || stRaw.toLowerCase().includes('realiz')) status = 'realizada';
+        else if (stRaw === '5' || stRaw.toLowerCase().includes('atendid') || stRaw.toLowerCase().includes('realiz')) status = 'realizada';
+        // CO_STATUS=6 indica ausência, não atendimento realizado. O schema atual
+        // não possui status próprio para falta: preservar como cancelada e auditar.
+        else if (stRaw === '6' || stRaw.toLowerCase().includes('ausên') || stRaw.toLowerCase().includes('faltou')) status = 'cancelada';
 
         const cpf = cpfRaw.length === 11 ? cpfRaw : '';
         const cns = cnsRaw.length === 15 ? cnsRaw : '';
@@ -935,6 +938,7 @@ export default function Solicitacoes() {
           cbo ? `CBO: ${cbo}` : '', mod ? `MOD: ${mod}` : '',
           nomeSol ? `SOL: ${nomeSol}` : '', nomeExec ? `EXEC: ${nomeExec}` : '',
           just ? `JUST: ${just}` : '',
+          stRaw === '6' ? 'ESUS_STATUS: 6 (AUSENCIA)' : '',
         ].filter(Boolean);
 
         let competencia: string | null = null;
@@ -952,7 +956,7 @@ export default function Solicitacoes() {
           'PROTEÍNAS TOTAIS', 'PROTEINAS TOTAIS', 'PSA', 'ANTÍGENO PROSTÁTICO',
           'ANTIGENO PROSTATICO', 'TESTOSTERONA', 'TIREOIDI', 'T3', 'T4',
           'HBA1C', 'PCR',
-          'RADIOLOGIA', 'DIAGNÓSTICO POR IMAGEM', 'DIAGNOSTICO POR IMAGEM', 'RADIOLOGISTA', 'IMAGINOLOGISTA',
+          // Ocupação de radiologia/imagem não significa exame laboratorial.
         ];
         const isLabExam = LAB_KEYWORDS.some(kw => espUpper.includes(kw));
         if (isLabExam) {
@@ -1017,7 +1021,7 @@ export default function Solicitacoes() {
       while (true) {
         const { data: batch } = await supabase
           .from('solicitacoes')
-          .select('paciente_id, procedimento_id, cid10, data_solicitacao, observacoes')
+          .select('id, paciente_id, procedimento_id, cid10, data_solicitacao, observacoes, status, data_agendamento')
           .eq('municipio_id', profile.municipio_id!)
           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
         if (!batch || batch.length === 0) break;
@@ -1031,14 +1035,20 @@ export default function Solicitacoes() {
         return `${pacId}|${procId}|${normKey(cid)}|${datePart}|${normKey(idLocal)}|${normKey(esp)}`;
       };
 
-      const existingKeys = new Set(
-        allExistingSols.map(s => {
-          const idLocal = s.observacoes?.match(/ID_LOCAL:\s*([^|]+)/)?.[1] || '';
-          const espMatch = s.observacoes?.match(/ESP:\s*([^|]+)/)?.[1] || '';
-          const datePart = s.data_solicitacao ? s.data_solicitacao.substring(0, 10) : '';
-          return buildDupKey(s.paciente_id, s.procedimento_id || '', s.cid10 || '', datePart, idLocal, espMatch);
-        })
-      );
+      const existingByKey = new Map<string, any>();
+      for (const sol of allExistingSols) {
+        const idLocal = sol.observacoes?.match(/ID_LOCAL:\\s*([^|]+)/)?.[1] || '';
+        const esp = sol.observacoes?.match(/ESP:\\s*([^|]+)/)?.[1] || '';
+        const datePart = sol.data_solicitacao ? sol.data_solicitacao.substring(0, 10) : '';
+        existingByKey.set(buildDupKey(sol.paciente_id, sol.procedimento_id || '', sol.cid10 || '', datePart, idLocal, esp), sol);
+        // Compatibilidade com importações anteriores: a especialidade pode ter sido
+        // substituída pela descrição SIGTAP. CBO é uma chave mais estável.
+        const cbo = sol.observacoes?.match(/CBO:\\s*([^|]+)/)?.[1] || '';
+        const sigtap = sol.observacoes?.match(/SIGTAP_ORIGINAL:\\s*(\\d+)/)?.[1] || '';
+        if (cbo && sigtap) existingByKey.set(buildDupKey(sol.paciente_id, sigtap, sol.cid10 || '', datePart, idLocal, cbo), sol);
+      }
+      const seenImportKeys = new Set<string>();
+      const updateRows: { id: string; values: Record<string, any> }[] = [];
 
       const solRows: any[] = [];
       let skippedCount = 0;
@@ -1091,11 +1101,13 @@ export default function Solicitacoes() {
         const espFromObs = norm(obsFixed.match(/ESP:\s*([^|]+)/)?.[1] || '');
         const datePart = pr.dataSol || '';
         const dupKey = buildDupKey(pacienteId, procId || '', norm(pr.cid || ''), datePart, idLocal, espFromObs);
-        if (existingKeys.has(dupKey)) {
-          dupCount++;
-          continue;
-        }
-        existingKeys.add(dupKey); // Evitar duplicatas dentro do próprio lote
+        const cboFromObs = norm(obsFixed.match(/CBO:\\s*([^|]+)/)?.[1] || '');
+        const stableKey = pr.codigoSigtap && cboFromObs
+          ? buildDupKey(pacienteId, pr.codigoSigtap, pr.cid || '', datePart, idLocal, cboFromObs)
+          : dupKey;
+        if (seenImportKeys.has(stableKey)) { dupCount++; continue; }
+        seenImportKeys.add(stableKey);
+        const existing = existingByKey.get(stableKey) || existingByKey.get(dupKey);
 
         let dataAgendamento: string | null = null;
         const agStr = pr.dataExec || pr.dataAut;
@@ -1107,7 +1119,7 @@ export default function Solicitacoes() {
           ? pr.dataSol + 'T12:00:00-03:00'
           : null;
 
-        solRows.push({
+        const newRow = {
           paciente_id: pacienteId,
           municipio_id: profile.municipio_id!,
           solicitante_id: profile.id,
@@ -1123,20 +1135,39 @@ export default function Solicitacoes() {
           data_agendamento: dataAgendamento,
           status: pr.status,
           competencia: pr.competencia,
-        });
+        };
+        if (existing) {
+          // Não alterar identificadores do registro existente. Atualizar situação,
+          // agendamento e descrição somente quando a linha é inequivocamente igual.
+          updateRows.push({ id: existing.id, values: {
+            status: pr.status, data_agendamento: dataAgendamento,
+            observacoes: obsFixed, prioridade: pr.prioridade,
+            cnes_executante: pr.cnesExec, competencia: pr.competencia,
+            ...(procId ? { procedimento_id: procId } : {}),
+          } });
+        } else {
+          solRows.push(newRow);
+          existingByKey.set(stableKey, { id: null });
+        }
       }
 
       if (dupCount > 0) console.log(`[Import] ${dupCount} duplicatas ignoradas`);
       if (labSkippedCount > 0) console.log(`[Import] ${labSkippedCount} exames laboratoriais ignorados`);
       console.log(`[Import] ${solRows.length} solicitações prontas, ${skippedCount} pulados, ${dupCount} duplicatas, ${labSkippedCount} lab ignorados, ${createdPacientes} pacientes criados`);
 
-      if (solRows.length === 0) {
+      if (solRows.length === 0 && updateRows.length === 0) {
         toast({ title: dupCount > 0 ? 'Todos já importados' : 'Nenhum registro importado', description: dupCount > 0 ? `${dupCount} registros já existem no sistema.` : `${skippedCount} registros não puderam ser associados.`, variant: dupCount > 0 ? 'default' : 'destructive' });
         setImporting(false);
         return;
       }
 
-      // ── 5) Inserir solicitações em lotes de 500 ──
+      // ── 5) Atualizar registros já importados, sem recriar solicitações ──
+      for (const item of updateRows) {
+        const { error } = await supabase.from('solicitacoes').update(item.values).eq('id', item.id).eq('municipio_id', profile.municipio_id!);
+        if (error) throw error;
+      }
+
+      // ── 5b) Inserir solicitações novas em lotes de 500 ──
       for (let i = 0; i < solRows.length; i += 500) {
         const batch = solRows.slice(i, i + 500);
         const { error } = await supabase.from('solicitacoes').insert(batch);
@@ -1168,11 +1199,11 @@ export default function Solicitacoes() {
       queryClient.invalidateQueries({ queryKey: ['solicitacoes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes'] });
       queryClient.invalidateQueries({ queryKey: ['pacientes-select'] });
-      const parts = [`${solRows.length} importadas`];
+      const parts = [`${solRows.length} novas`, `${updateRows.length} atualizadas`];
       if (dupCount > 0) parts.push(`${dupCount} duplicatas ignoradas`);
       if (labSkippedCount > 0) parts.push(`${labSkippedCount} exames laboratoriais filtrados`);
       if (createdPacientes > 0) parts.push(`${createdPacientes} pacientes criados`);
-      toast({ title: `${solRows.length} solicitações importadas!`, description: parts.join(', ') + '.' });
+      toast({ title: `Importação concluída!`, description: parts.join(', ') + '.' });
       setShowImport(false);
       setImportData([]);
       setImportFileName('');
@@ -1792,18 +1823,19 @@ export default function Solicitacoes() {
               };
               const resolveProc = (row: Record<string, string>) => {
                 const cbo = String(row['DS_CBO_OCUPACAO'] || '').trim();
-                if (cbo) return convertPreview(cbo);
                 const code = String(row['CO_PROCEDIMENTO'] || row['CODIGO_SIGTAP'] || '').replace(/\D/g, '');
-                if (!code || !allProcedimentos) return code || '—';
-                const found = allProcedimentos.find(p => p.codigo.replace(/\D/g, '') === code);
-                return found ? found.descricao : code;
+                const found = code && allProcedimentos?.find(p => p.codigo.replace(/\D/g, '') === code);
+                if (code === '0301010072' && cbo) return convertPreview(cbo);
+                if (found) return found.descricao;
+                return code ? `SIGTAP ${code} (não cadastrado)` : (cbo ? convertPreview(cbo) : '—');
               };
               const resolveStatus = (row: Record<string, string>) => {
                 const st = String(row['CO_STATUS'] || row['NO_STATUS'] || '1');
                 if (st === '1' || st.toLowerCase().includes('pendente')) return 'Pendente';
                 if (st === '2' || st.toLowerCase().includes('agendad')) return 'Agendada';
                 if (['3','4','7'].includes(st) || st.toLowerCase().includes('cancel')) return 'Cancelada';
-                if (['5','6'].includes(st) || st.toLowerCase().includes('realiz')) return 'Realizada';
+                if (st === '5' || st.toLowerCase().includes('realiz')) return 'Realizada';
+                if (st === '6') return 'Ausência (registrada como cancelada)';
                 return st;
               };
               const resolveCarater = (row: Record<string, string>) => {
