@@ -273,30 +273,27 @@ export default function Procedimentos() {
     r.NO_PROCEDIMENTO.toLowerCase().includes(sigtapSearch.toLowerCase())
   );
 
+  // Consultar o catálogo persistido no banco. A competência oficial deve ser
+  // carregada por um processo de sincronização validado, não por uma API presumida.
   const buscarSigtap = async () => {
-    const term = sigtapSearch.trim();
-    if (term.length < 2) {
-      setSigtapResults([]);
-      toast({ title: 'Informe pelo menos 2 caracteres para buscar no SIGTAP' });
-      return;
-    }
+    const term = sigtapSearch.trim().replace(/[%_,()]/g, ' ');
+    if (term.length < 2) { setSigtapResults([]); return; }
     setLoadingSigtap(true);
-    setSigtapResults([]);
     try {
-      const url = `https://apidados.saude.gov.br/sigtap/procedimentos?filter[nomeProcedimento]=${encodeURIComponent(term)}&page[limit]=30`;
-      const res = await window.fetch(url, { headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new Error(`Serviço SIGTAP indisponível (HTTP ${res.status})`);
-      const json = await res.json();
-      const data = json.data || json.results || json;
-      if (!Array.isArray(data)) throw new Error('Resposta SIGTAP em formato inesperado');
-      const validos = data.filter((p: any) =>
-        /^\\d{10}$/.test(String(p.CO_PROCEDIMENTO ?? '')) &&
-        typeof p.NO_PROCEDIMENTO === 'string' && p.NO_PROCEDIMENTO.trim()
-      );
-      setSigtapResults(validos);
-      if (validos.length === 0) toast({ title: 'Nenhum procedimento confirmado pela consulta SIGTAP' });
+      const { data, error } = await supabase.from('procedimentos')
+        .select('codigo, descricao, grupo, complexidade')
+        .eq('ativo', true)
+        .or(`codigo.ilike.%${term}%,descricao.ilike.%${term}%`)
+        .order('codigo').limit(50);
+      if (error) throw error;
+      setSigtapResults((data ?? []).map(p => ({
+        CO_PROCEDIMENTO: p.codigo,
+        NO_PROCEDIMENTO: p.descricao,
+        NO_GRUPO: p.grupo ?? undefined,
+        DS_COMPLEXIDADE: p.complexidade ?? undefined,
+      })));
     } catch (error) {
-      toast({ title: 'Não foi possível consultar o SIGTAP', description: error instanceof Error ? error.message : 'Verifique a conexão', variant: 'destructive' });
+      toast({ title: 'Falha na busca do catálogo', description: error instanceof Error ? error.message : 'Erro inesperado', variant: 'destructive' });
     } finally {
       setLoadingSigtap(false);
     }
@@ -400,7 +397,7 @@ export default function Procedimentos() {
       <Tabs defaultValue="cadastrados">
         <TabsList>
           <TabsTrigger value="cadastrados">Procedimentos Cadastrados</TabsTrigger>
-          <TabsTrigger value="sigtap" className="flex items-center gap-1.5"><Globe className="w-3.5 h-3.5" />Importar do SIGTAP</TabsTrigger>
+          <TabsTrigger value="sigtap" className="flex items-center gap-1.5"><Globe className="w-3.5 h-3.5" />Consultar catálogo</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cadastrados" className="mt-4">
@@ -451,8 +448,8 @@ export default function Procedimentos() {
         <TabsContent value="sigtap" className="mt-4">
           <Card className="shadow-card border-border">
             <CardHeader className="pb-4">
-              <CardTitle className="text-base flex items-center gap-2"><Globe className="w-4 h-4 text-primary" />Buscar no SIGTAP (DATASUS)</CardTitle>
-              <p className="text-sm text-muted-foreground">Pesquise procedimentos da tabela oficial SIGTAP e importe com um clique.</p>
+              <CardTitle className="text-base flex items-center gap-2"><Globe className="w-4 h-4 text-primary" />Consultar catálogo de procedimentos</CardTitle>
+              <p className="text-sm text-muted-foreground">Consulte os procedimentos cadastrados no banco. A sincronização de uma competência oficial requer um arquivo SIGTAP validado.</p>
               <div className="flex gap-2 mt-2">
                 <div className="relative flex-1">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
