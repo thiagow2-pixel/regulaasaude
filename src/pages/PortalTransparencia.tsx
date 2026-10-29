@@ -93,7 +93,16 @@ const getLabel = (sol: any): string => {
 };
 
 const getGroupLabel = (label: string): string => {
-  const upper = label.toUpperCase();
+  const upper = label.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // Procedimentos terapêuticos e dispositivos não são consultas de ortopedia.
+  // Prioridade explícita antes dos agrupamentos por especialidade.
+  if (upper.includes('TRATAMENTO DE DOENCAS DO TECIDO OSTEOMUSCULAR')) return 'TRATAMENTOS OSTEOMUSCULARES';
+  if (upper.includes('ORTESE') || upper.includes('PROTESE DE MEMBRO') || upper.includes('CADEIRA DE RODAS')) return 'ORTESES, PROTESES E DISPOSITIVOS';
+  if (upper.includes('CURVA TENSIONAL')) return 'OFTALMOLOGIA';
+  if (upper.includes('CONSULTA EM ')) {
+    // Consulta mantém especialidade, nunca é confundida com exame.
+    return label.replace(/^CONSULTA EM\s+/i, '').trim().toUpperCase();
+  }
   const groups: [string[], string][] = [
     [['ULTRASSONOGRAFIA', 'ULTRASSOM', 'BIOMETRIA ULTRASSÔNICA', 'PAQUIMETRIA ULTRASSÔNICA'], 'ULTRASSONOGRAFIA'],
     [['TOMOGRAFIA'], 'TOMOGRAFIA'],
@@ -259,8 +268,10 @@ export default function PortalTransparencia() {
     for (const sol of sols as any[]) {
       const rawLabel = getLabel(sol);
       const groupName = getGroupLabel(rawLabel);
-      const procCode = sol.procedimentos?.codigo ?? '—';
-      const procDesc = procCode.replace(/\D/g, '') === '0301010072' ? rawLabel : (sol.procedimentos?.descricao ?? rawLabel);
+      const procCode = sol.procedimentos?.codigo ?? (sol.observacoes?.match(/SIGTAP_ORIGINAL:\s*(\d+)/)?.[1] || '—');
+      // O nome individual deve refletir o procedimento SIGTAP. Apenas a
+      // consulta genérica usa a especialidade CBO como descrição pública.
+      const procDesc = procCode.replace(/\D/g, '') === '0301010072' ? rawLabel : (sol.procedimentos?.descricao || rawLabel);
       const cpfVal = (sol as any)._cpf_masked ?? '***.***.***-**';
       const procKey = `${groupName}::${procCode}::${procDesc}`;
 
