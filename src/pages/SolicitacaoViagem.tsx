@@ -333,7 +333,7 @@ function DestinoDropdown({
   const encontrados = termo.length > 0
     ? destinos.filter(nome => [nome, ...(ALIASES_DESTINOS[nome] ?? [])]
         .some(opcao => normalizarDestino(opcao).includes(termo))).slice(0, 12)
-    : destinos.slice(0, 12);
+    : [];
   return (
     <div className="space-y-1.5 relative">
       <Label>Destino / Hospital *</Label>
