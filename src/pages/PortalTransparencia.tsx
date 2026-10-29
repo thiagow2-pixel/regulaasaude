@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Shield, Search, Users, Clock, CheckCircle2, AlertCircle,
-  Eye, Lock, FileText, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter, Eraser
+  Eye, Lock, FileText, Loader2, MapPin, XCircle, ChevronDown, ChevronRight, Filter, Eraser, Mic, MicOff, Volume2
 } from 'lucide-react';
 import { fmtDate } from '@/lib/dateUtils';
 import { HelpSystem } from '@/components/HelpSystem';
@@ -216,6 +216,109 @@ export default function PortalTransparencia() {
   const [tentativas, setTentativas] = useState(0);
   const [bloqueado, setBloqueado] = useState(false);
   const [consentiu, setConsentiu] = useState(false);
+
+  // Vita por voz: APIs nativas do navegador, sem serviços pagos.
+  const [vozAtiva, setVozAtiva] = useState(false);
+  const [ouvindo, setOuvindo] = useState(false);
+  const [etapaVoz, setEtapaVoz] = useState<'cpf' | 'nascimento' | 'confirmacao'>('cpf');
+  const [mensagemVita, setMensagemVita] = useState('Toque em iniciar para conversar com a Vita.');
+  const reconhecimentoRef = useRef<any>(null);
+  const vozAtivaRef = useRef(false);
+  const falarVita = (texto: string) => {
+    setMensagemVita(texto);
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const fala = new SpeechSynthesisUtterance(texto);
+    fala.lang = 'pt-BR';
+    fala.rate = 0.93;
+    fala.pitch = 1.03;
+    const vozes = window.speechSynthesis.getVoices();
+    fala.voice = vozes.find(v => v.lang.toLowerCase() === 'pt-br' && /female|maria|francisca|luciana/i.test(v.name))
+      ?? vozes.find(v => v.lang.toLowerCase() === 'pt-br') ?? null;
+    window.speechSynthesis.speak(fala);
+  };
+  const numerosFalados = (texto: string) => {
+    const palavras: Record<string,string> = {zero:'0',um:'1',uma:'1',dois:'2',duas:'2',tres:'3',quatro:'4',cinco:'5',seis:'6',sete:'7',oito:'8',nove:'9'};
+    return texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/)
+      .map(p => palavras[p.replace(/[^a-z]/g,'')] ?? p.replace(/\D/g,'')).join('');
+  };
+  const dataPorVoz = (texto: string): string | null => {
+    const t = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const meses = ['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    const porExtenso = t.match(/(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})/);
+    let dia: number, mes: number, ano: number;
+    if (porExtenso) {
+      dia = Number(porExtenso[1]); mes = meses.indexOf(porExtenso[2]) + 1; ano = Number(porExtenso[3]);
+    } else {
+      const nums = t.match(/\d+/g) ?? [];
+      if (nums.length !== 3) return null;
+      [dia,mes,ano] = nums.map(Number);
+    }
+    const dt = new Date(Date.UTC(ano, mes - 1, dia));
+    return ano >= 1900 && ano <= new Date().getFullYear() && mes >= 1 && mes <= 12 &&
+      dt.getUTCFullYear() === ano && dt.getUTCMonth() === mes-1 && dt.getUTCDate() === dia
+      ? `${ano}-${String(mes).padStart(2,'0')}-${String(dia).padStart(2,'0')}` : null;
+  };
+  const iniciarEscuta = () => {
+    if (!vozAtivaRef.current || bloqueado || consultando) return;
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setMensagemVita('Reconhecimento de voz não disponível neste navegador. Use os campos abaixo.');
+      return;
+    }
+    reconhecimentoRef.current?.abort();
+    const rec = new SpeechRecognition();
+    reconhecimentoRef.current = rec;
+    rec.lang = 'pt-BR'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onstart = () => setOuvindo(true);
+    rec.onend = () => setOuvindo(false);
+    rec.onerror = () => { setOuvindo(false); setMensagemVita('Não consegui ouvir. Toque em Falar novamente ou digite os dados.'); };
+    rec.onresult = (evento: any) => {
+      const fala = String(evento.results[0][0].transcript).trim();
+      if (etapaVoz === 'cpf') {
+        const digits = numerosFalados(fala);
+        if (digits.length !== 11) { falarVita('Não consegui identificar os onze números do CPF. Pode repetir, um número de cada vez?'); return; }
+        setCpf(formatarCPF(digits));
+        setEtapaVoz('nascimento');
+        falarVita('CPF recebido. Agora me diga sua data de nascimento, com dia, mês e ano.');
+      } else if (etapaVoz === 'nascimento') {
+        const data = dataPorVoz(fala);
+        if (!data) { falarVita('Não entendi a data. Diga, por exemplo, quinze de maio de mil novecentos e oitenta, ou digite abaixo.'); return; }
+        setDataNasc(data);
+        setEtapaVoz('confirmacao');
+        falarVita('Dados preenchidos. Confira o CPF e a data na tela. Para proteger suas informações, toque em Consultar para confirmar.');
+      } else {
+        falarVita('Confira seus dados e toque em Consultar para fazer a pesquisa.');
+      }
+    };
+    try { rec.start(); } catch { setMensagemVita('Não foi possível iniciar o microfone. Verifique a permissão do navegador.'); }
+  };
+  const alternarVoz = () => {
+    if (vozAtiva) {
+      vozAtivaRef.current = false; reconhecimentoRef.current?.abort();
+      window.speechSynthesis?.cancel(); setVozAtiva(false); setOuvindo(false);
+    } else {
+      vozAtivaRef.current = true; setVozAtiva(true); setEtapaVoz('cpf');
+      falarVita('Olá! Eu sou a Vita. Vou ajudar na sua consulta individual. Toque em Falar e me diga seu CPF, um número de cada vez.');
+    }
+  };
+  useEffect(() => () => {
+    vozAtivaRef.current = false;
+    reconhecimentoRef.current?.abort();
+    window.speechSynthesis?.cancel();
+  }, []);
+  useEffect(() => {
+    if (!vozAtiva || consultando) return;
+    if (erroConsulta) falarVita(erroConsulta);
+    else if (resultados !== null) {
+      const resumo = resultados.length
+        ? `Consulta encontrada. Você possui ${resultados.length} solicitação ou solicitações. ` +
+          resultados.slice(0, 3).map(r => `${r.procedimento}. Situação: ${STATUS_LABELS[r.status]?.label ?? r.status}. ${r.posicao_fila ? `Posição na fila: ${r.posicao_fila}.` : ''}`).join(' ')
+        : 'Sua consulta foi realizada, mas não encontramos solicitações.';
+      falarVita(resumo);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultados, erroConsulta]);
 
   // ── Carregar município pelo IBGE ──
   useEffect(() => {
@@ -782,6 +885,24 @@ export default function PortalTransparencia() {
                   </div>
                 ) : (
                   <>
+                    <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3" aria-label="Assistente virtual Vita">
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div className="flex items-center gap-2"><Volume2 className="w-5 h-5 text-primary" /><strong className="text-sm">Vita — atendimento por voz</strong></div>
+                        <Button type="button" variant={vozAtiva ? 'outline' : 'default'} size="sm" onClick={alternarVoz}>
+                          {vozAtiva ? 'Encerrar conversa' : 'Conversar com a Vita'}
+                        </Button>
+                      </div>
+                      {vozAtiva && (
+                        <div className="space-y-3">
+                          <p className="text-sm leading-relaxed" role="status" aria-live="polite">{mensagemVita}</p>
+                          <Button type="button" variant="secondary" size="sm" onClick={iniciarEscuta} disabled={ouvindo || consultando || bloqueado} className="gap-2">
+                            {ouvindo ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                            {ouvindo ? 'Ouvindo...' : 'Falar'}
+                          </Button>
+                          <p className="text-xs text-muted-foreground">O microfone depende da permissão do navegador. Confira os dados antes de consultar. Evite usar a voz em locais públicos.</p>
+                        </div>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="space-y-1.5">
                         <Label>CPF *</Label>
@@ -820,7 +941,23 @@ export default function PortalTransparencia() {
                           </div>
                         </div>
                         {resultados.length > 0 && (
-                          <Table>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {resultados.map((item, index) => (
+                              <div key={index} className="rounded-xl border bg-card p-4 space-y-2 shadow-sm">
+                                <p className="font-semibold text-foreground break-words">{item.procedimento}</p>
+                                <div className="flex flex-wrap gap-2">
+                                  <Badge variant="secondary">{STATUS_LABELS[item.status]?.label ?? item.status}</Badge>
+                                  {item.posicao_fila != null && <Badge>Posição {item.posicao_fila} na fila</Badge>}
+                                </div>
+                                <p className="text-xs text-muted-foreground">Protocolo: {item.protocolo ?? '—'}</p>
+                                <p className="text-xs text-muted-foreground">Solicitado em: {fmtDate(item.data_solicitacao)}</p>
+                                {item.data_agendamento && <p className="text-xs text-muted-foreground">Agendamento: {fmtDate(item.data_agendamento)}</p>}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {resultados.length > 0 && (
+                          <div className="hidden md:block overflow-x-auto"><Table>
                             <TableHeader>
                               <TableRow className="bg-primary/10">
                                 <TableHead className="font-bold text-foreground">Protocolo</TableHead>
@@ -853,7 +990,7 @@ export default function PortalTransparencia() {
                                 );
                               })}
                             </TableBody>
-                          </Table>
+                          </Table></div>
                         )}
                       </div>
                     )}
