@@ -280,10 +280,10 @@ export default function PortalTransparencia() {
         if (digits.length !== 11) { falarVita('Não consegui identificar os onze números do CPF. Pode repetir, um número de cada vez?'); return; }
         setCpf(formatarCPF(digits));
         setEtapaVoz('nascimento');
-        falarVita('CPF recebido. Agora me diga sua data de nascimento, com dia, mês e ano.');
+        falarVita('CPF recebido. Agora me diga sua data de nascimento, com dia, mês e ano em números.');
       } else if (etapaVoz === 'nascimento') {
         const data = dataPorVoz(fala);
-        if (!data) { falarVita('Não entendi a data. Diga, por exemplo, quinze de maio de mil novecentos e oitenta, ou digite abaixo.'); return; }
+        if (!data) { falarVita('Não entendi a data. Diga o dia, mês e ano em números, por exemplo: 15, 05, 1980. Se preferir, digite abaixo.'); return; }
         setDataNasc(data);
         setEtapaVoz('confirmacao');
         falarVita('Dados preenchidos. Confira o CPF e a data na tela. Para proteger suas informações, toque em Consultar para confirmar.');
