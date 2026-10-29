@@ -1021,7 +1021,7 @@ export default function Solicitacoes() {
       while (true) {
         const { data: batch } = await supabase
           .from('solicitacoes')
-          .select('id, paciente_id, procedimento_id, cid10, data_solicitacao, observacoes, status, data_agendamento')
+          .select('id, paciente_id, procedimento_id, cid10, data_solicitacao, observacoes, status, data_agendamento, prioridade, cnes_executante, competencia')
           .eq('municipio_id', profile.municipio_id!)
           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
         if (!batch || batch.length === 0) break;
@@ -1057,9 +1057,12 @@ export default function Solicitacoes() {
 
       for (const pr of parsedList) {
         let pacienteId = '';
-        if (pr.cns) pacienteId = cnsIdx.get(pr.cns) || '';
-        if (!pacienteId && pr.cpf) pacienteId = cpfIdx.get(pr.cpf) || '';
-        if (!pacienteId && pr.nome) pacienteId = nomeIdx.get(pr.nome.toLowerCase()) || '';
+        // CPF é a identidade primária do paciente; CNS é alternativa quando não há CPF.
+        if (pr.cpf) pacienteId = cpfIdx.get(pr.cpf.replace(/\D/g, '')) || '';
+        if (!pacienteId && pr.cns) pacienteId = cnsIdx.get(pr.cns.replace(/\D/g, '')) || '';
+        // Não associar por nome se houver CPF/CNS informado mas não localizado:
+        // homônimos podem receber a solicitação errada.
+        if (!pacienteId && !pr.cpf && !pr.cns && pr.nome) pacienteId = nomeIdx.get(pr.nome.toLowerCase()) || '';
         if (!pacienteId) { skippedCount++; continue; }
 
         // O código SIGTAP informado no CSV é a fonte de verdade para o procedimento.
@@ -1083,7 +1086,7 @@ export default function Solicitacoes() {
         // em ESP:; o nome oficial SIGTAP permanece no cadastro de procedimentos.
         // Caso contrário, a descrição genérica apagaria "Consulta em Cardiologia",
         // "Consulta em Neurologia" etc. da visualização pública.
-        const consultaGenerica = pr.codigoSigtap === '0301010072';
+        const consultaGenerica = ['0301010072', '0301010048'].includes(pr.codigoSigtap);
         if (procId && allProcedimentos && !consultaGenerica) {
           const procObj = allProcedimentos.find(p => p.id === procId);
           if (procObj) {
@@ -1136,15 +1139,25 @@ export default function Solicitacoes() {
           status: pr.status,
           competencia: pr.competencia,
         };
-        if (existing) {
-          // Não alterar identificadores do registro existente. Atualizar situação,
-          // agendamento e descrição somente quando a linha é inequivocamente igual.
-          updateRows.push({ id: existing.id, values: {
-            status: pr.status, data_agendamento: dataAgendamento,
-            observacoes: obsFixed, prioridade: pr.prioridade,
-            cnes_executante: pr.cnesExec, competencia: pr.competencia,
-            ...(procId ? { procedimento_id: procId } : {}),
-          } });
+        if (existing?.id) {
+          // Ausência de agendamento no novo arquivo NÃO cancela o agendamento anterior.
+          // Status concluído/cancelado não deve regredir automaticamente por exportação parcial.
+          const terminal = ['realizada', 'cancelada'];
+          const regressao = terminal.includes(existing.status) && !terminal.includes(pr.status);
+          const agendamentoAnterior = existing.data_agendamento || null;
+          const statusAtualizado = regressao
+            ? existing.status
+            : (existing.status === 'agendada' && pr.status === 'pendente' && !dataAgendamento
+              ? existing.status : pr.status);
+          const values: Record<string, any> = {};
+          if (statusAtualizado !== existing.status) values.status = statusAtualizado;
+          if (dataAgendamento && dataAgendamento !== agendamentoAnterior) values.data_agendamento = dataAgendamento;
+          if (obsFixed && obsFixed !== existing.observacoes) values.observacoes = obsFixed;
+          if (pr.prioridade && pr.prioridade !== existing.prioridade) values.prioridade = pr.prioridade;
+          if (pr.cnesExec && pr.cnesExec !== existing.cnes_executante) values.cnes_executante = pr.cnesExec;
+          if (pr.competencia && pr.competencia !== existing.competencia) values.competencia = pr.competencia;
+          if (procId && procId !== existing.procedimento_id) values.procedimento_id = procId;
+          if (Object.keys(values).length > 0) updateRows.push({ id: existing.id, values });
         } else {
           solRows.push(newRow);
           existingByKey.set(stableKey, { id: null });
