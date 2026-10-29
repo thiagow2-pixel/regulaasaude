@@ -220,7 +220,7 @@ function DestinoDropdown({
     const timer = setTimeout(async () => {
       setLoading(true);
       const safe = termo.replace(/[%_,()]/g, ' ').trim();
-      const { data, error } = await supabase.from('solicitacoes_viagem')
+      const { data, error } = await supabase.from('viagens')
         .select('destino, cidade_destino')
         .eq('municipio_id', municipioId)
         .ilike('destino', `%${safe}%`)
