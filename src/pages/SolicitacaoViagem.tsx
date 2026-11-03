@@ -676,7 +676,7 @@ export default function SolicitacaoViagem() {
     const agenda = [{ data: form.data_saida, horario: form.horario_consulta }, ...(!editId && multiplasDatas ? datasAdicionais : [])];
     const datasVistas = new Set<string>();
     for (const item of agenda) {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(item.data) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.horario)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(item.data) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.horario)) {
         toast({ title: 'Confira as datas e horários', variant: 'destructive' }); return;
       }
       if (datasVistas.has(item.data)) {
