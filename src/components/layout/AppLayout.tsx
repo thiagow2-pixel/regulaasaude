@@ -131,25 +131,25 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
         collapsed ? 'justify-center' : 'justify-between'
       )}>
         {!collapsed && (
-          <div className="flex items-center gap-3 animate-slide-right">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-lg" style={{ background: 'linear-gradient(135deg, hsl(var(--sidebar-primary)), hsl(var(--primary)))' }}>
-              <HeartPulse className="w-5 h-5 text-white animate-pulse" aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-[3px] flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
+              <HeartPulse className="w-5 h-5 text-sidebar-primary-foreground" aria-hidden="true" />
             </div>
             <div>
-              <p className="font-extrabold text-sm tracking-tight" style={{ color: 'hsl(var(--sidebar-accent-foreground))' }}>RegulaSaúde</p>
-              <p className="text-[10px] font-medium uppercase tracking-wider opacity-50">SISTEMA GESTÃO</p>
+              <p className="font-semibold text-sm tracking-tight" style={{ color: 'hsl(var(--sidebar-accent-foreground))' }}>RegulaSaúde</p>
+              <p className="text-[10px] font-medium uppercase tracking-wide opacity-75">SISTEMA GESTÃO</p>
             </div>
           </div>
         )}
         {collapsed && (
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
-            <Shield className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="w-8 h-8 rounded-[3px] flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
+            <Shield className="w-4 h-4 text-sidebar-primary-foreground" aria-hidden="true" />
           </div>
         )}
         {!collapsed && (
           <button
             onClick={onToggle}
-            className="p-1 rounded-md opacity-60 hover:opacity-100 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            className="p-1 rounded-[3px] opacity-60 hover:opacity-100 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             aria-label="Recolher menu"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -158,14 +158,14 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1" aria-label="Navegação principal">
+      <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-1" aria-label="Navegação principal">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter(item => isAllowed(item));
           if (!visibleItems.length) return null;
           return (
             <div key={group.title} className="mb-1">
               {!collapsed && (
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-3 opacity-30 mt-4 first:mt-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wide px-3 py-2 text-sidebar-foreground/70 mt-1">
                   {group.title}
                 </p>
               )}
@@ -185,8 +185,8 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
                           aria-label={item.label}
                           aria-current={active ? 'page' : undefined}
                           className={cn(
-                            'flex items-center justify-center w-10 h-10 mx-auto rounded-lg transition-colors',
-                            active ? 'text-white' : 'opacity-60 hover:opacity-100 hover:bg-sidebar-accent'
+                            'flex items-center justify-center w-10 h-10 mx-auto rounded-[3px] transition-colors',
+                            active ? 'text-sidebar-primary-foreground' : 'opacity-60 hover:opacity-100 hover:bg-sidebar-accent'
                           )}
                           style={active ? { backgroundColor: 'hsl(var(--sidebar-primary))' } : {}}
                         >
@@ -205,10 +205,10 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 px-4 py-2.5 rounded-xl text-[13px] transition-all duration-300 group',
+                      'flex items-center gap-3 px-3 py-2 rounded-[3px] text-[13px] border-l-2 border-transparent transition-colors group',
                       active
-                        ? 'text-white font-semibold shadow-lg shadow-primary/20'
-                        : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 hover:translate-x-1'
+                        ? 'text-sidebar-primary-foreground font-semibold border-l-sidebar-primary-foreground'
+                        : 'text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-sidebar-accent'
                     )}
                     style={active ? { backgroundColor: 'hsl(var(--sidebar-primary))' } : {}}
                   >
@@ -229,8 +229,8 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
       )}>
         {!collapsed ? (
           <div className="flex items-center gap-3">
-            <Avatar className="w-8 h-8 flex-shrink-0">
-              <AvatarFallback className="text-xs font-semibold" style={{ backgroundColor: 'hsl(var(--sidebar-primary))', color: 'white' }}>
+            <Avatar className="w-8 h-8 rounded-[3px] flex-shrink-0">
+              <AvatarFallback className="rounded-[3px] text-xs font-semibold" style={{ backgroundColor: 'hsl(var(--sidebar-primary))', color: 'white' }}>
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -253,7 +253,7 @@ function SidebarContent({ collapsed, onToggle, modulosPermitidos, onNavigate }: 
             <TooltipTrigger asChild>
               <button
                 onClick={signOut}
-                className="opacity-50 hover:opacity-100 transition-opacity p-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                className="opacity-50 hover:opacity-100 transition-opacity p-2 rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                 aria-label="Sair do sistema"
               >
                 <LogOut className="w-4 h-4" />
@@ -277,7 +277,7 @@ function ThemeToggle() {
       <TooltipTrigger asChild>
         <button
           onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          className="relative p-2 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="relative p-2 rounded-[3px] hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
         >
           <Sun className={cn('w-5 h-5 text-muted-foreground transition-all duration-300', isDark ? 'opacity-0 scale-0 absolute' : 'opacity-100 scale-100')} />
@@ -338,7 +338,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <aside
           className="fixed top-0 left-0 h-full z-40 flex flex-col transition-all duration-300 ease-in-out border-r border-sidebar-border"
           style={{
-            width: collapsed ? '64px' : '260px',
+            width: collapsed ? '64px' : '230px',
             backgroundColor: 'hsl(var(--sidebar-background))',
             color: 'hsl(var(--sidebar-foreground))',
           }}
@@ -364,7 +364,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="absolute top-3 right-3 z-10">
             <button
               onClick={() => setMobileOpen(false)}
-              className="p-1.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
+              className="p-1.5 rounded-[3px] opacity-60 hover:opacity-100 transition-opacity"
               aria-label="Fechar menu"
             >
               <X className="w-5 h-5" />
@@ -375,29 +375,29 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       )}
 
       <div
-        className="flex-1 flex flex-col min-h-screen transition-all duration-300"
-        style={{ marginLeft: isMobile ? 0 : (collapsed ? '64px' : '260px') }}
+        className="flex-1 min-w-0 flex flex-col min-h-screen transition-[margin] duration-200"
+        style={{ marginLeft: isMobile ? 0 : (collapsed ? '64px' : '230px') }}
       >
         {/* Header */}
         <header
-          className="h-14 md:h-16 border-b border-border bg-card flex items-center px-3 md:px-6 gap-2 md:gap-3 flex-shrink-0 sticky top-0 z-30 shadow-card"
+          className="h-14 border-b border-border bg-card flex items-center px-3 md:px-6 gap-2 md:gap-3 flex-shrink-0 sticky top-0 z-30"
           role="banner"
         >
           {(isMobile || collapsed) && (
             <button
               onClick={() => isMobile ? setMobileOpen(true) : setCollapsed(false)}
-              className="p-1.5 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="p-1.5 rounded-[3px] hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label={isMobile ? 'Abrir menu' : 'Expandir menu'}
             >
               <Menu className="w-5 h-5 text-muted-foreground" />
             </button>
           )}
-          <div className="flex-1" />
+          <div className="flex-1 min-w-0 truncate text-sm font-semibold text-foreground">{navGroups.flatMap(group => group.items).find(item => item.path === location.pathname)?.label ?? "RegulaSaúde"}</div>
 
           <ThemeToggle />
 
           <button
-            className="relative p-2 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="relative p-2 rounded-[3px] hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Notificações"
           >
             <Bell className="w-5 h-5 text-muted-foreground" />
@@ -406,11 +406,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center gap-2 p-1.5 rounded-[3px] hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 aria-label="Menu do usuário"
               >
-                <Avatar className="w-7 h-7">
-                  <AvatarFallback className="text-xs font-semibold bg-primary text-primary-foreground">
+                <Avatar className="w-7 h-7 rounded-[3px]">
+                  <AvatarFallback className="rounded-[3px] text-xs font-semibold bg-primary text-primary-foreground">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
@@ -420,7 +420,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 </div>
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-48 rounded-[3px]">
               <DropdownMenuItem>
                 <User className="w-4 h-4 mr-2" aria-hidden="true" /> Meu Perfil
               </DropdownMenuItem>
@@ -436,7 +436,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main Content */}
-        <main id="main-content" className="flex-1 overflow-auto animate-fade-up" tabIndex={-1}>
+        <main id="main-content" className="flex-1 overflow-auto" tabIndex={-1}>
           {children}
         </main>
       </div>
