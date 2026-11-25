@@ -52,7 +52,9 @@ const TABELA_LABEL: Record<string, string> = {
   produtos_almoxarifado: '📦 Almoxarifado – Produtos',
   movimentacoes_almoxarifado: '📦 Almoxarifado – Movimentações',
   notificacoes_epidemiologicas: '🦠 Vigilância Epidemiológica',
-  profiles: '👥 Perfis de Usuário',
+  profiles: 'Perfis de Usuário',
+  permissoes_usuario: 'Permissões de usuários',
+  credenciais_governamentais: 'Credenciais governamentais',
 };
 
 const TABELAS_DISPONIVEIS = Object.keys(TABELA_LABEL);
@@ -105,6 +107,12 @@ function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null
 export default function Auditoria() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [inicio, setInicio] = useState('');
+  const [fim, setFim] = useState('');
+  const [erro, setErro] = useState('');
+  const pageSize = 25;
   const [search, setSearch] = useState('');
   const [filtroAcao, setFiltroAcao] = useState('all');
   const [filtroTabela, setFiltroTabela] = useState('all');
@@ -114,19 +122,24 @@ export default function Auditoria() {
     setLoading(true);
     let q = supabase
       .from('audit_logs')
-      .select('*, usuario:profiles(nome,email)')
+      .select('*, usuario:profiles(nome,email)', { count: 'exact' })
       .order('created_at', { ascending: false })
-      .limit(500);
+      .order('id', { ascending: false })
+      .range(page * pageSize, (page + 1) * pageSize - 1);
 
     if (filtroAcao !== 'all') q = q.eq('acao', filtroAcao);
     if (filtroTabela !== 'all') q = q.eq('tabela', filtroTabela);
 
-    const { data } = await q;
-    if (data) setLogs(data as AuditLog[]);
+    if (inicio) q = q.gte('created_at', new Date(inicio + 'T00:00:00').toISOString());
+    if (fim) { const end = new Date(fim + 'T00:00:00'); end.setDate(end.getDate() + 1); q = q.lt('created_at', end.toISOString()); }
+    const { data, error, count } = await q;
+    setErro(error ? 'Não foi possível consultar a auditoria.' : '');
+    setLogs(error ? [] : (data ?? []) as AuditLog[]);
+    setTotal(error ? 0 : count ?? 0);
     setLoading(false);
   };
 
-  useEffect(() => { fetchLogs(); }, [filtroAcao, filtroTabela]);
+  useEffect(() => { fetchLogs(); }, [filtroAcao, filtroTabela, page, inicio, fim]);
 
   const filtered = logs.filter(l => {
     const texto = search.toLowerCase();
@@ -150,7 +163,7 @@ export default function Auditoria() {
             <History className="w-6 h-6 text-primary" />Logs de Auditoria
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Registro automático de todas as ações realizadas no sistema — {filtered.length} registros
+            Histórico de eventos registrados — {total.toLocaleString('pt-BR')} registros
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchLogs} className="gap-1.5">
@@ -164,24 +177,25 @@ export default function Auditoria() {
             <div className="relative flex-1 min-w-[200px] max-w-sm">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Buscar por usuário, módulo, ID..."
+                placeholder="Buscar nesta página..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="pl-9"
               />
             </div>
 
-            <Select value={filtroAcao} onValueChange={setFiltroAcao}>
+            <Select value={filtroAcao} onValueChange={v => { setFiltroAcao(v); setPage(0); }}>
               <SelectTrigger className="w-44"><SelectValue placeholder="Tipo de ação" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as ações</SelectItem>
                 <SelectItem value="INSERT">✅ Criação</SelectItem>
                 <SelectItem value="UPDATE">✏️ Alteração</SelectItem>
-                <SelectItem value="DELETE">🗑️ Exclusão</SelectItem>
+                <SelectItem value="DELETE">Exclusão</SelectItem>
+                <SelectItem value="LOGIN">Login</SelectItem>
               </SelectContent>
             </Select>
 
-            <Select value={filtroTabela} onValueChange={setFiltroTabela}>
+            <Select value={filtroTabela} onValueChange={v => { setFiltroTabela(v); setPage(0); }}>
               <SelectTrigger className="w-56"><SelectValue placeholder="Módulo" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos os módulos</SelectItem>
@@ -191,6 +205,7 @@ export default function Auditoria() {
               </SelectContent>
             </Select>
           </div>
+          <div className="flex flex-wrap items-end gap-3 pt-2"><label className="text-xs">De<Input type="date" value={inicio} onChange={e => {setInicio(e.target.value);setPage(0);}} /></label><label className="text-xs">Até<Input type="date" value={fim} onChange={e => {setFim(e.target.value);setPage(0);}} /></label><Button variant="outline" onClick={() => {setInicio('');setFim('');setFiltroAcao('all');setFiltroTabela('all');setSearch('');setPage(0);}}>Limpar filtros</Button></div>
         </CardHeader>
 
         <CardContent className="p-0">
@@ -206,7 +221,7 @@ export default function Auditoria() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading ? (
+              {erro ? (<TableRow><TableCell colSpan={6} className="py-8 text-center text-destructive">{erro}</TableCell></TableRow>) : loading ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-14 text-muted-foreground">
                     <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2" />
@@ -231,7 +246,7 @@ export default function Auditoria() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${ACAO_BADGE[log.acao] ?? 'bg-muted text-muted-foreground'}`}>
+                    <span className={`px-2.5 py-0.5 rounded-sm text-xs font-semibold ${ACAO_BADGE[log.acao] ?? 'bg-muted text-muted-foreground'}`}>
                       {ACAO_LABEL[log.acao] ?? log.acao}
                     </span>
                   </TableCell>
@@ -250,6 +265,7 @@ export default function Auditoria() {
               ))}
             </TableBody>
           </Table>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-sm"><span>{total ? page * pageSize + 1 : 0}–{Math.min((page+1)*pageSize,total)} de {total.toLocaleString('pt-BR')}</span><div className="flex gap-2"><Button variant="outline" disabled={loading || page===0} onClick={()=>setPage(p=>p-1)}>Anterior</Button><Button variant="outline" disabled={loading || (page+1)*pageSize>=total} onClick={()=>setPage(p=>p+1)}>Próxima</Button></div></div>
         </CardContent>
       </Card>
 
@@ -268,7 +284,7 @@ export default function Auditoria() {
               <div className="grid grid-cols-2 gap-4 bg-muted/40 rounded-lg p-4">
                 <div>
                   <p className="text-xs text-muted-foreground mb-0.5">Tipo de Ação</p>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${ACAO_BADGE[detalhe.acao] ?? 'bg-muted text-muted-foreground'}`}>
+                  <span className={`px-2.5 py-0.5 rounded-sm text-xs font-semibold ${ACAO_BADGE[detalhe.acao] ?? 'bg-muted text-muted-foreground'}`}>
                     {ACAO_LABEL[detalhe.acao] ?? detalhe.acao}
                   </span>
                 </div>
@@ -287,6 +303,7 @@ export default function Auditoria() {
                     {detalhe.created_at ? new Date(detalhe.created_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' }) : '—'}
                   </p>
                 </div>
+                <div><p className="text-xs text-muted-foreground">Endereço IP</p><p>{detalhe.ip_address ?? 'Não registrado'}</p></div>
                 {detalhe.registro_id && (
                   <div className="col-span-2">
                     <p className="text-xs text-muted-foreground mb-0.5">ID do Registro</p>
