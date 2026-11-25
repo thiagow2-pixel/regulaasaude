@@ -125,10 +125,10 @@ export default function Auditoria() {
     setLoading(true);
     let q = supabase
       .from('audit_logs')
-      .select('*, usuario:profiles(nome,email)', { count: 'exact' })
+      .select('*, usuario:profiles!audit_logs_usuario_id_fkey(nome,email)')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
-      .range(page * pageSize, (page + 1) * pageSize - 1);
+      .range(page * pageSize, (page + 1) * pageSize);
 
     if (filtroAcao !== 'all') q = q.eq('acao', filtroAcao);
     if (filtroTabela !== 'all') q = q.eq('tabela', filtroTabela);
@@ -136,11 +136,11 @@ export default function Auditoria() {
     if (inicio) q = q.gte('created_at', new Date(inicio + 'T00:00:00').toISOString());
     if (fim) { const end = new Date(fim + 'T00:00:00'); end.setDate(end.getDate() + 1); q = q.lt('created_at', end.toISOString()); }
     if (registro.trim()) q = q.eq('registro_id', registro.trim());
-    const { data, error, count } = await q;
+    const { data, error } = await q;
     if (request !== requestId.current) return;
-    setErro(error ? 'Não foi possível consultar a auditoria.' : '');
-    setLogs(error ? [] : (data ?? []) as AuditLog[]);
-    setTotal(error ? 0 : count ?? 0);
+    setErro(error ? `Não foi possível consultar a auditoria. Código: ${error.code || 'rede'}` : '');
+    setLogs(error ? [] : (data ?? []).slice(0,pageSize) as AuditLog[]);
+    setTotal(error ? 0 : page * pageSize + (data?.length ?? 0));
     setLoading(false);
   };
 
@@ -174,7 +174,7 @@ export default function Auditoria() {
             <History className="w-6 h-6 text-primary" />Logs de Auditoria
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Histórico de eventos registrados — {total.toLocaleString('pt-BR')} registros
+            Histórico de eventos registrados — página {page + 1}
           </p>
         </div>
         <div className="flex gap-2"><Button variant="outline" size="sm" disabled={loading || !filtered.length} onClick={exportPage}>Exportar página CSV</Button><Button variant="outline" size="sm" onClick={fetchLogs} className="gap-1.5">
@@ -276,7 +276,7 @@ export default function Auditoria() {
               ))}
             </TableBody>
           </Table>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-sm"><span>{total ? page * pageSize + 1 : 0}–{Math.min((page+1)*pageSize,total)} de {total.toLocaleString('pt-BR')}</span><div className="flex gap-2"><Button variant="outline" disabled={loading || page===0} onClick={()=>setPage(p=>p-1)}>Anterior</Button><Button variant="outline" disabled={loading || (page+1)*pageSize>=total} onClick={()=>setPage(p=>p+1)}>Próxima</Button></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-sm"><span>{total ? page * pageSize + 1 : 0}–{Math.min((page+1)*pageSize,total)}{total > (page+1)*pageSize ? ' · Mais registros disponíveis' : ''}</span><div className="flex gap-2"><Button variant="outline" disabled={loading || page===0} onClick={()=>setPage(p=>p-1)}>Anterior</Button><Button variant="outline" disabled={loading || (page+1)*pageSize>=total} onClick={()=>setPage(p=>p+1)}>Próxima</Button></div></div>
         </CardContent>
       </Card>
 
