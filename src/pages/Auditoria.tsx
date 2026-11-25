@@ -59,49 +59,38 @@ const TABELA_LABEL: Record<string, string> = {
 
 const TABELAS_DISPONIVEIS = Object.keys(TABELA_LABEL);
 
-function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null; novo: Record<string, unknown> | null }) {
-  if (!anterior && !novo) return null;
-
-  const keys = Array.from(new Set([
-    ...Object.keys(anterior ?? {}),
-    ...Object.keys(novo ?? {}),
-  ])).filter(k => !['municipio_id', 'id', 'created_at', 'updated_at'].includes(k));
-
-  const changed = keys.filter(k => {
-    const a = JSON.stringify((anterior ?? {})[k]);
-    const b = JSON.stringify((novo ?? {})[k]);
-    return a !== b;
-  });
-
-  if (!anterior || !novo) {
-    // INSERT ou DELETE — mostrar dados completos
-    const data = novo ?? anterior;
-    return (
-      <pre className="bg-muted p-3 rounded-md text-xs overflow-auto max-h-64 leading-relaxed">
-        {JSON.stringify(data, null, 2)}
-      </pre>
-    );
+const FIELD_LABELS: Record<string,string> = {
+  nome_paciente:'Paciente', cpf_paciente:'CPF do paciente', telefone_paciente:'Telefone do paciente',
+  destino:'Destino', cidade_destino:'Cidade de destino', data_saida:'Data de saída', data_retorno:'Data de retorno',
+  horario_consulta:'Horário da consulta', local_embarque:'Local de embarque', tipo_veiculo:'Tipo de veículo',
+  motorista_nome:'Motorista', operador_nome:'Operador', status:'Situação', motivo:'Motivo registrado',
+  created_at:'Data de criação', updated_at:'Última atualização', sia_cid10:'CID-10', sia_procedimento:'Procedimento SIA',
+  sia_competencia:'Competência SIA', sia_exportado:'Exportado para SIA', sia_exportado_em:'Data de exportação SIA',
+  observacoes:'Observações', acompanhante:'Acompanhante', veiculo_id:'Identificador do veículo',
+};
+const fieldLabel = (k:string) => FIELD_LABELS[k] ?? k.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+const hiddenField = (k:string) => /(^|_)(cpf|cns|telefone|celular|email|senha|password|secret|token|api_key|certificado_base64)(_|$)/i.test(k);
+function formatAuditValue(k:string,v:unknown):string {
+  if(v === null || v === undefined || v === '') return 'Não informado';
+  if(hiddenField(k)) return '[Protegido]';
+  if(/nome_paciente|nome_acompanhante|^acompanhante$/.test(k)) return typeof v==='string' ? v.split(/\s+/).filter(Boolean).map((w,i)=>i===0?w:w[0]+'.').join(' ') : '[Protegido]';
+  if(typeof v==='boolean') return v?'Sim':'Não';
+  if(typeof v==='object') return '[Dados estruturados]';
+  if(typeof v==='string' && /^\d{4}-\d{2}-\d{2}(T|$)/.test(v)) {
+    if(v.length===10) return v.split('-').reverse().join('/');
+    const d=new Date(v); if(!isNaN(d.getTime())) return d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   }
-
-  if (changed.length === 0) return <p className="text-xs text-muted-foreground">Nenhuma alteração detectada nos campos relevantes.</p>;
-
-  return (
-    <div className="space-y-2">
-      {changed.map(k => (
-        <div key={k} className="rounded-md border border-border overflow-hidden text-xs">
-          <div className="bg-muted px-3 py-1 font-mono font-semibold text-muted-foreground">{k}</div>
-          <div className="grid grid-cols-2 divide-x divide-border">
-            <div className="px-3 py-2 bg-red-50 dark:bg-red-950/20">
-              <span className="text-red-600 dark:text-red-400">{String((anterior ?? {})[k] ?? '—')}</span>
-            </div>
-            <div className="px-3 py-2 bg-green-50 dark:bg-green-950/20">
-              <span className="text-green-600 dark:text-green-400">{String((novo ?? {})[k] ?? '—')}</span>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return String(v);
+}
+function DiffView({ anterior, novo }: { anterior: Record<string, unknown> | null; novo: Record<string, unknown> | null }) {
+  const keys=Array.from(new Set([...Object.keys(anterior??{}),...Object.keys(novo??{})])).filter(k=>!['id','municipio_id','created_at','updated_at'].includes(k));
+  if(anterior && novo) {
+    const changed=keys.filter(k=>JSON.stringify(anterior[k])!==JSON.stringify(novo[k]));
+    return changed.length ? <div className="border divide-y">{changed.map(k=><div key={k} className="p-3 space-y-2"><p className="font-medium">{fieldLabel(k)}</p><div className="grid grid-cols-2 gap-2"><div className="bg-red-500/10 p-2 break-words"><span className="block text-xs text-muted-foreground">Antes</span>{formatAuditValue(k,anterior[k])}</div><div className="bg-green-500/10 p-2 break-words"><span className="block text-xs text-muted-foreground">Depois</span>{formatAuditValue(k,novo[k])}</div></div></div>)}</div> : <p className="text-muted-foreground">Nenhuma alteração relevante detectada.</p>;
+  }
+  const data=novo??anterior??{};
+  const groups=[{title:'Identificação',keys:keys.filter(k=>/paciente|acompanhante|^nome$|^cpf$|^cns$/.test(k))},{title:'Informações do registro',keys:keys.filter(k=>!/paciente|acompanhante|^nome$|^cpf$|^cns$|^sia_/.test(k))},{title:'Integração SIA',keys:keys.filter(k=>/^sia_/.test(k)&&!/paciente|acompanhante/.test(k))}];
+  return <div className="space-y-4">{groups.filter(g=>g.keys.length).map(g=><section key={g.title}><h3 className="font-semibold mb-2">{g.title}</h3><dl className="grid grid-cols-1 sm:grid-cols-2 border divide-y sm:divide-y-0">{g.keys.map(k=><div key={k} className="p-3 border-b break-words"><dt className="text-xs text-muted-foreground">{fieldLabel(k)}</dt><dd className="font-medium mt-1">{formatAuditValue(k,data[k])}</dd></div>)}</dl></section>)}</div>;
 }
 
 export default function Auditoria() {
@@ -282,7 +271,7 @@ export default function Auditoria() {
 
       {/* Modal de Detalhes */}
       <Dialog open={!!detalhe} onOpenChange={() => setDetalhe(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <History className="w-5 h-5 text-primary" />
@@ -305,7 +294,7 @@ export default function Auditoria() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-0.5">Usuário</p>
-                  <p className="font-medium">{detalhe.usuario?.nome ?? 'Sistema'}</p>
+                  <p className="font-medium">{detalhe.usuario?.nome ?? (detalhe.usuario_id ? 'Usuário não identificado' : 'Sistema')}</p>
                   <p className="text-xs text-muted-foreground">{detalhe.usuario?.email ?? '—'}</p>
                 </div>
                 <div>
@@ -333,6 +322,7 @@ export default function Auditoria() {
                 </div>
               )}
 
+              {detalhe.acao === 'DELETE' && detalhe.tabela === 'viagens' && typeof detalhe.dados_anteriores?.data_saida === 'string' && detalhe.created_at && new Date(detalhe.dados_anteriores.data_saida) > new Date(detalhe.created_at) && <div className="border border-amber-500/50 bg-amber-500/10 p-3">Atenção: viagem excluída antes da data programada de saída.</div>}
               {/* Diff de dados */}
               {detalhe.acao === 'UPDATE' ? (
                 <div>
@@ -353,6 +343,8 @@ export default function Auditoria() {
                   <DiffView anterior={detalhe.dados_anteriores} novo={detalhe.dados_novos} />
                 </div>
               )}
+              <section className="border-t pt-4 space-y-2"><h3 className="font-semibold">Linha do tempo do registro</h3>{['created_at','updated_at'].map(k=>{const v=(detalhe.dados_anteriores??detalhe.dados_novos)?.[k];return v?<div key={k} className="border-l-2 pl-3 py-1"><span className="text-muted-foreground">{fieldLabel(k)}: </span>{formatAuditValue(k,v)}</div>:null;})}<div className="border-l-2 border-primary pl-3 py-1">{ACAO_LABEL[detalhe.acao]??detalhe.acao}: {formatAuditValue('created_at',detalhe.created_at)}</div></section>
+              <Button variant="outline" disabled={!detalhe.registro_id} onClick={()=>{setRegistro(detalhe.registro_id??'');setFiltroAcao('all');setFiltroTabela(detalhe.tabela??'all');setInicio('');setFim('');setSearch('');setPage(0);setDetalhe(null);}}>Ver histórico completo do registro</Button>
             </div>
           )}
         </DialogContent>
