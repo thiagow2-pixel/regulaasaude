@@ -1,3 +1,4 @@
+import { WeatherWelcome } from '@/components/layout/WeatherWelcome';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -51,12 +52,6 @@ const emptyStats: DashboardStats = {
   viagens_andamento: 0,
 };
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return 'Bom dia';
-  if (h < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
 
 export default function Dashboard() {
   const { profile, user, isAdmin, isMaster } = useAuth();
@@ -206,21 +201,7 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-6">
-      {/* Welcome */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            {greeting()}, {profile?.nome?.split(' ')[0] ?? 'Usuário'}! 👋
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-          </p>
-        </div>
-        <Badge variant="outline" className="capitalize text-sm px-3 py-1.5">
-          <Activity className="w-3.5 h-3.5 mr-1.5 text-secondary" />
-          {profile?.role?.replace('_', ' ') ?? 'Operacional'}
-        </Badge>
-      </div>
+      <WeatherWelcome name={profile?.nome?.split(' ')[0] ?? 'Usuário'} role={profile?.role?.replace('_', ' ') ?? 'Operacional'} municipioId={profile?.municipio_id} />
 
       {/* Master Dashboard — Municípios */}
       {isMaster && (
