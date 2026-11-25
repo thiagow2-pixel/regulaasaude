@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -113,12 +113,15 @@ export default function Auditoria() {
   const [fim, setFim] = useState('');
   const [erro, setErro] = useState('');
   const pageSize = 25;
+  const requestId = useRef(0);
+  const [registro, setRegistro] = useState('');
   const [search, setSearch] = useState('');
   const [filtroAcao, setFiltroAcao] = useState('all');
   const [filtroTabela, setFiltroTabela] = useState('all');
   const [detalhe, setDetalhe] = useState<AuditLog | null>(null);
 
   const fetchLogs = async () => {
+    const request = ++requestId.current;
     setLoading(true);
     let q = supabase
       .from('audit_logs')
@@ -132,14 +135,16 @@ export default function Auditoria() {
 
     if (inicio) q = q.gte('created_at', new Date(inicio + 'T00:00:00').toISOString());
     if (fim) { const end = new Date(fim + 'T00:00:00'); end.setDate(end.getDate() + 1); q = q.lt('created_at', end.toISOString()); }
+    if (registro.trim()) q = q.eq('registro_id', registro.trim());
     const { data, error, count } = await q;
+    if (request !== requestId.current) return;
     setErro(error ? 'Não foi possível consultar a auditoria.' : '');
     setLogs(error ? [] : (data ?? []) as AuditLog[]);
     setTotal(error ? 0 : count ?? 0);
     setLoading(false);
   };
 
-  useEffect(() => { fetchLogs(); }, [filtroAcao, filtroTabela, page, inicio, fim]);
+  useEffect(() => { fetchLogs(); }, [filtroAcao, filtroTabela, page, inicio, fim, registro]);
 
   const filtered = logs.filter(l => {
     const texto = search.toLowerCase();
@@ -152,6 +157,12 @@ export default function Auditoria() {
     );
   });
 
+  const exportPage = () => {
+    const rows = [['Data/Hora','Usuário','Ação','Módulo','ID do registro'], ...filtered.map(l=>[l.created_at ?? '',l.usuario?.nome ?? 'Sistema',l.acao,l.tabela ?? '',l.registro_id ?? ''])];
+    const csv = rows.map(row=>row.map(v=>'"'+(/^[\s]*[=+@-]|^[\t\r\n]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a');link.href=url;link.download='auditoria-pagina.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   const observacoes = (log: AuditLog) =>
     (log.dados_novos?.observacoes ?? log.dados_anteriores?.observacoes) as string | undefined;
 
@@ -166,9 +177,9 @@ export default function Auditoria() {
             Histórico de eventos registrados — {total.toLocaleString('pt-BR')} registros
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchLogs} className="gap-1.5">
+        <div className="flex gap-2"><Button variant="outline" size="sm" disabled={loading || !filtered.length} onClick={exportPage}>Exportar página CSV</Button><Button variant="outline" size="sm" onClick={fetchLogs} className="gap-1.5">
           <RefreshCw className="w-3.5 h-3.5" />Atualizar
-        </Button>
+        </Button></div>
       </div>
 
       <Card className="shadow-card border-border">
@@ -205,7 +216,7 @@ export default function Auditoria() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex flex-wrap items-end gap-3 pt-2"><label className="text-xs">De<Input type="date" value={inicio} onChange={e => {setInicio(e.target.value);setPage(0);}} /></label><label className="text-xs">Até<Input type="date" value={fim} onChange={e => {setFim(e.target.value);setPage(0);}} /></label><Button variant="outline" onClick={() => {setInicio('');setFim('');setFiltroAcao('all');setFiltroTabela('all');setSearch('');setPage(0);}}>Limpar filtros</Button></div>
+          <div className="flex flex-wrap items-end gap-3 pt-2"><label className="text-xs">ID do registro (histórico completo)<Input value={registro} onChange={e=>{setRegistro(e.target.value);setPage(0);}} placeholder="ID exato" /></label><label className="text-xs">De<Input type="date" value={inicio} onChange={e => {setInicio(e.target.value);setPage(0);}} /></label><label className="text-xs">Até<Input type="date" value={fim} onChange={e => {setFim(e.target.value);setPage(0);}} /></label><Button variant="outline" onClick={() => {setInicio('');setFim('');setFiltroAcao('all');setFiltroTabela('all');setSearch('');setRegistro('');setPage(0);}}>Limpar filtros</Button></div>
         </CardHeader>
 
         <CardContent className="p-0">
@@ -337,7 +348,7 @@ export default function Auditoria() {
               ) : (
                 <div>
                   <p className="text-xs text-muted-foreground mb-1 font-semibold uppercase tracking-wide">
-                    {detalhe.acao === 'INSERT' ? 'Dados criados' : 'Dados excluídos'}
+                    {detalhe.acao === 'INSERT' ? 'Dados criados' : detalhe.acao === 'DELETE' ? 'Dados excluídos' : 'Dados do evento'}
                   </p>
                   <DiffView anterior={detalhe.dados_anteriores} novo={detalhe.dados_novos} />
                 </div>
