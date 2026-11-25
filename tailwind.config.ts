@@ -60,8 +60,11 @@ export default {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "3px",
+        sm: "2px",
+        xl: "4px",
+        "2xl": "4px",
+        "3xl": "4px",
       },
       keyframes: {
         "accordion-down": {
