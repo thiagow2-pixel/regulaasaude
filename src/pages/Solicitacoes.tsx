@@ -35,6 +35,11 @@ type Prioridade = 'prioritario' | 'eletivo';
 type Status = 'pendente' | 'cancelada' | 'agendada' | 'realizada';
 
 interface Solicitacao {
+  modalidade_assistencial?: string | null;
+  carater_solicitacao?: string | null;
+  cbo_executante?: string | null;
+  ciap2?: string | null;
+  cnes_regulador?: string | null;
   id: string;
   protocolo: string | null;
   prioridade: Prioridade;
@@ -84,6 +89,11 @@ const statusConfig: Record<Status, { label: string; icon: React.ElementType; cla
 };
 
 const emptyForm = {
+  modalidade_assistencial: '',
+  carater_solicitacao: '',
+  cbo_executante: '',
+  ciap2: '',
+  cnes_regulador: '',
   paciente_id: '',
   cid10: '',
   hipotese_diagnostica: '',
@@ -281,6 +291,11 @@ export default function Solicitacoes() {
     mutationFn: async () => {
       const base = {
         paciente_id: form.paciente_id,
+        modalidade_assistencial: form.modalidade_assistencial.trim() || null,
+        carater_solicitacao: form.carater_solicitacao.trim() || null,
+        cbo_executante: form.cbo_executante.trim() || null,
+        ciap2: form.ciap2.trim() || null,
+        cnes_regulador: form.cnes_regulador.trim() || null,
         cid10: form.cid10 || null,
         hipotese_diagnostica: form.hipotese_diagnostica || null,
         observacoes: form.observacoes || null,
@@ -384,6 +399,11 @@ export default function Solicitacoes() {
       setEditing(sol);
       setForm({
         paciente_id: sol.paciente_id,
+        modalidade_assistencial: sol.modalidade_assistencial ?? '',
+        carater_solicitacao: sol.carater_solicitacao ?? '',
+        cbo_executante: sol.cbo_executante ?? '',
+        ciap2: sol.ciap2 ?? '',
+        cnes_regulador: sol.cnes_regulador ?? '',
         cid10: sol.cid10 ?? '',
         hipotese_diagnostica: sol.hipotese_diagnostica ?? '',
         observacoes: sol.observacoes ?? '',
@@ -1704,6 +1724,17 @@ export default function Solicitacoes() {
               </div>
             </div>
 
+            <section className="border p-3 space-y-3">
+              <h3 className="font-semibold">Dados para integração RNDS / RIRA</h3>
+              <p className="text-xs text-muted-foreground">Informe os dados confirmados. Campos ausentes serão pendências de integração; não atribua códigos por suposição.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><Label>Modalidade assistencial</Label><Select value={form.modalidade_assistencial || 'nao_informado'} onValueChange={v=>setForm(f=>({...f,modalidade_assistencial:v==='nao_informado'?'':v}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="nao_informado">Não informado</SelectItem><SelectItem value="04">04 — Atenção hospitalar</SelectItem><SelectItem value="09">09 — Assistência ambulatorial</SelectItem></SelectContent></Select></div>
+                <div><Label>Caráter da solicitação</Label><Select value={form.carater_solicitacao || 'nao_informado'} onValueChange={v=>setForm(f=>({...f,carater_solicitacao:v==='nao_informado'?'':v}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="nao_informado">Não informado</SelectItem><SelectItem value="routine">Eletivo</SelectItem><SelectItem value="urgent">Urgência</SelectItem></SelectContent></Select></div>
+                <div><Label>CBO executante (6 dígitos)</Label><Input value={form.cbo_executante} maxLength={6} pattern="[0-9]{6}" inputMode="numeric" onChange={e=>setForm(f=>({...f,cbo_executante:e.target.value.replace(/[^0-9]/g,'')}))}/></div>
+                <div><Label>CIAP-2 (alternativa ao CID)</Label><Input value={form.ciap2} maxLength={3} pattern="[A-Z][0-9]{2}" onChange={e=>setForm(f=>({...f,ciap2:e.target.value.toUpperCase()}))}/></div>
+                <div><Label>CNES regulador (7 dígitos)</Label><Input value={form.cnes_regulador} maxLength={7} pattern="[0-9]{7}" inputMode="numeric" onChange={e=>setForm(f=>({...f,cnes_regulador:e.target.value.replace(/[^0-9]/g,'')}))}/></div>
+              </div>
+            </section>
             <div>
               <Label htmlFor="obs">Observações</Label>
               <Textarea id="obs" rows={2} placeholder="Informações adicionais..." value={form.observacoes} onChange={e => setForm(f => ({ ...f, observacoes: e.target.value }))} />
